@@ -231,5 +231,6 @@ If nothing fits (e.g. a space station, a Japanese castle, a jungle), write a sma
 - `references/lessons.md`: what worked in successful reference videos. Every video reads it.
 - `examples/robbery-standard/` (the standard), `examples/{ghost-army,christmas-truce,bogota-mimes,theme-reel}/`.
 - `dashboard/server.py` – the Media Risk Skill dashboard API (Python standard library only); it serves the UI in `web/` (React + Tailwind, built to `web/dist` by setup or `cd web && npm run build`). `dashboard/legacy.html` is the old one-file page, served at `/legacy` and used when `web/dist` is missing.
+- `dashboard/worker.py` + `web/api`, `web/server`, `web/db` – the same dashboard as a website (Vercel + Neon + Cloudflare R2, one user behind a password); the worker on the PC replays the web's requests with `server.apply_action` and mirrors queue, logs, projects and files back. Setup steps: README, "Web dashboard". Keys live only in Vercel settings and environment variables.
 - `references/spec.md`, `references/catalog.md`, `references/story-formula.md`, `references/channel-world-history.md`,
   `references/voice.md`, `references/lessons.md`.

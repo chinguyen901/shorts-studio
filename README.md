@@ -67,11 +67,57 @@ To learn from a Short that did well:
 The house standard is `examples/robbery-standard/`. Read `SKILL.md` for the workflow, `references/spec.md` for the
 `spec.json` schema and `references/catalog.md` for every character, world, prop and action you can use.
 
+## Web dashboard (Vercel + Neon + Cloudflare R2)
+
+The same dashboard can also run as a website, so you can use it from any browser:
+
+- **Vercel** serves the pages and a small API (`web/`).
+- **Neon** (Postgres) keeps the state: projects, the queue and logs.
+- **Cloudflare R2** keeps the videos and images.
+
+Rendering and Claude Code still run on your PC. `dashboard/worker.py` takes each request from Neon, runs it exactly
+like the offline dashboard, and sends the results back. The web is for one user, behind a password.
+
+You create the accounts and set the keys yourself. Keys go only into Vercel's settings and into environment
+variables on your PC: never into a file in this repo, never into a chat. `web/.env.example` lists the names.
+
+1. **Neon.** Create a project at neon.tech (or add Neon from the Vercel Marketplace). Copy its connection string:
+   this is `DATABASE_URL`.
+2. **R2.** In Cloudflare, go to R2 and:
+   - create a bucket, for example `shorts-studio`;
+   - under *Manage R2 API Tokens*, create a token with **Object Read & Write** on that bucket.
+
+   You get `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`; the bucket name is `R2_BUCKET`.
+
+   To upload reference videos from the browser, add a CORS rule on the bucket. Put your Vercel address in it:
+   ```json
+   [{ "AllowedOrigins": ["https://<your-app>.vercel.app"], "AllowedMethods": ["PUT", "GET"], "AllowedHeaders": ["content-type"], "MaxAgeSeconds": 3600 }]
+   ```
+3. **Password.** Run `cd web && npm run hash-password`, type a password, and keep the printed `ADMIN_PASSWORD_HASH`.
+   Make `SESSION_SECRET` with `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`.
+4. **Tables.** In a terminal, set `DATABASE_URL`, then run `cd web && npm run migrate`. This is safe to run again.
+5. **Vercel.** Import the GitHub repo and set:
+   - **Root Directory**: `web` (the framework and build come from `web/vercel.json`);
+   - the seven environment variables;
+   - then Deploy.
+6. **Worker.** On the PC, set the five variables `DATABASE_URL` and `R2_*` as user environment variables. On Windows,
+   use *Edit environment variables for your account*. Then start `start-worker.bat` (or `./start-worker.sh`).
+   - The first run uploads your existing projects.
+   - While the worker runs, the web shows **Worker trên máy** as online and jobs start within a few seconds.
+   - Run either the offline dashboard or the worker on one data folder, not both at once.
+
+How it works:
+
+- A button on the web stores a request in Neon's `actions` table.
+- The worker runs it with the same code as `server.py` (`apply_action`).
+- The worker mirrors back the queue, progress, logs, project snapshots and new files (`versions/`, `stills/`, sheets).
+- The browser plays videos and images through signed R2 links that expire after an hour.
+
 ## What is not in git
 
 Setup or your own work creates these on each computer:
 
-- `engine/node_modules`;
+- `engine/node_modules`, `web/node_modules` and the built UI in `web/dist`;
 - the downloaded assets in `engine/assets`;
 - `voice_paths.json` and `channel.json`;
 - videos and reference clips.
@@ -106,3 +152,24 @@ làm tất cả trên dashboard.
 3. Claude ghi bài học vào `references/lessons.md`. Mọi video làm sau đều đọc file này.
 
 Video mẫu lưu trong `<DataDir>\samples`.
+
+
+**Dashboard trên web (Vercel + Neon + Cloudflare R2):** dùng dashboard từ trình duyệt ở bất kỳ đâu.
+- Vercel chạy giao diện và API nhỏ trong `web/`.
+- Neon lưu trạng thái: dự án, hàng đợi, nhật ký.
+- R2 lưu video và ảnh.
+- Máy anh vẫn là nơi render và chạy Claude Code: `start-worker.bat` nhận việc từ web rồi đẩy kết quả lên.
+
+Các bước (chi tiết ở mục *Web dashboard* phía trên):
+
+1. Tạo project Neon và lấy chuỗi kết nối (`DATABASE_URL`).
+2. Tạo bucket R2 và API token có quyền Object Read & Write (`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
+   `R2_BUCKET`). Thêm luật CORS cho địa chỉ Vercel để tải video mẫu lên từ trình duyệt.
+3. Chạy `cd web && npm run hash-password` để tạo `ADMIN_PASSWORD_HASH`. Tạo `SESSION_SECRET` ngẫu nhiên (lệnh ở trên).
+4. Đặt `DATABASE_URL` trong terminal rồi chạy `cd web && npm run migrate` để tạo bảng.
+5. Import repo vào Vercel, chọn Root Directory là `web`, nhập 7 biến môi trường, rồi Deploy.
+6. Trên máy, đặt 5 biến `DATABASE_URL` và `R2_*` làm biến môi trường của tài khoản, rồi chạy `start-worker.bat`.
+   Lần đầu worker đẩy toàn bộ dự án hiện có lên.
+
+Khóa chỉ đặt trong Vercel và trong biến môi trường của máy. Không ghi vào file trong repo, không dán vào chat.
+Không chạy cùng lúc dashboard offline và worker trên một thư mục dữ liệu.

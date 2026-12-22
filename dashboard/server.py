@@ -586,8 +586,10 @@ def ideas_prompt(d, o):
             "Reply with a 2-line summary.")
 
 
-def enqueue(kind, slug, **opts):
-    j = {"id": uuid.uuid4().hex[:8], "kind": kind, "slug": slug, "status": "queued", "created": now(), "started": None, "ended": None,
+def enqueue(kind, slug, _jid=None, **opts):
+    with LOCK: taken = _jid and any(x["id"] == _jid for x in JOBS)
+    jid = _jid if _jid and re.fullmatch(r"[a-f0-9]{8}", _jid) and not taken else uuid.uuid4().hex[:8]
+    j = {"id": jid, "kind": kind, "slug": slug, "status": "queued", "created": now(), "started": None, "ended": None,
          "progress": None, "eta": None, "note": opts.pop("label", ""), "opts": opts}
     with LOCK: JOBS.append(j)
     save_jobs(); WAKE.set(); return j
@@ -757,6 +759,94 @@ def cancel(jid):
     save_jobs(); return True
 
 
+# ---------------------------------------------------------------- actions (POST /api/...): shared by the HTTP handler and dashboard/worker.py
+def apply_action(parts, b):
+    """Run one dashboard action. parts = the URL path split on '/', b = the JSON body. Returns (http code, JSON).
+    The web dashboard (Vercel) stores the same requests in Neon and the worker on this PC replays them here."""
+    try:
+        if parts == ["api", "samples"]:   # a video already on this computer: copied into the samples folder, then measured
+            name = re.sub(r"[^a-z0-9_-]+", "-", unicodedata.normalize("NFKD", (b.get("name") or "").replace("đ", "d")).encode("ascii", "ignore").decode().lower()).strip("-")[:60]; src = Path((b.get("path") or "").strip().strip('"')).expanduser()
+            if not src.is_file() or src.suffix.lower() not in VIDEO_EXT: return (400, {"error": "không thấy file video ở đường dẫn này"})
+            d = sample_dir(name); d.mkdir(parents=True, exist_ok=True); dst = d / src.name
+            if src.resolve() != dst.resolve(): shutil.copy2(src, dst)
+            j = enqueue("sample", name, video=str(dst), label="phân tích video mẫu")
+            return (200, {"name": name, "job": j["id"]})
+        if parts[:2] == ["api", "samples"] and len(parts) == 4:
+            name, act = parts[2], parts[3]; d = sample_dir(name)
+            if not (d / "profile.json").exists(): return (404, {"error": "chưa có hồ sơ video mẫu"})
+            if act == "reanalyze":
+                v = sample_video(d)
+                if not v: return (400, {"error": "không còn file video trong thư mục mẫu"})
+                j = enqueue("sample", name, video=str(v), label="đo lại video mẫu"); return (200, {"job": j["id"]})
+            if act == "seen":
+                j = enqueue("sample", name, seenOnly=True, label="Claude xem lại sheet"); return (200, {"job": j["id"]})
+            if act == "compare":
+                slug = b.get("slug") or ""; p = proj_dir(slug)
+                if not (p / "build/board.json").exists(): return (400, {"error": "dự án này chưa có board (chạy board hoặc render trước)"})
+                enqueue("compare", slug, sample=name, label=f"so với {name}")
+                if b.get("lessons"): enqueue("lessons", slug, sample=name, label=f"bài học từ {name}")
+                return (200, {"ok": True})
+        if parts == ["api", "ideas"]:
+            o = {"cats": [c for c in (b.get("cats") or []) if c in IDEA_CATS] or list(IDEA_CATS),
+                 "eras": [e for e in (b.get("eras") or []) if e in IDEA_ERAS],
+                 "keyword": (b.get("keyword") or "").strip()[:200], "count": max(3, min(12, int(b.get("count") or 5))),
+                 "geo": b.get("geo") if b.get("geo") in ("US", "GB", "VN", "IN", "AU", "CA") else "US"}
+            j = enqueue("ideas", "_ideas", _jid=b.get("id"), label="tìm ý tưởng", **o)
+            (ideas_dir() / j["id"]).mkdir(exist_ok=True); wjson(ideas_dir() / j["id"] / "meta.json", {"created": now(), "opts": o})
+            return (200, {"id": j["id"]})
+        if parts[:2] == ["api", "projects"] and len(parts) == 2:
+            topic = (b.get("topic") or "").strip()
+            if len(topic) < 5: return (400, {"error": "Hãy mô tả câu chuyện (ít nhất vài từ)"})
+            want = b.get("slug") or ""   # the web dashboard picks the slug so it can open the page at once
+            slug = want if re.fullmatch(r"[a-z0-9][a-z0-9-]{0,60}", want) and not (videos() / want).exists() else slugify(b.get("name") or topic[:60])
+            p = proj_dir(slug); p.mkdir(parents=True)
+            brief = {k: b.get(k) for k in ("topic", "length", "themes", "tone", "voice", "provider", "notes", "draftVoice")}
+            brief["engine"] = "studio"
+            save_review(slug, {"created": now(), "brief": brief, "versions": [], "history": [{"t": now(), "action": "Tạo dự án", "note": topic[:200]}], "acks": {}})
+            enqueue("create", slug, autoRender=bool(b.get("autoRender")), draft=bool(b.get("draftVoice")), label="viết kịch bản")
+            return (200, {"slug": slug})
+        if parts[:2] == ["api", "projects"] and len(parts) == 4:
+            slug, act = parts[2], parts[3]; p = proj_dir(slug)
+            if not p.exists(): return (404, {"error": "no project"})
+            if act in ("render", "revise") and retired(p): return (400, {"error": "Video này làm bằng engine đã gỡ: chỉ xem/tải được, không render hay sửa lại"})
+            if act == "render":
+                if not (p / "spec.json").exists(): return (400, {"error": "Chưa có spec.json"})
+                enqueue("render", slug, draft=bool(b.get("draft")), softwareGl=bool(b.get("softwareGl")), label="giọng nháp" if b.get("draft") else "bản đầy đủ")
+                return (200, {"ok": True})
+            if act == "revise":
+                note = (b.get("note") or "").strip()
+                if not note: return (400, {"error": "Hãy ghi góp ý"})
+                r = review(slug); r["status"] = "changes"; r["status_version"] = r["versions"][-1]["v"] if r["versions"] else None
+                r["history"].append({"t": now(), "action": "Yêu cầu sửa", "note": note}); save_review(slug, r)
+                enqueue("revise", slug, note=note, autoRender=bool(b.get("autoRender", True)), draft=bool(b.get("draft")), label="sửa theo góp ý")
+                return (200, {"ok": True})
+            if act == "approve":
+                r = review(slug)
+                if not r["versions"]: return (400, {"error": "Chưa có video"})
+                open_high = [i for i in risk_items(slug) if i["level"] == "high" and not i.get("ack")]
+                if open_high: return (400, {"error": f"Còn {len(open_high)} rủi ro cao chưa xử lý"})
+                v = r["versions"][-1]["v"]; r["status"] = "approved"; r["status_version"] = v; r["approved_version"] = v
+                r["history"].append({"t": now(), "action": f"Duyệt bản v{v}", "note": b.get("note", "")}); save_review(slug, r)
+                return (200, {"ok": True})
+            if act == "ack":
+                r = review(slug); rid = b.get("id", "")
+                if b.get("undo"): r["acks"].pop(rid, None)
+                else: r["acks"][rid] = {"t": now(), "note": (b.get("note") or "")[:500]}
+                save_review(slug, r); return (200, {"ok": True})
+            if act == "retry":   # writing failed (e.g. Claude Code was not installed yet): try again with the same brief
+                r = review(slug); r.pop("failed", None); save_review(slug, r)
+                enqueue("create", slug, autoRender=bool(b.get("autoRender", True)), draft=bool(r["brief"].get("draftVoice")), label="thử lại")
+                return (200, {"ok": True})
+            if act == "riskcheck":
+                enqueue("risk", slug, label="Claude kiểm tra rủi ro"); return (200, {"ok": True})
+            if act == "publish":
+                wjson(p / "publish.json", {k: b.get(k) for k in ("title", "description", "hashtags")}); return (200, {"ok": True})
+        if parts[:2] == ["api", "jobs"] and len(parts) == 4 and parts[3] == "cancel":
+            return (200, {"ok": cancel(parts[2])})
+        return (404, {"error": "not found"})
+    except ValueError as e: return (400, {"error": str(e)})
+
+
 # ---------------------------------------------------------------- HTTP
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -830,85 +920,8 @@ class H(BaseHTTPRequestHandler):
                         fh.write(chunk); left -= len(chunk)
                 j = enqueue("sample", name, video=str(dst), label="phân tích video mẫu")
                 return self.send(200, {"name": name, "job": j["id"]})
-            b = self.body()
-            if parts == ["api", "samples"]:   # a video already on this computer: copied into the samples folder, then measured
-                name = re.sub(r"[^a-z0-9_-]+", "-", unicodedata.normalize("NFKD", (b.get("name") or "").replace("đ", "d")).encode("ascii", "ignore").decode().lower()).strip("-")[:60]; src = Path((b.get("path") or "").strip().strip('"')).expanduser()
-                if not src.is_file() or src.suffix.lower() not in VIDEO_EXT: return self.send(400, {"error": "không thấy file video ở đường dẫn này"})
-                d = sample_dir(name); d.mkdir(parents=True, exist_ok=True); dst = d / src.name
-                if src.resolve() != dst.resolve(): shutil.copy2(src, dst)
-                j = enqueue("sample", name, video=str(dst), label="phân tích video mẫu")
-                return self.send(200, {"name": name, "job": j["id"]})
-            if parts[:2] == ["api", "samples"] and len(parts) == 4:
-                name, act = parts[2], parts[3]; d = sample_dir(name)
-                if not (d / "profile.json").exists(): return self.send(404, {"error": "chưa có hồ sơ video mẫu"})
-                if act == "reanalyze":
-                    v = sample_video(d)
-                    if not v: return self.send(400, {"error": "không còn file video trong thư mục mẫu"})
-                    j = enqueue("sample", name, video=str(v), label="đo lại video mẫu"); return self.send(200, {"job": j["id"]})
-                if act == "seen":
-                    j = enqueue("sample", name, seenOnly=True, label="Claude xem lại sheet"); return self.send(200, {"job": j["id"]})
-                if act == "compare":
-                    slug = b.get("slug") or ""; p = proj_dir(slug)
-                    if not (p / "build/board.json").exists(): return self.send(400, {"error": "dự án này chưa có board (chạy board hoặc render trước)"})
-                    enqueue("compare", slug, sample=name, label=f"so với {name}")
-                    if b.get("lessons"): enqueue("lessons", slug, sample=name, label=f"bài học từ {name}")
-                    return self.send(200, {"ok": True})
-            if parts == ["api", "ideas"]:
-                o = {"cats": [c for c in (b.get("cats") or []) if c in IDEA_CATS] or list(IDEA_CATS),
-                     "eras": [e for e in (b.get("eras") or []) if e in IDEA_ERAS],
-                     "keyword": (b.get("keyword") or "").strip()[:200], "count": max(3, min(12, int(b.get("count") or 5))),
-                     "geo": b.get("geo") if b.get("geo") in ("US", "GB", "VN", "IN", "AU", "CA") else "US"}
-                j = enqueue("ideas", "_ideas", label="tìm ý tưởng", **o)
-                (ideas_dir() / j["id"]).mkdir(exist_ok=True); wjson(ideas_dir() / j["id"] / "meta.json", {"created": now(), "opts": o})
-                return self.send(200, {"id": j["id"]})
-            if parts[:2] == ["api", "projects"] and len(parts) == 2:
-                topic = (b.get("topic") or "").strip()
-                if len(topic) < 5: return self.send(400, {"error": "Hãy mô tả câu chuyện (ít nhất vài từ)"})
-                slug = slugify(b.get("name") or topic[:60]); p = proj_dir(slug); p.mkdir(parents=True)
-                brief = {k: b.get(k) for k in ("topic", "length", "themes", "tone", "voice", "provider", "notes", "draftVoice")}
-                brief["engine"] = "studio"
-                save_review(slug, {"created": now(), "brief": brief, "versions": [], "history": [{"t": now(), "action": "Tạo dự án", "note": topic[:200]}], "acks": {}})
-                enqueue("create", slug, autoRender=bool(b.get("autoRender")), draft=bool(b.get("draftVoice")), label="viết kịch bản")
-                return self.send(200, {"slug": slug})
-            if parts[:2] == ["api", "projects"] and len(parts) == 4:
-                slug, act = parts[2], parts[3]; p = proj_dir(slug)
-                if not p.exists(): return self.send(404, {"error": "no project"})
-                if act in ("render", "revise") and retired(p): return self.send(400, {"error": "Video này làm bằng engine đã gỡ: chỉ xem/tải được, không render hay sửa lại"})
-                if act == "render":
-                    if not (p / "spec.json").exists(): return self.send(400, {"error": "Chưa có spec.json"})
-                    enqueue("render", slug, draft=bool(b.get("draft")), softwareGl=bool(b.get("softwareGl")), label="giọng nháp" if b.get("draft") else "bản đầy đủ")
-                    return self.send(200, {"ok": True})
-                if act == "revise":
-                    note = (b.get("note") or "").strip()
-                    if not note: return self.send(400, {"error": "Hãy ghi góp ý"})
-                    r = review(slug); r["status"] = "changes"; r["status_version"] = r["versions"][-1]["v"] if r["versions"] else None
-                    r["history"].append({"t": now(), "action": "Yêu cầu sửa", "note": note}); save_review(slug, r)
-                    enqueue("revise", slug, note=note, autoRender=bool(b.get("autoRender", True)), draft=bool(b.get("draft")), label="sửa theo góp ý")
-                    return self.send(200, {"ok": True})
-                if act == "approve":
-                    r = review(slug)
-                    if not r["versions"]: return self.send(400, {"error": "Chưa có video"})
-                    open_high = [i for i in risk_items(slug) if i["level"] == "high" and not i.get("ack")]
-                    if open_high: return self.send(400, {"error": f"Còn {len(open_high)} rủi ro cao chưa xử lý"})
-                    v = r["versions"][-1]["v"]; r["status"] = "approved"; r["status_version"] = v; r["approved_version"] = v
-                    r["history"].append({"t": now(), "action": f"Duyệt bản v{v}", "note": b.get("note", "")}); save_review(slug, r)
-                    return self.send(200, {"ok": True})
-                if act == "ack":
-                    r = review(slug); rid = b.get("id", "")
-                    if b.get("undo"): r["acks"].pop(rid, None)
-                    else: r["acks"][rid] = {"t": now(), "note": (b.get("note") or "")[:500]}
-                    save_review(slug, r); return self.send(200, {"ok": True})
-                if act == "retry":   # writing failed (e.g. Claude Code was not installed yet): try again with the same brief
-                    r = review(slug); r.pop("failed", None); save_review(slug, r)
-                    enqueue("create", slug, autoRender=bool(b.get("autoRender", True)), draft=bool(r["brief"].get("draftVoice")), label="thử lại")
-                    return self.send(200, {"ok": True})
-                if act == "riskcheck":
-                    enqueue("risk", slug, label="Claude kiểm tra rủi ro"); return self.send(200, {"ok": True})
-                if act == "publish":
-                    wjson(p / "publish.json", {k: b.get(k) for k in ("title", "description", "hashtags")}); return self.send(200, {"ok": True})
-            if parts[:2] == ["api", "jobs"] and len(parts) == 4 and parts[3] == "cancel":
-                return self.send(200, {"ok": cancel(parts[2])})
-            self.send(404, {"error": "not found"})
+            code, out = apply_action(parts, self.body())
+            return self.send(code, out)
         except ValueError as e: self.send(400, {"error": str(e)})
 
     def file(self, f, immutable=False):

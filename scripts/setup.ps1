@@ -43,7 +43,7 @@ Push-Location "$Root\engine"; npm install; npx playwright install chromium; Pop-
 Write-Host "... giao dien dashboard (web/)"
 Push-Location "$Root\web"; npm install; npm run build; Pop-Location
 Write-Host "... thu vien Python"
-& $Py -m pip install --user numpy scipy soundfile requests truststore pillow
+& $Py -m pip install --user numpy scipy soundfile requests truststore pillow "psycopg[binary]" boto3
 # Asset that (troi HDR, anh chup be mat, model 3D; ~250 MB) nam o DataDir\assets, noi vao engine\assets bang junction.
 $EA = "$Root\engine\assets"; $DA = "$DataDir\assets"
 if (-not ((Get-Item $EA -ErrorAction SilentlyContinue).LinkType -eq "Junction")) {
