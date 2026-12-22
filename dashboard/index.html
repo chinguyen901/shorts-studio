@@ -159,7 +159,7 @@ function openCreate(pre) {
       <textarea id="c_topic" placeholder="VD: Năm 1995 thị trưởng Bogotá thay cảnh sát giao thông bằng diễn viên kịch câm..."></textarea>
       <div class="row">
         <div><label class="f">Độ dài</label><select id="c_len"><option value="30">~30 giây</option><option value="45">~45 giây</option><option value="60" selected>~60 giây</option></select></div>
-        <div><label class="f">Giọng điệu</label><select id="c_tone"><option value="curious, punchy">Tò mò, dồn dập</option><option value="funny, ironic">Hài hước, mỉa mai</option><option value="dramatic, tense">Kịch tính</option><option value="warm, moving">Ấm áp, cảm động</option><option value="epic">Hùng tráng</option></select></div>
+        <div><label class="f">Giọng điệu</label><select id="c_tone"><option value="">Claude tự chọn theo câu chuyện (nhạc + giọng)</option><option value="curious, punchy">Tò mò, dồn dập</option><option value="funny, ironic">Hài hước, mỉa mai</option><option value="dramatic, tense">Kịch tính</option><option value="warm, moving">Ấm áp, cảm động</option><option value="epic">Hùng tráng</option></select></div>
         <div><label class="f">Giọng đọc</label><select id="c_provider"><option value="chatterbox" selected>Chatterbox — tự nhiên, chậm trên CPU</option><option value="kokoro">Kokoro — nhanh, giọng đơn giản hơn</option><option value="elevenlabs">ElevenLabs — cần khóa + gói trả phí</option></select></div>
         <div><label class="f">Ghi chú giọng</label><input type="text" id="c_voice" value="" placeholder="vd: trầm, kể chuyện (để trống = mặc định)"></div>
       </div>
@@ -302,7 +302,7 @@ function tabScript() {
       <div class="kv" style="margin-top:14px"><span>Bối cảnh</span><span>${esc(P.worlds.join(', ') || '—')}</span><span>Giọng</span><span>${esc(P.voice.voice || P.voice.ref_audio || 'mặc định')} (${esc(P.voice.provider || 'chatterbox')})</span><span>Nhạc</span><span>${esc(P.music || '—')}</span></div>
       ${P.stills.length ? `<h3 style="margin-top:18px">Ảnh thử từng cảnh</h3><div class="stills">${P.stills.map(s => `<img src="/files/${P.slug}/${s}" onclick="window.open(this.src)">`).join('')}</div>` : ''}</div>
     <div class="card sect"><h3>Nguồn tin (sources.md)</h3><div class="script small" style="font-size:13px">${links || '<span class="muted">Chưa có nguồn</span>'}</div>
-      <h3 style="margin-top:18px">Yêu cầu ban đầu</h3><div class="kv"><span>Chủ đề</span><span>${esc(P.brief.topic)}</span><span>Độ dài</span><span>${esc(P.brief.length || '')} giây</span><span>Giọng điệu</span><span>${esc(P.brief.tone || '')}</span><span>Bối cảnh</span><span>${esc(P.brief.themes || 'tự chọn')}</span><span>Ghi chú</span><span>${esc(P.brief.notes || '—')}</span></div></div></div>`;
+      <h3 style="margin-top:18px">Yêu cầu ban đầu</h3><div class="kv"><span>Chủ đề</span><span>${esc(P.brief.topic)}</span><span>Độ dài</span><span>${esc(P.brief.length || '')} giây</span><span>Giọng điệu</span><span>${esc(P.brief.tone || 'Claude tự chọn')}</span><span>Bối cảnh</span><span>${esc(P.brief.themes || 'tự chọn')}</span><span>Ghi chú</span><span>${esc(P.brief.notes || '—')}</span></div></div></div>`;
 }
 function tabActivity() {
   $('#tabbody').innerHTML = `<div class="two"><div class="card sect"><h3>Lịch sử</h3><div class="timeline">${P.history.slice().reverse().map(h => `<div class="tl"><small>${esc(h.t)}</small><div>${esc(h.action)}${h.note ? `<div class="muted small">${esc(h.note)}</div>` : ''}</div></div>`).join('')}</div></div>
@@ -390,7 +390,7 @@ async function startIdeas() {
 function ideaToVideo(n) {
   const i = STATE.ideaList[n]; if (!i) return;
   const src = (i.sources || []).map(s => '- ' + (s.title ? s.title + ': ' : '') + (s.url || s)).join('\n');
-  openCreate({ draft: true, tone: 'curious, punchy', topic: `${i.title_en ? 'Title: ' + i.title_en + '\n' : ''}${i.title_vi || ''}\n${i.summary_vi || ''}\nHook: ${i.hook_en || ''}\nNguồn:\n${src}`.trim(), length: i.length,
+  openCreate({ draft: true, tone: '', topic: `${i.title_en ? 'Title: ' + i.title_en + '\n' : ''}${i.title_vi || ''}\n${i.summary_vi || ''}\nHook: ${i.hook_en || ''}\nNguồn:\n${src}`.trim(), length: i.length,
     themes: (i.worlds || []).map(w => String(w).trim().toLowerCase().split(/[\s(,]/)[0]), notes: i.risk && i.risk !== 'ok' ? `Rủi ro (${i.risk}): ${i.risk_vi || ''} — chỉ dùng sự kiện đã kiểm chứng, tránh suy đoán.` : '' });
 }
 

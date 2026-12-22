@@ -63,25 +63,38 @@ async function writeCamera() {
 
 // framing problems of one audit (see window.audit in engine/src/main.js)
 function issues(a) {
-  const out = [], seen = a.actors.filter(x => x.inView);
-  if (!seen.length) out.push(['-', 'no-person']);
+  const out = [], seen = a.actors.filter(x => x.inView && !x.back);   // the over-the-shoulder foreground figure is meant to be cut
+  if (!seen.length && a.size !== 'detail') out.push(['-', 'no-person']);
   for (const x of seen) {
-    if (x.cut) out.push([x.who, 'head-cut']);
+    if (x.cut && a.size !== 'detail') out.push([x.who, 'head-cut']);   // a detail shot crops people on purpose
     if (x.y > 0.64 && x.y < 0.77) out.push([x.who, 'in-band']);
     if (x.hidden) out.push([x.who, 'hidden']);
   }
-  if (seen.length && a.size !== 'wide' && Math.max(...seen.map(x => x.size)) < 0.06) out.push(['-', 'tiny']);
+  if (seen.length && !['wide', 'detail', 'pov'].includes(a.size) && Math.max(...seen.map(x => x.size)) < 0.06) out.push(['-', 'tiny']);
   return out;
 }
 
+// shot size as seen: from the biggest visible head (head height / frame height), or the framing kind when declared
+function seenSize(a, declared) {
+  if (['detail', 'pov', 'ots'].includes(declared)) return declared;
+  const hs = a.actors.filter(x => x.inView && !x.back).map(x => x.size);
+  if (!hs.length) return 'wide';
+  const m = Math.max(...hs);
+  return m >= 0.27 ? 'close' : m >= 0.16 ? 'medium' : m >= 0.1 ? 'full' : 'wide';
+}
+
 if (mode === 'board') {
-  const lines = [], items = [];
+  const lines = [], items = [], info = [];
   for (const s of shots) {
     const d = s.t1 - s.t0, found = new Map();
+    let mid = null;
     for (const k of [0.2, 0.6, 0.9]) {
       const t = +(s.t0 + d * k).toFixed(2), a = await page.evaluate((t) => window.audit(t), t);
+      if (k === 0.6) mid = a;
       for (const [who, what] of issues(a)) if (!found.has(who + what)) found.set(who + what, `shot ${s.id} t ${t.toFixed(2)} ${who} ${what}`);
     }
+    info.push({ id: s.id, t0: s.t0, t1: s.t1, world: s.world, angle: s.angle, declared: s.size, size: seenSize(mid, s.size),
+                people: mid.actors.filter(x => x.inView && !x.back).length });
     lines.push(...found.values());
     items.push({ t: +(s.t0 + d * 0.6).toFixed(2), label: `${s.id} ${(s.t0).toFixed(1)}s${s.size ? ' ' + s.size : ''}`, bad: found.size > 0 });
   }
@@ -90,6 +103,7 @@ if (mode === 'board') {
   fs.writeFileSync(path.join(out, 'board.jpg'), Buffer.from(jpg.split(',')[1], 'base64'));
   const txt = (lines.length ? `framing: ${lines.length} issue(s)\n` + lines.join('\n') : 'framing: clean') + '\n';
   fs.writeFileSync(path.join(out, 'board_checks.txt'), txt);
+  fs.writeFileSync(path.join(proj, 'build/board.json'), JSON.stringify({ shots: info }, null, 0));
   console.log(txt.trim()); console.log('board:', path.join(out, 'board.jpg'));
 } else if (mode === 'camera') {
   await writeCamera();

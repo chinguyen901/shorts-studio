@@ -102,13 +102,22 @@ area/detail/fix in Vietnamese).
 - **Act on the word.** Every shot shows someone doing that line's verb (`run`, `carry`, `hammer`, `phone`, `cheer`,
   `facepalm`…); change `expr`/`emote` on the key word (`"t"` from the word times), never just stand.
 - **A person in every shot**, also establishing shots (a figure at a window, a driver). The board reports `no-person`.
-- **Mostly close and medium.** Heads fill 15-36 % of the frame height; at most one wide in four shots (`"size": "wide"`).
+- **Shot mix like a 3 M-view Short.** Mostly close and medium (heads 15-36 % of the frame), and also:
+  - a `detail` shot (hands counting money, a stack, a phone screen) at least every 4-5 shots;
+  - a `pov` or `ots` shot when two people face each other;
+  - one `wide` establishing shot per new place (with a person in it);
+  - `low` for threats and heroes, `high`/`top` for crowds and maps, a little `roll` for unease or a joke.
+- **Cut rhythm:** the first shot under 1.2 s, 3-4 cuts in the first 5 s; then shots of 1.5-3.5 s mixed with longer
+  holds; never over 5 s; slow down only on the reveal. The board's `pace` and `variety` checks measure this.
+- **Act with things.** In every shot someone acts on an object: `count_money`, `push_cart` (+ `trolley`), `load`,
+  `hand_over`, `hold_up`, `phone`, `write`, `hammer`… Two people react to each other at least once
+  (`look_at` + `react`), and there is a crowd or group shot.
 - **Frame with `camera.frame`**, not by hand: `{"frame": {"who": ["g1","g2"], "size": "close|medium|full|wide",
   "angle": "eye|low|high|top", "yaw": 0.3, "x": 0.5, "move": "push|pull|arc|drift|hold"}}`. It backs off until every
   head (and hat) fits at both ends of the move, puts heads 42 % down the frame and uses the `beat` ease: the cut lands
   settled (~0.45 s), one eased move of 0.5-0.9 s, then a slow drift. Low angle for heroes and threats, high for a crowd
   or a lonely figure, top to map a place.
-- **New place or angle at every cut**; never two shots in a row with the same world and angle.
+- **New place or angle at every cut**; never three shots in a row with the same world, size and angle (`repeat`).
 - **Groups stand close:** pairs about 0.75 m apart, staggered in depth; three about 0.7 m apart.
 - **The story beat is a thing on screen:** a board (`PRINT NEW MONEY`), a sign, a prop that changes colour across
   shots (brown £10 → green). Props sit in hands (`item`, `carry`, `hold`).
@@ -121,6 +130,13 @@ Every video is 60 s at most: over its last 3.6 s a small animated Subscribe badg
 sound) plays while the story keeps running; the video does not get longer. It also carries background music about 18 dB under
 the voice (generated score: licence-safe; badge by `scripts/post/finish.py`). Opt out per video with `"endcard": false` or
 `"music": {"mood": "none"}`. Voice settings: `references/voice.md`.
+
+**Music and voice tone follow the story (always set both).** Read the script beat by beat and choose:
+- `music.cues`: a mood per story section from catalog.md "Music" (e.g. a robbery: `heist` → `tense` at the hostages →
+  `curious` at "here's the thing" → `playful` with `"drop": true` on the reveal);
+- `voice.tone` plus `voice.tones` at the same marks from voice.md "Tone" (`suspense` for danger, `curious` for the
+  trick, `playful` for the reveal, `deadpan` for a dry punchline).
+The two should agree: a tense section gets a suspense tone, the comic ending a playful one.
 
 ## Commands
 

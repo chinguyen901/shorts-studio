@@ -22,7 +22,8 @@ seconds from the start of that shot.
     "stability": 0.5, "similarity": 0.8, "style": 0.35, "speed": 1.12,   // elevenlabs and kokoro (kokoro default 1.12)
     "kokoro_voice": "am_puck"
   },
-  "music": {"mood": "curious"},      // curious | playful | epic | tense | mystic | none ; or {"file": "music/track.mp3"}
+  "music": {"cues": [{"at": "A", "mood": "heist"}, {"at": "M", "mood": "playful", "drop": true}]},
+                                     // or {"mood": "curious"}; moods and how to pick them: catalog.md "Music"
   "quality": {"post": true, "ao": true, "bloom": 0.32},   // film look: contact shadows, glow, colour grade (set post:false for fast drafts)
   "captions": {"font": "Poppins", "size": 150, "y": 0.70, "max_words": 2,
                "highlight": {"words": ["zero", "1944"], "color": "&H0035C8F5"}},  // ASS colour &HBBGGRR
@@ -120,6 +121,19 @@ seconds from the start of that shot.
   `move_at` s (0.45), one eased move of `move_dur` s (0.5-0.9) to 85 %, then a slow drift to the end. `"ease": "beat"`
   also works on hand-keyed cameras.
 - Any other camera key (`shake`, `smooth`, `fov`) still applies.
+- One person in a `close`/`medium` shot sits on a third (x 0.38 / 0.62, alternating sides shot to shot) unless `x` is set.
+- `roll`: degrees of camera tilt (Dutch angle, 5-12 for unease or comedy). `foreground`: a prop spec (`{"type":
+  "cash_bag"}`) placed a third of the way from the camera to the subject, low and to one side (`side` ±1, `depth`).
+
+Special kinds (they replace the head fitting):
+```json
+{"frame": {"size": "detail", "prop": "ms", "angle": "high", "yaw": 0.5}}       // close on a thing: "prop" (its id), "on": [x,y,z] + "r", or "hand": "g1"
+{"frame": {"kind": "pov", "from": "worker2", "at": "worker1"}}                 // through worker2's eyes ("at": cast id, prop id or "on")
+{"frame": {"kind": "ots", "from": "worker2", "at": "worker1", "side": 1}}      // over worker2's shoulder; worker2 is drawn from behind
+```
+`detail` fills about half the frame with the thing (`fill`), default angle `high` (looking down at hands and tables).
+`pov` widens the lens until the face fits. `ots` keeps the foreground head on one third. Board sizes show as
+`detail`, `pov`, `ots`; the framing check does not flag the cropped people in them.
 
 ## Light per shot
 `"sun": "behind"` (on a shot or a world) puts the sun beyond the subject as seen from the shot's first camera pose,
@@ -134,6 +148,9 @@ Problems: `head-cut` (a head cut by the frame edge), `in-band` (a face in the ca
 `hidden` (something solid between the lens and a face), `tiny` (largest head under 6 % of the frame, not a `wide`
 shot). `scripts/checks.py` adds the camera: `spike` (an isolated jolt), `whip` (faster than ~80°/s outside a planned
 `shake`), `still` (stopped dead for 1.5 s) → `build/checks.json`. A full render runs both.
+Pace and variety (from `build/board.json`, the size each shot is seen at): `slow-open` (shot 1 over 1.2 s or the first
+5 s averaging over 1.5 s), `even` (all cuts about the same length), `long` (a shot over 5 s), `no-tight` (4 shots in a
+row without close/detail/pov/ots), `no-detail`, `no-wide`, `repeat` (3 shots in a row with the same world, size and angle).
 
 ## Camera tips
 

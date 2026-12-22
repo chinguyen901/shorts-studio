@@ -42,11 +42,13 @@ def synth(text, v):
     if ref and not pathlib.Path(ref).exists():
         sys.exit(f"ref_audio not found: {ref}")
     sents = [s for s in re.split(r"(?<=[.!?])\s+", text.strip()) if s.strip()]
+    per = v.get("sentences") if len(v.get("sentences") or []) == len(sents) else None   # tone per sentence (tts.py)
     audio, words, t = [], [], 0.0
     for i, sent in enumerate(sents):
         if v.get("seed") is not None:
             torch.manual_seed(int(v["seed"]) + i)
-        kw = dict(exaggeration=v.get("exaggeration", 0.5), cfg_weight=v.get("cfg_weight", 0.5), temperature=v.get("temperature", 0.8))
+        q = per[i] if per else v
+        kw = dict(exaggeration=q.get("exaggeration", 0.5), cfg_weight=q.get("cfg_weight", 0.5), temperature=q.get("temperature", 0.8))
         if ref: kw["audio_prompt_path"] = str(ref)
         a = model.generate(sent, **kw).squeeze(0).detach().cpu().numpy().astype(np.float32)
         idx = np.where(np.abs(a) > 0.01)[0]
@@ -57,9 +59,9 @@ def synth(text, v):
         c = t
         for x, d in zip(toks, wts):
             words.append({"w": x, "s": c, "e": c + d}); c += d
-        gap = 0.28 if sent[-1] in ".!?" else 0.12
+        gap = (per[i].get("gap", 0.28) if per else 0.28) if sent[-1] in ".!?" else 0.12
         audio += [a, np.zeros(int(gap * sr), np.float32)]; t += dur + gap
-        print(f"  [{i + 1}/{len(sents)}] {dur:.1f}s  {sent[:60]}", flush=True)
+        print(f"  [{i + 1}/{len(sents)}] {dur:.1f}s {('(' + per[i]['tone'] + ') ') if per else ''} {sent[:60]}", flush=True)
     return np.concatenate(audio), sr, words
 
 

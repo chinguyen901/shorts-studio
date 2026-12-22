@@ -392,12 +392,57 @@ const BASE_PROPS = {
   puddle(o = {}) { const g = new THREE.Group(), r = rng(o.seed || 3), s = o.size || 1.5; const sh = new THREE.Shape(); for (let k = 0; k <= 16; k++) { const a = k / 16 * Math.PI * 2, rr = s * (0.7 + r() * 0.5); k ? sh.lineTo(Math.cos(a) * rr, Math.sin(a) * rr * 0.6) : sh.moveTo(Math.cos(a) * rr, Math.sin(a) * rr * 0.6); } const m = mesh(new THREE.ShapeGeometry(sh), new THREE.MeshPhysicalMaterial({ color: '#2a2c30', roughness: 0.03, metalness: 0.0, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.6 }), 0, 0.02, 0, g); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; return g; },
   awning_sign(o = {}) { const g = new THREE.Group(); const t = textTex([o.text || 'CAFE'], { w: 768, h: 160, bg: o.bg || '#2b2420', fg: o.fg || '#f2c230', size: 110 }); const b = mesh(new THREE.BoxGeometry(0.08, 0.7, o.w || 4), [std('#2b2420'), std('#2b2420'), std('#2b2420'), std('#2b2420'), std('#2b2420'), std('#2b2420')], 0, 0, 0, g); const f = mesh(new THREE.PlaneGeometry(o.w || 4, 0.7), new THREE.MeshBasicMaterial({ map: t, toneMapped: true }), 0.05, 0, 0, g); f.rotation.y = Math.PI / 2; return g; },
   cloud(o = {}) { const g = new THREE.Group(), r = rng(o.seed || 4), s = o.size || 4, m = std('#ffffff', { roughness: 1, flatShading: false }); for (let k = 0; k < 6; k++) mesh(new THREE.SphereGeometry(s * (0.5 + r() * 0.5), 14, 10), m, (r() - 0.5) * s * 2.4, r() * s * 0.4, (r() - 0.5) * s * 1.2, g); g.traverse(x => { if (x.isMesh) x.receiveShadow = true; }); return g; },
+  // ---- things people act with (push_cart, count_money, load, hand_over) ----
+  // cash trolley: wire cage on castors, optional load of note bundles ("load": 0..1), handle at -x
+  trolley(o = {}) {
+    const g = new THREE.Group(), L = o.length || 1.1, Wd = o.width || 0.65, Hh = o.height || 1.0, metal = std(o.color || '#a9adb3', { metalness: 0.7, roughness: 0.35 });
+    const bar = (a, b) => { const v = new THREE.Vector3(...b).sub(new THREE.Vector3(...a)), m = mesh(cyl(0.018, 0.018, v.length(), 6), metal, 0, 0, 0, g); m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); };
+    mesh(new THREE.BoxGeometry(L, 0.04, Wd), std('#5b6068', { metalness: 0.5, roughness: 0.5 }), 0, 0.2, 0, g);
+    for (const x of [-L / 2, L / 2]) for (const z of [-Wd / 2, Wd / 2]) { bar([x, 0.2, z], [x, Hh, z]); mesh(new THREE.SphereGeometry(0.06, 10, 8), std('#1d1d22'), x, 0.07, z, g); }
+    for (const y of [0.6, Hh]) for (const z of [-Wd / 2, Wd / 2]) bar([-L / 2, y, z], [L / 2, y, z]);
+    for (const x of [-L / 2, L / 2]) bar([x, Hh, -Wd / 2], [x, Hh, Wd / 2]);
+    bar([-L / 2 - 0.15, Hh + 0.05, -Wd / 2], [-L / 2 - 0.15, Hh + 0.05, Wd / 2]);   // push handle
+    const n = Math.round((o.load ?? 0.8) * 4);
+    for (let k = 0; k < n; k++) for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) {
+      mesh(new THREE.BoxGeometry(0.3, 0.14, 0.26), std(o.cash || '#6fae5e', { roughness: 0.8 }), -L / 2 + 0.2 + i * 0.35, 0.29 + k * 0.15, -Wd / 4 + j * Wd / 2, g);
+      mesh(new THREE.BoxGeometry(0.06, 0.145, 0.265), std('#ece4c8'), -L / 2 + 0.2 + i * 0.35, 0.29 + k * 0.15, -Wd / 4 + j * Wd / 2, g);
+    }
+    return finish(g);
+  },
+  // a stack of note bundles (plain coloured slips with a paper band, never a real banknote design)
+  money_stack(o = {}) {
+    const g = new THREE.Group(), n = o.count || 12, r = rng(o.seed || 9), cols = [].concat(o.color || ['#6fae5e', '#7fbf6c']);
+    for (let k = 0; k < n; k++) {
+      const x = ((k % 3) - 1) * 0.32 + (r() - 0.5) * 0.03, z = ((Math.floor(k / 3) % 2) - 0.5) * 0.3, y = 0.07 + Math.floor(k / 6) * 0.13;
+      const b = mesh(new THREE.BoxGeometry(0.3, 0.12, 0.15), std(cols[k % cols.length], { roughness: 0.85 }), x, y, z, g); b.rotation.y = (r() - 0.5) * 0.2;
+      const band = mesh(new THREE.BoxGeometry(0.06, 0.125, 0.155), std('#ece4c8'), 0, 0, 0, b); band.position.set(0, 0, 0);
+    }
+    return finish(g);
+  },
+  // a canvas cash bag with a drawstring and a printed sign ("label", default £)
+  cash_bag(o = {}) {
+    const g = new THREE.Group(), s = o.size || 1, col = o.color || '#8a7656';
+    const body = mesh(new THREE.SphereGeometry(0.28 * s, 18, 14), std(col, { roughness: 0.95 }), 0, 0.26 * s, 0, g); body.scale.set(1, 0.95, 0.85);
+    mesh(cyl(0.07 * s, 0.13 * s, 0.14 * s, 12), std(col, { roughness: 0.95 }), 0, 0.55 * s, 0, g);
+    mesh(new THREE.TorusGeometry(0.075 * s, 0.015 * s, 6, 14), std('#c9b27a'), 0, 0.6 * s, 0, g).rotation.x = Math.PI / 2;
+    const lab = mesh(new THREE.PlaneGeometry(0.3 * s, 0.3 * s), new THREE.MeshBasicMaterial({ map: textTex([o.label || '£'], { w: 256, h: 256, bg: col, fg: '#f2e6b8', size: 190 }), toneMapped: false }), 0.24 * s, 0.27 * s, 0, g);
+    lab.rotation.y = Math.PI / 2;
+    return finish(g);
+  },
+  // a cardboard box, optionally taped and labelled
+  box(o = {}) {
+    const g = new THREE.Group(), s = o.size || 0.5, h = s * (o.tall || 0.75);
+    mesh(RB(s, h, s * 0.8, 0.015), std(o.color || '#c9a26b', { roughness: 0.95 }), 0, h / 2, 0, g);
+    mesh(new THREE.BoxGeometry(s * 1.005, 0.005, 0.07), std('#d8c79a', { roughness: 0.6 }), 0, h + 0.002, 0, g);
+    if (o.label) { const l = mesh(new THREE.PlaneGeometry(s * 0.7, h * 0.45), new THREE.MeshBasicMaterial({ map: textTex([].concat(o.label), { w: 512, h: 330, bg: '#f4f0e4', fg: '#1d1a22', size: 120 }), toneMapped: false }), s / 2 + 0.003, h * 0.55, 0, g); l.rotation.y = Math.PI / 2; }
+    return finish(g);
+  },
 };
 
 // story-specific props can be added from a project's custom.js:  registerProp('name', (opts) => group)
 // PROPS[type](opts): if a real downloaded model of that kind exists (manifest "kind": type), use it,
 // else build the procedural prop. opts.procedural forces the built-in version.
-const NO_SWAP = new Set(['car', 'taxi', 'model', 'cloud', 'house', 'tower', 'puddle', 'manhole', 'crater', 'sign', 'board', 'banner', 'flag', 'street_sign', 'awning_sign']);
+const NO_SWAP = new Set(['trolley', 'money_stack', 'cash_bag', 'box', 'car', 'taxi', 'model', 'cloud', 'house', 'tower', 'puddle', 'manhole', 'crater', 'sign', 'board', 'banner', 'flag', 'street_sign', 'awning_sign']);
 export const PROPS = new Proxy(BASE_PROPS, {
   get(t, k) {
     const f = t[k]; if (typeof f !== 'function' || NO_SWAP.has(k)) return f;

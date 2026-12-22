@@ -12,6 +12,16 @@ Camera, per frame, in screen terms (view turn in radians + move / distance to wh
   whip   - faster than ~80 deg/s outside a planned whip/shake (smears, hard to read)
   still  - the camera stops dead for over 1.5 s (the camera should always drift)
 Cuts and the frames of `shake` impulses are skipped.
+
+Pace and variety, from build/board.json (written by the board: every shot's length, world, angle and the shot size
+as seen - close / medium / full / wide, or the declared detail / pov / ots):
+  slow-open   - shot 1 longer than 1.2 s, or the shots of the first 5 s average over 1.5 s
+  even        - every cut about the same length (spread under 25 %): no rhythm
+  long        - a shot over 5 s
+  no-tight    - 4 shots in a row without a close, detail, pov or over-the-shoulder shot
+  no-detail   - no detail / pov / over-the-shoulder shot in the whole video
+  no-wide     - no wide (establishing) shot
+  repeat      - 3 shots in a row in the same world with the same size and angle
 """
 import json, math, pathlib, sys
 
@@ -88,11 +98,49 @@ def framing_checks(proj):
     return {"passed": bool(lines) and lines[0].startswith("framing: clean"), "issues": issues}
 
 
+TIGHT = {"close", "detail", "pov", "ots"}
+
+
+def pace_variety(proj):
+    f = proj / "build" / "board.json"
+    if not f.exists():
+        return None, None
+    sh = json.loads(f.read_text(encoding="utf-8"))["shots"]
+    if not sh:
+        return None, None
+    L = [max(0.0, s["t1"] - s["t0"]) for s in sh]
+    pace = []
+    if L[0] > 1.2: pace.append({"shot": sh[0]["id"], "what": "slow-open", "value": round(L[0], 2)})
+    else:
+        first = [l for s, l in zip(sh, L) if s["t0"] < 5.0]
+        if first and sum(first) / len(first) > 1.5: pace.append({"shot": sh[0]["id"], "what": "slow-open", "value": round(sum(first) / len(first), 2)})
+    body = L[:-1] if len(L) > 2 else L   # the last shot holds for the badge: not part of the rhythm
+    if len(body) >= 6:
+        m = sum(body) / len(body); sd = (sum((x - m) ** 2 for x in body) / len(body)) ** 0.5
+        if sd / m < 0.25: pace.append({"shot": "-", "what": "even", "value": round(sd / m, 2)})
+    for s, l in zip(sh[:-1], L[:-1]):
+        if l > 5.0: pace.append({"shot": s["id"], "what": "long", "value": round(l, 2)})
+    var, run_ = [], 0
+    for s in sh:
+        run_ = 0 if s["size"] in TIGHT else run_ + 1
+        if run_ == 4: var.append({"shot": s["id"], "what": "no-tight"})
+    if not any(s["size"] in ("detail", "pov", "ots") for s in sh): var.append({"shot": "-", "what": "no-detail"})
+    if not any(s["size"] == "wide" for s in sh): var.append({"shot": "-", "what": "no-wide"})
+    for a, b, c in zip(sh, sh[1:], sh[2:]):
+        key = lambda s: (s["world"], s["size"], s.get("angle") or "eye")
+        if key(a) == key(b) == key(c): var.append({"shot": c["id"], "what": "repeat"})
+    sizes = {}
+    for s in sh: sizes[s["size"]] = sizes.get(s["size"], 0) + 1
+    return ({"passed": not pace, "fails": pace, "lengths": [round(x, 2) for x in L]},
+            {"passed": not var, "fails": var, "sizes": sizes})
+
+
 def run(proj):
     proj = pathlib.Path(proj)
     spec = json.loads((proj / "spec.json").read_text(encoding="utf-8-sig"))
     cam, frm = camera_checks(proj, spec), framing_checks(proj)
-    res = {"passed": all(x is None or x["passed"] for x in (cam, frm)), "camera": cam, "framing": frm}
+    pace, var = pace_variety(proj)
+    res = {"passed": all(x is None or x["passed"] for x in (cam, frm, pace, var)), "camera": cam, "framing": frm, "pace": pace, "variety": var}
     (proj / "build").mkdir(exist_ok=True)
     (proj / "build" / "checks.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
     if cam:
@@ -105,6 +153,11 @@ def run(proj):
         print(f"framing: {'PASS' if frm['passed'] else 'FAIL'}")
         for x in frm["issues"]:
             print(f"  shot {x['shot']} t {x['t']}: {x['who']} {x['what']}")
+    for name, x in (("pace", pace), ("variety", var)):
+        if x:
+            print(f"{name}: {'PASS' if x['passed'] else 'FAIL'}" + (f"  sizes {x['sizes']}" if name == "variety" else ""))
+            for y in x["fails"]:
+                print(f"  shot {y['shot']}: {y['what']}" + (f" {y['value']}" if "value" in y else ""))
     return res
 
 

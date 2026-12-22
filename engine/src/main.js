@@ -156,6 +156,7 @@ for (const s of shots) {
     act.who = typeof a.who === 'string' ? a.who : 'actor';
     w.scene.add(act.mesh); s._actors.push(act);
   }
+  for (const x of s._actors) x.others = Object.fromEntries(s._actors.map(y => [y.who, y]));
   for (const c of s.crowds || []) {
     const r = mulberry(c.seed || 5), looks = c.looks || Object.values(spec.cast || {});
     const center = resolve(w, c.at);
@@ -179,8 +180,74 @@ for (const s of shots) {
 // moves on the "beat" ease: settled first ~0.45 s, one eased move, then a slow drift. Other camera keys still apply.
 const SIZE = { close: 0.36, medium: 0.22, full: 0.14, wide: 0.08 };
 const HEAD_Y = 1 - 250 / 1024, HEAD_R = 150 / 1024;   // head centre and radius as a share of an actor's height (chars/face.js)
+// Special kinds (frame.kind or size "detail"), see references/spec.md:
+//   detail: close on a thing   {"size": "detail", "prop": "<prop id>" | "on": [x,y,z] | "hand": "<cast>", "angle", "yaw"}
+//   pov:    a character's eyes {"kind": "pov", "from": "<cast>", "at": "<cast>" | "prop" | "on"}
+//   ots:    over the shoulder  {"kind": "ots", "from": "<cast>" (foreground, seen from behind), "at": "<cast>", "side": 1|-1}
+// Any frame may add "roll" (degrees, a tilted camera) and "foreground": {prop spec} (placed between camera and subject).
+const V3 = (a) => new THREE.Vector3(...a);
+function actorOf(s, who) { return s._actors.find(x => !x.extra && x.who === [].concat(who)[0]); }
+function headOf(x, res, t = 0) { const p = x.track(t, res).pos, h = x.h * (x.a.scale || 1); return { c: new THREE.Vector3(p[0], p[1] + h * HEAD_Y, p[2]), r: h * HEAD_R, h }; }
+function targetOf(s, f, res, key) {
+  const k = f[key];
+  if (key !== 'hand' && typeof k === 'string') {   // a prop id first, then a cast id
+    const r = s._props.find(q => q.p.id === k);
+    if (r) { r.obj.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(r.obj); if (!b.isEmpty()) { const z = b.getSize(new THREE.Vector3()); return { c: b.getCenter(new THREE.Vector3()), r: Math.max(0.1, Math.max(z.x, z.y, z.z) / 2) }; } }
+    const x = actorOf(s, k); if (x) return headOf(x, res);
+  }
+  if (key === 'hand' && k) { const x = actorOf(s, k); if (x) { const H = headOf(x, res); return { c: H.c.clone().setY(H.c.y - H.h * 0.33), r: H.h * 0.13 }; } }
+  if (Array.isArray(f.on)) return { c: V3(res(f.on)), r: f.r ?? 0.25 };
+  return null;
+}
+function frameSpecial(s) {
+  const c = s.camera, f = c.frame, w = s._w, res = (p) => resolve(w, p);
+  const kind = f.kind || 'detail', aspect = W / H;
+  let A, B, fov;
+  if (kind === 'detail') {
+    const T = targetOf(s, f, res, f.prop ? 'prop' : f.hand ? 'hand' : 'on') || (f.who && targetOf(s, { at: f.who }, res, 'at'));
+    if (!T) { console.warn('frame detail: nothing to look at in shot ' + s.id); return; }
+    fov = f.fov ?? 40; const tv = Math.tan(THREE.MathUtils.degToRad(fov) / 2);
+    const el = typeof f.angle === 'number' ? f.angle : ({ eye: 0.05, low: -0.25, high: 0.45, top: 1.2 }[f.angle || 'high'] ?? 0.45), yaw = f.yaw ?? 0;
+    const d = T.r / (tv * (f.fill ?? 0.5)), dir = new THREE.Vector3(Math.sin(yaw) * Math.cos(el), Math.sin(el), Math.cos(yaw) * Math.cos(el));
+    const p = (k) => ({ pos: T.c.clone().addScaledVector(dir, d * k), look: T.c.clone() });
+    A = f.move === 'hold' ? p(1) : f.move === 'pull' ? p(1) : p(1.18); B = f.move === 'pull' ? p(1.2) : p(1);
+    s._size = 'detail';
+  } else {
+    const V = actorOf(s, f.from); const T = targetOf(s, f, res, 'at');
+    if (!V || !T) { console.warn(`frame ${kind}: needs "from" (cast) and "at" in shot ${s.id}`); return; }
+    const E = headOf(V, res), dir = T.c.clone().sub(E.c); dir.y = 0; const dist = dir.length(); dir.normalize();
+    const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
+    if (kind === 'pov') {   // from the viewer's eyes, a step in front of its own card
+      const eye = E.c.clone().addScaledVector(dir, 0.3), look = T.c.clone(), dd = Math.max(0.3, eye.distanceTo(look) - 0.25);
+      fov = f.fov ?? THREE.MathUtils.clamp(2 * THREE.MathUtils.radToDeg(Math.atan(T.r / (dd * 0.4))), 55, 80);   // wide enough that the face fits
+      A = { pos: eye.clone().addScaledVector(dir, -0.05), look: look.clone().addScaledVector(right, 0.05 * dist) };
+      B = { pos: eye.clone().addScaledVector(dir, Math.min(0.25, dist * 0.08)), look };
+      s._size = 'pov';
+    } else {                // ots: behind and beside the viewer's head, the viewer drawn from behind
+      fov = f.fov ?? 45; const side = f.side ?? 1;
+      // far enough behind that the shoulder/head fills about a third of the frame, the other person in the open two thirds
+      const base = E.c.clone().addScaledVector(dir, -(f.back ?? 1.0) * E.h * 0.8).addScaledVector(right, side * E.h * 0.34).add(new THREE.Vector3(0, E.h * 0.06, 0));
+      const look = T.c.clone().addScaledVector(right, side * 0.12 * dist);
+      A = { pos: base.clone().addScaledVector(dir, -0.15), look }; B = { pos: base, look };
+      V.back = true; s._size = 'ots';
+    }
+  }
+  const { frame, ...rest } = c;
+  s.camera = { ...rest, from: A.pos.toArray(), to: B.pos.toArray(), look_from: A.look.toArray(), look_to: B.look.toArray(), fov, ease: c.ease || 'beat', roll: f.roll ?? c.roll };
+  addForeground(s, f);
+}
+// "foreground": {"type": "plant", ...}: a prop placed a third of the way from the camera to the subject, low and to one side
+function addForeground(s, f) {
+  if (!f.foreground) return;
+  const c = s.camera, P = V3(c.from), L = V3(c.look_from), fwd = L.clone().sub(P), d = fwd.length(); fwd.normalize();
+  const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize(), side = f.foreground.side ?? -1;
+  const at = P.clone().addScaledVector(fwd, d * (f.foreground.depth ?? 0.3)).addScaledVector(right, side * d * 0.16); at.y = s._w.groundY ?? 0;
+  placeProp(s._w, { ...f.foreground, at: at.toArray() }, s);
+}
+let FRAMED = 0;
 function frameCamera(s) {
   const c = s.camera, f = c.frame, w = s._w, dur = s.t1 - s.t0, res = (p) => resolve(w, p);
+  if (f.kind || f.size === 'detail') return frameSpecial(s);
   const who = f.who ? [].concat(f.who) : null;
   const acts = s._actors.filter(x => !x.extra && (!who || who.includes(x.who)));
   const heads = [];
@@ -190,7 +257,9 @@ function frameCamera(s) {
   const r = Math.max(...heads.map(h => h.r)), size = SIZE[f.size] || SIZE.medium;
   const fov = f.fov ?? c.fov ?? (f.size === 'wide' ? 55 : 50), tv = Math.tan(THREE.MathUtils.degToRad(fov) / 2), aspect = W / H;
   const el = typeof f.angle === 'number' ? f.angle : ({ eye: 0.04, low: -0.3, high: 0.6, top: 1.05 }[f.angle || 'eye'] ?? 0.04);
-  const yaw0 = f.yaw ?? 0, headAt = f.headAt ?? 0.42, xAt = f.x ?? 0.5;
+  // rule of thirds by default for one person in a close/medium shot, alternating sides from one framed shot to the next
+  const thirds = acts.length === 1 && ['close', 'medium', undefined].includes(f.size) ? (FRAMED++ % 2 ? 0.62 : 0.38) : 0.5;
+  const yaw0 = f.yaw ?? 0, headAt = f.headAt ?? 0.42, xAt = f.x ?? thirds;
   const cam = new THREE.PerspectiveCamera(fov, aspect, 0.05, 2000);
   const pose = (d, yaw) => {
     const pos = C.clone().addScaledVector(new THREE.Vector3(Math.sin(yaw) * Math.cos(el), Math.sin(el), Math.cos(yaw) * Math.cos(el)), d);
@@ -218,8 +287,9 @@ function frameCamera(s) {
   for (let i = 0; i < 40 && !ends(d).every(fits); i++) d *= 1.07;   // both ends of the move keep every head in frame
   const [A, B] = ends(d);
   const { frame, ...rest } = c;
-  s.camera = { ...rest, from: A.pos.toArray(), to: B.pos.toArray(), look_from: A.look.toArray(), look_to: B.look.toArray(), fov, ease: c.ease || 'beat' };
-  s._size = f.size || 'medium';
+  s.camera = { ...rest, from: A.pos.toArray(), to: B.pos.toArray(), look_from: A.look.toArray(), look_to: B.look.toArray(), fov, ease: c.ease || 'beat', roll: f.roll ?? c.roll };
+  s._size = f.size || 'medium'; s._angle = f.angle || 'eye';
+  addForeground(s, f);
 }
 for (const s of shots) { if (s.camera?.frame) frameCamera(s); else if (s.size) s._size = s.size; }
 for (const w of Object.values(worlds)) applyPbr(w.scene);
@@ -318,7 +388,9 @@ function stateAt(t, only) {
   for (const o of shots) if (o._w === w) { o._props.forEach(r => r.obj.visible = o === s); o._actors.forEach(x => x.mesh.visible = o === s); }
   // camera
   const { pos, look, fov } = camState(s, t, u);
-  camera.position.copy(pos); camera.fov = fov; camera.updateProjectionMatrix(); camera.lookAt(look); camera.updateMatrixWorld();
+  camera.position.copy(pos); camera.fov = fov; camera.updateProjectionMatrix(); camera.lookAt(look);
+  if (s.camera?.roll) camera.rotateZ(THREE.MathUtils.degToRad(s.camera.roll));
+  camera.updateMatrixWorld();
   renderer.toneMappingExposure = s.exposure ?? w.exposure;
   // world + shot animation
   w.updates.forEach(f => f(t, camera)); s._fx(t, camera);
@@ -468,7 +540,7 @@ window.audit = (t) => {
       try { hidden = ray.intersectObject(w.scene, true).some(hit => solid(hit.object)); } catch (e) { console.warn('audit raycast', e.message); }
     }
     actors.push({ who: x.who || 'actor', x: +mid.x.toFixed(3), y: +mid.y.toFixed(3), size: +(bot.y - top.y).toFixed(3), inView,
-      cut: inView && (top.y < 0 || bot.y > 1 || L.x < 0 || Rt.x > 1), hidden });
+      cut: inView && (top.y < 0 || bot.y > 1 || L.x < 0 || Rt.x > 1), hidden, back: !!x.back });
   }
   return { shot: s.id, t, size: s._size || null, actors };
 };
@@ -494,7 +566,7 @@ window.board = async (items, cols = 6) => {
   return cv.toDataURL('image/jpeg', 0.86);
 };
 
-window.SHOTS = shots.map(s => ({ id: s.id, t0: s.t0, t1: s.t1, world: s.world, size: s._size || null }));
+window.SHOTS = shots.map(s => ({ id: s.id, t0: s.t0, t1: s.t1, world: s.world, size: s._size || null, angle: s._angle || null }));
 window.grab = async (t, q = 0.92) => { await window.renderAt(t); return renderer.domElement.toDataURL('image/jpeg', q); };
 if (Q.pathtrace) await initPathTracer();
 window.READY = true;

@@ -9,16 +9,75 @@
  "output": "final",
  "voice": {
   "provider": "chatterbox",
-  "exaggeration": 0.6,
-  "cfg_weight": 0.45,
-  "temperature": 0.8,
   "seed": 7,
   "chatterbox_speed": 1.04,
   "kokoro_voice": "am_puck",
-  "speed": 1.1
+  "speed": 1.1,
+  "tone": "curious",
+  "tones": [
+   {
+    "at": "A",
+    "tone": "curious"
+   },
+   {
+    "at": "D",
+    "tone": "suspense"
+   },
+   {
+    "at": "I",
+    "tone": "excited"
+   },
+   {
+    "at": "K",
+    "tone": "suspense"
+   },
+   {
+    "at": "L",
+    "tone": "curious"
+   },
+   {
+    "at": "N",
+    "tone": "playful"
+   },
+   {
+    "at": "Q",
+    "tone": "warm"
+   },
+   {
+    "at": "S",
+    "tone": "deadpan"
+   },
+   {
+    "at": "T",
+    "tone": "playful"
+   }
+  ]
  },
  "music": {
-  "mood": "playful"
+  "cues": [
+   {
+    "at": "A",
+    "mood": "heist"
+   },
+   {
+    "at": "D",
+    "mood": "tense"
+   },
+   {
+    "at": "I",
+    "mood": "heist"
+   },
+   {
+    "at": "L",
+    "mood": "curious"
+   },
+   {
+    "at": "M",
+    "mood": "playful",
+    "drop": true
+   }
+  ],
+  "duck_db": 17
  },
  "captions": {
   "font": "Poppins",

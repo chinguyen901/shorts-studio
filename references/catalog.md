@@ -50,6 +50,7 @@ Anchors can be written `"@sidewalk"` or just `"sidewalk"`, with an offset `"@sid
 - furniture: `table` {w, d, map}, `chair`, `office_chair` {color}, `desk`, `desk_lamp`, `mug`, `papers`, `cabinet`, `pot_plant`, `throne` {color}, `bookshelf`, `lamp` {h, on}
 - street: `traffic_light` {on: red|yellow|green}, `news_van` {text}, `bicycle` {color}
 - statues: `statue` {gold}
+- money and goods (people act with them): `trolley` {length, width, height, load 0..1, cash} (wire cash cage on castors, handle at −x), `money_stack` {count, color[]} (bundles of plain coloured notes with paper bands), `cash_bag` {size, label "£", color}, `box` {size, tall, label}. Give a prop an `"id"` to frame it with `camera.frame.prop`.
 
 ## Characters (`cast` looks)
 `{ skin, hair, hairColor, facial, facialColor, hat, outfit, color, accent, sleeve, cape, item, itemText, glasses, lashes, blush, thickBrows, shoe, legColor }`
@@ -73,6 +74,8 @@ Anchors can be written `"@sidewalk"` or just `"sidewalk"`, with an offset `"@sid
 | seated | sit, sit_back {side, lean} (leaning back, feet up on the desk, hands behind head) |
 | talk / head | talk (mouth follows the voice + gestures), shout (fist up, yelling, head turned), nod, headshake, look_around |
 | emotion | laugh, tremble, idle (breathing + blinking, default) |
+| acting with things (each draws its own hand-held prop) | push_cart (walks with `to`, hands on a handle: pair with a `trolley` keyed along the same path), count_money {cycle, n, color} (flicks notes off a stack), load {what: box\|bag\|cash, cycle, dir} (bends to the pile, lifts forward), hand_over {what: envelope\|cash\|bag, side ±1, label} (arm out to someone), hold_up {text, bg, fg, w, h, what} (a sign or a stack above the head) |
+| two people | look_at {who: "g2"} or {at: [x,y,z]} or {side ±1} (head and eyes turn to them), react {who, react: shocked\|laugh\|angry…, emote} (recoils from them, face and emote on) |
 
 Actions suggest a matching face (laugh → laugh, shout → shouting, tremble → scared, sit_back → bored…) unless the entry sets `expr`.
 Actor options: `turn` (-1..1, 3/4 head turn), `facing` (degrees: a fixed cardboard-cut-out direction instead of always facing the camera), `flip`, `scale`, `height`.
@@ -137,5 +140,22 @@ Explosions add a boom, lightning a thunder, dust a thud, debris a crash automati
 whoosh, swoosh_up, boom, thunder, crash, shing, clang, ding, bell, horn, click, pop, womp (fail), hiss, gunshot, splash,
 crowd, heartbeat, thud, drumroll, tick.
 
-## Music moods
-curious (pizzicato, default) · playful (faster) · epic (drums + pad) · tense (pulse) · mystic (pad + bells) · none · or a royalty-free file.
+## Music (choose it for the story: score made in code, licence-safe)
+
+| mood | sounds like | use for |
+|---|---|---|
+| `documentary` | low strings, soft frame drum | neutral history, setup |
+| `curious` | light plucked arpeggio | "here's the thing", explaining a trick |
+| `mystic` | slow pad and bells | legends, mysteries, ancient places |
+| `tense` | fast pulse, dark pad | danger, hostages, chases, a countdown |
+| `heist` | sneaky walking bass, off-beat stabs | robberies, cons, smuggling, secret plans |
+| `epic` | big drums, strings | battles, huge scale |
+| `triumphant` | major chords, big drums | the hero wins, the plan works |
+| `playful` | bouncy major plucks | the funny reveal, the comic ending |
+| `sad` | slow strings, a few bells, no drums | loss, a tragic turn (keep it short) |
+
+Change the mood where the story changes: `"music": {"cues": [{"at": "A", "mood": "heist"}, {"at": "D", "mood":
+"tense"}, {"at": "M", "mood": "playful", "drop": true}]}`. `"drop": true` stops the music for 0.6 s just before that
+shot and brings it back on the word: use it once, before the reveal or the punchline. 2-5 cues per video; a cue on a
+shot shorter than 3 s is wasted. `"duck_db"` (default 17) sets how far under the voice it sits. `"mood": "none"` for
+no music; `{"file": "music/x.mp3"}` for a royalty-free file the user owns.

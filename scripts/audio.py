@@ -1,11 +1,19 @@
 #!/usr/bin/env python3
 """Music bed + sound effects + voice mix -> build/mix.wav.
 
-Music: spec.music = {"mood": "curious|epic|tense|mystic|playful|none"} or {"file": "music/track.mp3"} (royalty-free file in the project).
+Music (made in code by scripts/post/music.py, no licence questions):
+       spec.music = {"mood": "heist"}                                      one mood for the whole video
+                  | {"cues": [{"at": "A", "mood": "heist"}, {"at": "M", "mood": "playful", "drop": true}]}
+                     mood changes at shot marks (or seconds); "drop" pauses the music just before that moment
+                  | {"mood": "none"} | {"file": "music/track.mp3"} (royalty-free file in the project)
+       moods: documentary curious mystic tense heist epic triumphant playful sad. "duck_db" (default 17): how far
+       under the voice the music sits.
 SFX:   booms for explosions, thunder for lightning, etc. (no automatic cut sound; "whoosh": true on a shot adds one)
        plus any shot "sfx": [{"type": "boom", "t": 0.4, "gain": 0.5}]  (t relative to shot start)
 """
 import json, sys, pathlib, subprocess
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "post"))
+from music import score_cues  # noqa: E402
 import numpy as np, soundfile as sf
 from scipy.signal import lfilter, butter
 
@@ -75,54 +83,21 @@ def swoosh_up(d=0.8): t = T(d); return norm(bp(noise(d), 300, 6000) * np.minimum
 SFX = {k: v for k, v in globals().items() if callable(v) and k in ['whoosh', 'boom', 'thunder', 'crash', 'shing', 'clang', 'ding', 'bell', 'horn', 'click', 'pop', 'womp', 'hiss', 'gunshot', 'splash', 'crowd', 'heartbeat', 'thud', 'drumroll', 'tick', 'swoosh_up']}
 
 # ---------------- music ----------------
-NOTE = lambda n: 440 * 2 ** ((n - 69) / 12)
-def pluck(f, d=0.5):
-    n = max(2, int(SR / f)); buf = R.uniform(-1, 1, n); out = np.empty(int(d * SR))
-    # Karplus-Strong, one delay-line period at a time
-    reps = len(out) // n + 1; blocks = []
-    for _ in range(reps): blocks.append(buf.copy()); buf = 0.996 * 0.5 * (buf + np.roll(buf, -1))
-    return np.concatenate(blocks)[: len(out)]
-def pad(freqs, d):
-    t = T(d); y = sum(sum(np.sin(2 * np.pi * f * (1 + dt) * t + R.random() * 6) for dt in (-0.004, 0, 0.004)) for f in freqs)
-    return lp(y, 1800) * np.minimum(1, t / 0.4) * np.minimum(1, (d - t) / 0.4)
-def drum(d=0.6, f=55): t = T(d); return np.sin(2 * np.pi * (f + 60 * np.exp(-t * 20)) * t) * np.exp(-t * 7) + 0.3 * lp(noise(d), 1200) * np.exp(-t * 25)
+def music_cues(m, shots):
+    """spec.music -> ([(t, mood)], [drop times]); "at" is a shot id or seconds."""
+    t0 = {s["id"]: s["t0"] for s in shots}
+    at = lambda a: float(t0.get(a, 0.0)) if isinstance(a, str) else float(a or 0)
+    cues = [(at(c.get("at", 0)), c.get("mood", "documentary")) for c in m.get("cues") or []]
+    if not cues: cues = [(0.0, m.get("mood", "curious"))]
+    if min(t for t, _ in cues) > 0: cues.append((0.0, cues[0][1]))
+    drops = [at(c.get("at")) for c in m.get("cues") or [] if c.get("drop")]
+    return sorted(cues), drops
 
-def music(mood, dur):
-    N = int(dur * SR); y = np.zeros(N)
-    def at(sig, t, g=1.0):
-        i = int(t * SR); j = min(N, i + len(sig))
-        if 0 <= i < N: y[i:j] += sig[: j - i] * g
-    prog = [(57, 60, 64), (53, 57, 60), (48, 52, 55), (55, 59, 62)]  # Am F C G
-    if mood in ('curious', 'playful'):
-        bpm = 112 if mood == 'curious' else 124; st = 60 / bpm / 2
-        mel = [69, 64, 72, 64, 69, 64, 67, 64, 62, 57, 60, 62, 64, 60, 62, 64]
-        k, t = 0, 0.0
-        while t < dur:
-            at(pluck(NOTE(mel[k % 16]), 0.4), t, 0.35)
-            if k % 2 == 0: at(pluck(NOTE(prog[(k // 8) % 4][0] - 12), 0.6), t, 0.6)
-            at(hp(noise(0.03), 6000) * np.exp(-T(0.03) * 150), t + st / 2, 0.08)
-            t += st; k += 1
-    elif mood == 'epic':
-        bar = 60 / 90 * 4
-        for b in range(int(dur / bar) + 1):
-            ch = prog[b % 4]; at(pad([NOTE(n - 12) for n in ch] + [NOTE(ch[0] - 24)], bar + 0.5), b * bar, 0.25)
-            for s in (0, 1.5, 2, 3, 3.5): at(drum(0.7, 50), b * bar + s * bar / 4, 0.9 if s in (0, 2) else 0.6)
-    elif mood == 'tense':
-        st = 60 / 120 / 4
-        for k in range(int(dur / st)): at(lp(np.sign(np.sin(2 * np.pi * NOTE(45) * T(st * 0.9))), 700) * np.exp(-T(st * 0.9) * 8), k * st, 0.35)
-        for k in range(int(dur / (st * 8))): at(np.sin(2 * np.pi * NOTE(81 + (k % 2)) * T(0.1)) * np.exp(-T(0.1) * 30), k * st * 8, 0.15)
-        at(pad([NOTE(57), NOTE(60), NOTE(63)], dur), 0, 0.12)
-    elif mood == 'mystic':
-        bar = 4.0
-        for b in range(int(dur / bar) + 1):
-            ch = prog[b % 4]; at(pad([NOTE(n) for n in ch], bar + 1), b * bar, 0.2)
-            for i, n in enumerate([ch[0] + 12, ch[1] + 12, ch[2] + 12, ch[1] + 24]): at(np.sin(2 * np.pi * NOTE(n) * T(1.5)) * np.exp(-T(1.5) * 3), b * bar + i * 0.5, 0.18)
-    fade = np.clip((dur - np.arange(N) / SR) / 1.2, 0, 1); return y * fade
 
 # ---------------- mix ----------------
 def main(proj):
     proj = pathlib.Path(proj); build = proj / "build"
-    spec = json.loads((proj / "spec.json").read_text())
+    spec = json.loads((proj / "spec.json").read_text(encoding="utf-8"))
     shots = json.loads((build / "shots.json").read_text())
     dur = shots[-1]["t1"]; N = int(dur * SR)
     v, vsr = sf.read(build / "voice.wav")
@@ -152,7 +127,13 @@ def main(proj):
         mus, _ = sf.read(tmp); mus = np.pad(mus, (0, max(0, N - len(mus))))[:N]
         mus *= np.clip((dur - np.arange(N) / SR) / 1.2, 0, 1)
     else:
-        mus = music(m.get("mood", "curious"), dur) if m.get("mood", "curious") != "none" else np.zeros(N)
+        if m.get("mood") == "none": mus = np.zeros(N)
+        else:
+            cues, drops = music_cues(m, shots)
+            try: end_at = json.loads((build / "words.json").read_text())["words"][-1]["e"] + 0.3
+            except Exception: end_at = dur - 1.0
+            mus = score_cues(cues, dur, min(end_at, dur), drops=drops).mean(1)[:N]
+            mus = np.pad(mus, (0, max(0, N - len(mus))))
     rms = lambda x: np.sqrt(np.mean(x[np.abs(x) > 1e-4] ** 2)) if np.any(np.abs(x) > 1e-4) else 1.0
     voice /= rms(voice) * 8
     if np.any(mus): mus *= rms(voice) / rms(mus) * 10 ** (-(m.get("duck_db", 17)) / 20)

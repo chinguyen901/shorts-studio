@@ -197,6 +197,15 @@ def studio_checks(p):
         names = {"head-cut": "cắt đầu", "in-band": "mặt dưới phụ đề", "no-person": "không có người", "hidden": "mặt bị che", "tiny": "nhân vật quá nhỏ"}
         for x in frm.get("issues", []):
             rows.append({"group": f"cảnh {x['shot']}", "name": names.get(x["what"], x["what"]) + ("" if x["who"] == "-" else f" ({x['who']})"), "passed": False})
+    names = {"slow-open": "mở đầu chậm (cảnh đầu nên < 1,2 s)", "even": "các cảnh dài đều nhau, không có nhịp", "long": "cảnh dài quá 5 s",
+             "no-tight": "4 cảnh liền không có cận/chi tiết", "no-detail": "không có cảnh cận đồ vật, góc nhìn nhân vật hay qua vai",
+             "no-wide": "không có cảnh toàn", "repeat": "3 cảnh liền cùng nơi, cùng cỡ, cùng góc"}
+    for key, ok in (("pace", "nhịp cắt có nhanh có chậm, mở đầu nhanh"), ("variety", "góc máy đa dạng (cận, chi tiết, toàn)")):
+        x = c.get(key)
+        if not x: continue
+        if x.get("passed"): rows.append({"group": "nhịp" if key == "pace" else "góc máy", "name": ok, "passed": True})
+        for y in x.get("fails", []):
+            rows.append({"group": "cả video" if y["shot"] == "-" else f"cảnh {y['shot']}", "name": names.get(y["what"], y["what"]) + (f" ({y['value']})" if y.get("value") is not None and y["what"] in ("slow-open", "long") else ""), "passed": False})
     return {"passed": bool(c.get("passed")), "rows": rows[:40]}
 
 
@@ -243,7 +252,7 @@ def detail(slug):
     with LOCK: jobs = [{k: v for k, v in j.items() if not k.startswith("_")} for j in JOBS if j["slug"] == slug][-12:]
     return {**summary(slug), "brief": r["brief"], "versions": r["versions"], "history": r["history"][-50:],
             "script": spec.get("script", ""), "shots": len(spec.get("shots", [])) or len(re.findall(r"\[\[", spec.get("script", ""))), "voice": spec.get("voice", {}),
-            "music": (spec.get("music") or {}).get("mood"), "publish": rjson(p / "publish.json", {}) or {},
+            "music": (spec.get("music") or {}).get("mood") or " → ".join(c.get("mood", "?") for c in (spec.get("music") or {}).get("cues") or []) or None, "publish": rjson(p / "publish.json", {}) or {},
             "sources": (p / "sources.md").read_text(encoding="utf-8") if (p / "sources.md").exists() else "",
             "stills": stills, "jobs": jobs, "approved_version": r.get("approved_version"), "credits": credits_text(slug),
             "sheet": next((s for s in ("stills/board.jpg", "out/board.jpg", "out/sheet.jpg", "sheet.jpg") if (p / s).exists()), None), "checks": checks_of(p)}
@@ -405,7 +414,9 @@ WRITING = ("First score the story with the table in references/story-formula.md 
            "better angle and score again. Follow the hook rules (line 1 a paradox or question, the answer hidden until 70-80 % of the video, "
            "shot 1 under 1.2 s with fast cuts after it), pick the six-beat or the concept-explainer template, and give 1-2 short lines to "
            "characters in their own voices ({{castid: line}} in the script, a Kokoro \"voice\" on that cast member; section 4). Write "
-           "story.json next to spec.json (section 5). Read references/lessons.md for what worked in successful reference videos. "
+           "story.json next to spec.json (section 5). Choose the music and the narration tone for this story, section by section: "
+           "music.cues (moods from references/catalog.md 'Music', one \"drop\" before the reveal) and voice.tone + voice.tones at the "
+           "same marks (references/voice.md 'Tone'). Read references/lessons.md for what worked in successful reference videos. "
            "Write the script by the 'Writing rules' in references/story-formula.md: varied sentence rhythm "
            "(short punches mixed with flowing 15-25 word sentences), concrete sensory detail, one number with an everyday "
            "comparison, a different transition phrase at every beat, a callback in the last line, none of the banned clichés.")
@@ -423,7 +434,7 @@ def brief_prompt(p, b):
             f"Make a new video project in the folder {p.as_posix()} (it already exists).\n"
             f"Brief from the user (may be in Vietnamese; the video itself is in English for an international audience):\n"
             f"- Story / topic: {b.get('topic','')}\n- Target length: about {b.get('length', 60)} seconds, script {words_for(b.get('length', 60))} words\n"
-            f"- Preferred worlds / setting: {b.get('themes') or 'choose what fits'}\n- Tone: {b.get('tone') or 'curious, punchy'}\n"
+            f"- Preferred worlds / setting: {b.get('themes') or 'choose what fits'}\n- Tone: {b.get('tone') or 'let the story decide: choose the music cues and narration tones section by section'}\n"
             f"- Voice: set spec voice.provider to \"{b.get('provider') or 'chatterbox'}\" (see references/voice.md){'; voice wish from the user: ' + b['voice'] if b.get('voice') else ''}\n- Notes: {b.get('notes') or '-'}\n\n"
             + STANDARD + " " + WRITING + " Follow the skill workflow: verify every fact with web search and write sources.md with links; write the "
             "script with [[A]] markers and spec.json (set \"output\": \"final\"); write a camera brief for the hardest shot; run the board "

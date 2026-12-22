@@ -16,11 +16,22 @@ Kokoro voice is spec.cast.cop.voice (e.g. "am_michael"; list in references/voice
 narration is still made in one pass by the provider above; each line is made with Kokoro and spliced in at its word
 boundary. words.json words of a line carry "who"; timing.json gets "lines" [{who,t0,t1,text}] and "envs" {who: level
 curve} so that character's mouth moves on its own line (and the narration "env" leaves it out).
+
+Tone of the narration: voice.tone = one of TONES for the whole video, and/or voice.tones = [{"at": "A", "tone":
+"suspense"}, {"at": "M", "tone": "playful"}] to change it at shot marks. Each sentence then gets that tone's
+expressiveness (Chatterbox exaggeration / cfg / temperature), speed (Kokoro) and pause after it. Without tone/tones
+the explicit voice settings are used as before.
 """
 import base64, json, os, re, subprocess, sys, pathlib, io
 
 MARK = re.compile(r"\[\[([A-Za-z0-9_\-]+)\]\]")
 LINE = re.compile(r"\{\{\s*([A-Za-z0-9_\-]+)\s*:\s*(.+?)\}\}", re.S)  # {{who: spoken line}}
+# tone -> (exaggeration, cfg_weight, temperature, kokoro speed factor, pause after a sentence in s)
+TONES = {
+    "neutral": (0.5, 0.5, 0.8, 1.0, 0.28), "warm": (0.55, 0.5, 0.8, 1.0, 0.28), "curious": (0.6, 0.45, 0.8, 1.02, 0.26),
+    "suspense": (0.42, 0.6, 0.7, 0.94, 0.42), "serious": (0.4, 0.55, 0.7, 0.97, 0.34), "sad": (0.4, 0.6, 0.7, 0.92, 0.42),
+    "playful": (0.72, 0.4, 0.85, 1.05, 0.22), "excited": (0.82, 0.35, 0.85, 1.08, 0.18), "deadpan": (0.3, 0.6, 0.6, 0.96, 0.36),
+}
 LINE_VOICES = ["am_michael", "af_bella", "bm_george", "af_nicole", "am_fenrir", "bf_emma", "am_eric", "af_sarah"]
 TAG = re.compile(r"\[[^\[\]]*\]")  # eleven v3 audio tags like [excited] - spoken as direction, not shown
 SKILL = pathlib.Path(__file__).resolve().parent.parent
@@ -119,10 +130,13 @@ def kokoro(text, v, out_wav):
         sys.exit(f"Kokoro model files not found in {cache}. Run scripts/setup.ps1 (or scripts/setup.sh).")
     global _KOKORO
     k = _KOKORO = _KOKORO or Kokoro(str(cache / "kokoro-v1.0.onnx"), str(cache / "voices-v1.0.bin"))
-    sents = re.split(r"(?<=[.!?])\s+", TAG.sub("", text).strip())
+    sents = [x for x in re.split(r"(?<=[.!?])\s+", TAG.sub("", text).strip()) if x.strip()]
+    tones = sentence_tones(text, v)
+    if tones and len(tones) != len(sents): tones = None
     sr, audio, words, t = 24000, [], [], 0.0
-    for sent in sents:
-        a, sr = k.create(sent, voice=v.get("kokoro_voice", "am_puck"), speed=v.get("speed", 1.12), lang="en-us")
+    for si, sent in enumerate(sents):
+        spd = v.get("speed", 1.12) * (tones[si]["speed"] if tones else 1.0)
+        a, sr = k.create(sent, voice=v.get("kokoro_voice", "am_puck"), speed=min(1.3, spd), lang="en-us")
         idx = np.where(np.abs(a) > 0.01)[0]
         a = a[max(0, idx[0] - 240): idx[-1] + 480] if len(idx) else a
         dur = len(a) / sr
@@ -132,7 +146,7 @@ def kokoro(text, v, out_wav):
         c = t
         for x, d in zip(toks, wts):
             words.append({"w": x, "s": round(c, 3), "e": round(c + d, 3)}); c += d
-        gap = 0.28 if sent[-1] in ".!?" else 0.12
+        gap = (tones[si]["gap"] if tones else 0.28) if sent[-1] in ".!?" else 0.12
         audio += [a, np.zeros(int(gap * sr), a.dtype)]; t += dur + gap
     sf.write(str(out_wav), np.concatenate(audio), sr)
     return words
@@ -157,6 +171,9 @@ def chatterbox(text, v, out_wav):
     if vv.get("ref_audio"):  # relative paths are relative to the project folder
         ref = pathlib.Path(vv["ref_audio"])
         vv["ref_audio"] = str(ref if ref.is_absolute() else (out_wav.parent.parent / ref).resolve())
+    vv.pop("_word_tones", None)
+    st = sentence_tones(clean, v)
+    if st: vv["sentences"] = st
     job.write_text(json.dumps({"text": clean, "voice": vv}), encoding="utf-8")
     env = dict(os.environ, TQDM_DISABLE="1", HF_HUB_DISABLE_SYMLINKS_WARNING="1")  # keep logs readable
     for k in ("hf_home", "torch_home"):  # keep the model downloads where setup put them (e.g. D:)
@@ -166,6 +183,35 @@ def chatterbox(text, v, out_wav):
 
 
 PROVIDERS = {"chatterbox": chatterbox, "elevenlabs": eleven, "kokoro": kokoro}
+
+
+def word_tones(script, v):
+    """Tone of every narration word (dialogue lines skipped), from voice.tone and voice.tones (changes at marks)."""
+    if not v.get("tone") and not v.get("tones"): return None
+    by_mark = {t.get("at"): t.get("tone") for t in v.get("tones") or [] if t.get("tone") in TONES}
+    cur = v.get("tone") if v.get("tone") in TONES else "neutral"
+    out = []
+    for p in split_lines(script):
+        parts = MARK.split(p[1] if p[0] == "narr" else p[2])   # text, mark, text, mark, ...
+        for i, part in enumerate(parts):
+            if i % 2: cur = by_mark.get(part, cur)
+            elif p[0] == "narr": out += [cur] * len(TAG.sub(" ", part).split())
+    return out
+
+
+SENT = re.compile(r"(?<=[.!?])\s+")
+
+
+def sentence_tones(text, v):
+    """Per sentence of text (split like the providers do): the tone settings, or None."""
+    wt = v.get("_word_tones")
+    if not wt: return None
+    out, k = [], 0
+    for sent in [x for x in SENT.split(TAG.sub(" ", text).strip()) if x.strip()]:
+        t = wt[min(k, len(wt) - 1)]; k += len(sent.split())
+        ex, cfg, temp, spd, gap = TONES[t]
+        out.append({"tone": t, "exaggeration": ex, "cfg_weight": cfg, "temperature": temp, "speed": spd, "gap": gap})
+    return out
 
 
 def split_lines(script):
@@ -257,6 +303,8 @@ def main(proj, provider=None):
         sys.exit(f"Unknown voice provider '{provider}'. Use one of: " + ", ".join(PROVIDERS))
     import numpy as np, soundfile as sf
     wav = build / "voice.wav"
+    wt = word_tones(spec["script"], v)
+    if wt: v = dict(v, _word_tones=wt)
     pieces = split_lines(spec["script"])
     lines, envs = [], {}
     if any(p[0] == "line" for p in pieces):
@@ -280,7 +328,7 @@ def main(proj, provider=None):
     # what this voice was made from: lets the dashboard reuse it when only visuals changed
     import hashlib
     cast_voices = {k: [c.get("voice"), c.get("voice_speed")] for k, c in (spec.get("cast") or {}).items() if isinstance(c, dict)}
-    (build / "voice_meta.json").write_text(json.dumps({"script_hash": hashlib.sha1(json.dumps([spec["script"], v] + ([cast_voices] if lines else []), sort_keys=True).encode()).hexdigest(), "provider": provider}))
+    (build / "voice_meta.json").write_text(json.dumps({"script_hash": hashlib.sha1(json.dumps([spec["script"], spec.get("voice", {})] + ([cast_voices] if lines else []), sort_keys=True).encode()).hexdigest(), "provider": provider}))
     print(f"voice {dur:.2f}s, {len(words)} words, {len(lines)} dialogue line(s), shots: " + ", ".join(f"{k}@{t:.2f}" for k, t in shots.items()))
 
 

@@ -37,6 +37,25 @@ The env vars `CHATTERBOX_PY`, `HF_HOME` and `KOKORO_DIR` override it. Without `-
 - English only.
 - Output carries Resemble's inaudible Perth watermark. YouTube does not care.
 
+## Tone (choose it for the story)
+`"voice": {"tone": "curious", "tones": [{"at": "D", "tone": "suspense"}, {"at": "N", "tone": "playful"}]}`: the tone
+changes at the shot mark and holds until the next one. Each sentence gets that tone's settings:
+
+| tone | Chatterbox exaggeration / cfg / temp | Kokoro speed | pause after a sentence | use for |
+|---|---|---|---|---|
+| `neutral` | 0.5 / 0.5 / 0.8 | ×1.0 | 0.28 s | plain facts |
+| `warm` | 0.55 / 0.5 / 0.8 | ×1.0 | 0.28 s | "you see," comparisons, people |
+| `curious` | 0.6 / 0.45 / 0.8 | ×1.02 | 0.26 s | the hook, "here's the thing" |
+| `suspense` | 0.42 / 0.6 / 0.7 | ×0.94 | 0.42 s | danger, hostages, the plan in the dark |
+| `serious` | 0.4 / 0.55 / 0.7 | ×0.97 | 0.34 s | victims, consequences |
+| `sad` | 0.4 / 0.6 / 0.7 | ×0.92 | 0.42 s | loss (rare) |
+| `playful` | 0.72 / 0.4 / 0.85 | ×1.05 | 0.22 s | the reveal, the comic ending |
+| `excited` | 0.82 / 0.35 / 0.85 | ×1.08 | 0.18 s | the big number, the heist pays off |
+| `deadpan` | 0.3 / 0.6 / 0.6 | ×0.96 | 0.36 s | a dry one-liner before the punchline |
+
+With `tone`/`tones` set, these replace `exaggeration`, `cfg_weight` and `temperature`; `chatterbox_speed` and the Kokoro
+`speed` still set the overall pace. Slower tones add time: re-check the 60 s after changing them.
+
 ## Writing for the voice (any provider)
 - Punctuation shapes delivery: commas for small pauses, "…" for a beat, "?" lifts, short sentences hit harder.
 - Sentences of 6-20 words sound best with Chatterbox. Very long sentences can drift or repeat, so split them.
