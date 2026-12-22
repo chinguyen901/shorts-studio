@@ -1,0 +1,12 @@
+import * as React from 'react'
+
+export interface CreatePreset { topic?: string; notes?: string; tone?: string; length?: number; themes?: string[]; draft?: boolean }
+
+interface UI {
+  openLog: (jobId: string) => void
+  openCreate: (pre?: CreatePreset) => void
+  openSetup: () => void
+}
+
+export const UIContext = React.createContext<UI>({ openLog: () => {}, openCreate: () => {}, openSetup: () => {} })
+export const useUI = () => React.useContext(UIContext)

@@ -1,0 +1,93 @@
+import * as React from 'react'
+import { Link } from 'react-router-dom'
+import { Clapperboard, Plus, Search, ImageOff, Clock, Film, Star } from 'lucide-react'
+import { useProjects, fileUrl, type ProjectSummary, type ProjectStatus } from '@/lib/api'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Card } from '@/components/ui/card'
+import { Skeleton, EmptyState, Stat } from '@/components/ui/misc'
+import { PageHeader, StatusBadge } from '@/components/shared'
+import { useUI } from '@/components/ui-context'
+import { cn } from '@/lib/utils'
+
+const FILTERS: [string, string, ProjectStatus[] | null][] = [
+  ['all', 'Tất cả', null], ['review', 'Chờ duyệt', ['review']], ['work', 'Đang làm', ['new', 'writing', 'checking', 'rendering', 'draft']],
+  ['changes', 'Cần sửa', ['changes', 'failed']], ['approved', 'Đã duyệt', ['approved']],
+]
+
+function ProjectCard({ p }: { p: ProjectSummary }) {
+  return (
+    <Link to={`/p/${p.slug}`} className="group">
+      <Card className="overflow-hidden transition-all group-hover:-translate-y-0.5 group-hover:shadow-md">
+        <div className="relative aspect-[3/4] bg-muted">
+          {p.thumb ? <img src={fileUrl(p.slug, p.thumb)} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
+            : <div className="absolute inset-0 grid place-items-center text-muted-foreground"><ImageOff className="size-6 opacity-50" /></div>}
+          <div className="absolute inset-x-0 top-0 flex items-start justify-between p-2.5">
+            <StatusBadge s={p.status} className="bg-card/95 backdrop-blur shadow-sm" />
+            {p.versions > 0 && <span className="rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-white backdrop-blur">v{p.versions}</span>}
+          </div>
+          {p.retired && <div className="absolute inset-x-0 bottom-0 bg-black/60 px-2.5 py-1 text-[11px] text-white">Engine cũ · chỉ xem</div>}
+        </div>
+        <div className="p-3.5">
+          <div className="line-clamp-2 min-h-[2.6em] text-[13.5px] font-medium leading-snug">{p.title}</div>
+          <div className="mt-2 flex items-center gap-3 text-[11.5px] text-muted-foreground">
+            {p.duration ? <span className="flex items-center gap-1"><Film className="size-3" />{Math.round(p.duration)} s</span> : null}
+            {p.story != null && <span className={cn('flex items-center gap-1', p.story < 17 && 'text-danger')}><Star className="size-3" />{p.story}/25</span>}
+            <span className="ml-auto flex items-center gap-1"><Clock className="size-3" />{p.updated.slice(5)}</span>
+          </div>
+        </div>
+      </Card>
+    </Link>
+  )
+}
+
+export default function Projects() {
+  const { data, isLoading } = useProjects()
+  const ui = useUI()
+  const [q, setQ] = React.useState('')
+  const [f, setF] = React.useState('all')
+  const list = data ?? []
+  const count = (s: ProjectStatus[] | null) => s ? list.filter(p => s.includes(p.status)).length : list.length
+  const want = FILTERS.find(x => x[0] === f)![2]
+  const shown = list.filter(p => (!want || want.includes(p.status)) && (!q || (p.title + ' ' + p.slug + ' ' + p.worlds.join(' ')).toLowerCase().includes(q.toLowerCase())))
+
+  return (
+    <>
+      <PageHeader title="Dự án video" description="Mỗi dự án đi qua: Claude viết kịch bản → board kiểm tra cảnh → render → kiểm tra rủi ro → anh duyệt."
+        actions={<Button onClick={() => ui.openCreate()}><Plus />Tạo video mới</Button>} />
+      {list.length > 0 && (
+        <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+          <Stat label="Tổng dự án" value={list.length} />
+          <Stat label="Chờ duyệt" value={count(['review'])} tone={count(['review']) ? 'text-warning' : ''} />
+          <Stat label="Đang làm" value={count(FILTERS[2][2])} tone={count(FILTERS[2][2]) ? 'text-info' : ''} />
+          <Stat label="Đã duyệt" value={count(['approved'])} tone="text-success" />
+        </div>
+      )}
+      {list.length > 0 && (
+        <div className="mb-5 flex flex-wrap items-center gap-3">
+          <div className="flex rounded-lg border bg-card p-0.5">
+            {FILTERS.map(([k, l, s]) => (
+              <button key={k} onClick={() => setF(k)} className={cn('rounded-md px-3 py-1.5 text-[13px] transition-colors cursor-pointer', f === k ? 'bg-accent font-medium' : 'text-muted-foreground hover:text-foreground')}>
+                {l}<span className="ml-1.5 text-xs text-muted-foreground tabular-nums">{count(s)}</span>
+              </button>))}
+          </div>
+          <div className="relative ml-auto w-full sm:w-64">
+            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input className="pl-9" placeholder="Tìm dự án…" value={q} onChange={e => setQ(e.target.value)} />
+          </div>
+        </div>
+      )}
+      {isLoading ? (
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-5">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="aspect-[3/4.6]" />)}</div>
+      ) : !list.length ? (
+        <Card><EmptyState icon={<Clapperboard />} title="Chưa có video nào" action={<Button onClick={() => ui.openCreate()}><Plus />Tạo video đầu tiên</Button>}>
+          Mô tả một câu chuyện có thật. Claude kiểm chứng, viết kịch bản, dựng cảnh; dashboard render và kiểm tra rủi ro trước khi anh duyệt.
+        </EmptyState></Card>
+      ) : !shown.length ? (
+        <Card><EmptyState icon={<Search />} title="Không có dự án khớp">Thử bỏ bộ lọc hoặc đổi từ khóa.</EmptyState></Card>
+      ) : (
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-5">{shown.map(p => <ProjectCard key={p.slug} p={p} />)}</div>
+      )}
+    </>
+  )
+}

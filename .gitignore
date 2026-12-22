@@ -21,6 +21,14 @@ samples/
 build/
 out/
 
+# Dashboard UI build output and local secrets (web/.env.example lists the variable names only)
+web/node_modules/
+web/dist/
+.env
+.env.*
+!.env.example
+.vercel/
+
 # Python / OS noise
 __pycache__/
 *.pyc

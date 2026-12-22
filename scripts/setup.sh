@@ -4,6 +4,8 @@ set -e
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 command -v ffmpeg >/dev/null || { echo "Install ffmpeg first (brew install ffmpeg / sudo apt install ffmpeg)"; exit 1; }
 cd "$HERE/engine" && npm install && npx playwright install chromium
+# dashboard UI (web/dist, served by dashboard/server.py and deployable to Vercel)
+cd "$HERE/web" && npm install && npm run build
 python3 -m pip install --user numpy scipy soundfile requests truststore pillow || python3 -m pip install --break-system-packages numpy scipy soundfile requests truststore pillow
 # real-world assets: HDR skies, photo textures, car model + Poly Haven CC0 textures, skies and 3D model packs
 # (only some packs: --packs forest,urban,history,island,desert,war,interior)

@@ -1,0 +1,407 @@
+import * as React from 'react'
+import { useNavigate, useParams, Link } from 'react-router-dom'
+import { toast } from 'sonner'
+import {
+  PlayCircle, LayoutGrid, ShieldAlert, Send, FileText, History, Check, CheckCircle2, XCircle, Download, RotateCcw, Play, Wand2,
+  RefreshCw, Copy, AlertTriangle, ArrowLeft, ImageOff, Maximize2, Bot, Cpu,
+} from 'lucide-react'
+import { useProject, useRisk, useAction, fileUrl, type ProjectFull, type RiskItem, type BoardShot } from '@/lib/api'
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Textarea, Input, Check as CheckBox, Field } from '@/components/ui/input'
+import { Skeleton, EmptyState, KV, Stat, Table, Tip } from '@/components/ui/misc'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogDescription } from '@/components/ui/dialog'
+import { ActiveJob, StatusBadge, JobBadge, LogButton } from '@/components/shared'
+import { useUI } from '@/components/ui-context'
+import { KIND, LEVEL, LEVEL_TONE, SIZE_VI } from '@/lib/labels'
+import { cn, fmtDur, safeUrl } from '@/lib/utils'
+
+const TABS = ['video', 'board', 'risk', 'publish', 'script', 'activity'] as const
+type Tab = (typeof TABS)[number]
+
+export default function Project() {
+  const { slug, tab: t } = useParams()
+  const tab: Tab = (TABS as readonly string[]).includes(t ?? '') ? (t as Tab) : 'video'
+  const nav = useNavigate()
+  const { data: P, error, isLoading } = useProject(slug)
+  const { data: risk = [] } = useRisk(slug)
+
+  if (isLoading) return <div className="grid gap-4"><Skeleton className="h-9 w-80" /><Skeleton className="h-10 w-full" /><div className="grid gap-6 md:grid-cols-[360px_1fr]"><Skeleton className="aspect-[9/16]" /><Skeleton className="h-96" /></div></div>
+  if (error || !P) return <Card><EmptyState icon={<ImageOff />} title="Không tìm thấy dự án" action={<Button variant="outline" asChild><Link to="/"><ArrowLeft />Về danh sách</Link></Button>} /></Card>
+
+  const open = risk.filter(r => !r.ack)
+  const high = open.filter(r => r.level === 'high').length, warn = open.filter(r => r.level === 'warn').length
+  const failedChecks = P.checks ? P.checks.rows.filter(r => !r.passed).length : 0
+
+  return (
+    <>
+      <div className="mb-5 flex flex-wrap items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-2xl font-semibold tracking-tight">{P.title}</h1>
+            <StatusBadge s={P.status} />
+            {P.retired && <Badge tone="neutral">Engine cũ: {P.engine}</Badge>}
+          </div>
+          <p className="mt-1 text-[13px] text-muted-foreground">
+            {P.slug} · tạo {P.created || '—'} · cập nhật {P.updated}{P.worlds.length ? ` · ${P.worlds.join(', ')}` : ''}
+          </p>
+        </div>
+      </div>
+      <ActiveJob jobs={P.jobs} />
+      <Tabs value={tab} onValueChange={v => nav(`/p/${slug}/${v}`, { replace: true })}>
+        <TabsList className="mb-6">
+          <TabsTrigger value="video"><PlayCircle />Video & duyệt</TabsTrigger>
+          <TabsTrigger value="board"><LayoutGrid />Board{failedChecks > 0 && <Badge tone="warning" className="px-1.5 py-0">{failedChecks}</Badge>}</TabsTrigger>
+          <TabsTrigger value="risk"><ShieldAlert />Rủi ro{high ? <Badge tone="danger" className="px-1.5 py-0">{high}</Badge> : warn ? <Badge tone="warning" className="px-1.5 py-0">{warn}</Badge> : null}</TabsTrigger>
+          <TabsTrigger value="publish"><Send />Đăng tải</TabsTrigger>
+          <TabsTrigger value="script"><FileText />Kịch bản & nguồn</TabsTrigger>
+          <TabsTrigger value="activity"><History />Hoạt động</TabsTrigger>
+        </TabsList>
+        <TabsContent value="video"><VideoTab P={P} high={high} /></TabsContent>
+        <TabsContent value="board"><BoardTab P={P} /></TabsContent>
+        <TabsContent value="risk"><RiskTab P={P} risk={risk} /></TabsContent>
+        <TabsContent value="publish"><PublishTab P={P} /></TabsContent>
+        <TabsContent value="script"><ScriptTab P={P} /></TabsContent>
+        <TabsContent value="activity"><ActivityTab P={P} /></TabsContent>
+      </Tabs>
+    </>
+  )
+}
+
+// ---------------------------------------------------------------- video & review
+function VideoTab({ P, high }: { P: ProjectFull; high: number }) {
+  const act = useAction(); const ui = useUI()
+  const vs = P.versions
+  const [sel, setSel] = React.useState<number | null>(null)
+  const cur = vs.find(v => v.v === sel) ?? vs[vs.length - 1]
+  const latest = !!cur && cur.v === vs[vs.length - 1].v
+  const [note, setNote] = React.useState('')
+  const [auto, setAuto] = React.useState(true)
+  const t = cur?.probe ?? {}
+  const canEdit = !!P.script && !P.retired
+  const lastJob = P.jobs[P.jobs.length - 1]
+
+  return (
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(280px,380px)_1fr]">
+      <div>
+        {cur ? (
+          <>
+            <video key={cur.file} controls preload="metadata" src={fileUrl(P.slug, cur.file)} poster={fileUrl(P.slug, cur.thumb)}
+              className="aspect-[9/16] w-full rounded-xl bg-black shadow-lg" />
+            <div className="mt-3 flex gap-2 overflow-x-auto pb-1 scrollbar-thin">
+              {vs.map(v => (
+                <button key={v.v} onClick={() => setSel(v.v)} className={cn('w-16 shrink-0 rounded-lg border p-1 text-center text-[11px] transition-all cursor-pointer', v.v === cur.v ? 'border-primary ring-2 ring-primary/25' : 'hover:border-foreground/30')}>
+                  <img src={fileUrl(P.slug, v.thumb)} alt="" className="aspect-[3/4] w-full rounded object-cover" />
+                  <div className="mt-1 font-medium">v{v.v}{P.approved_version === v.v && <Check className="ml-0.5 inline size-3 text-success" />}</div>
+                  {v.draft && <div className="text-muted-foreground">nháp</div>}
+                </button>))}
+            </div>
+          </>
+        ) : (
+          <Card className="grid aspect-[9/16] place-items-center">
+            {P.status === 'failed' && !P.script ? (
+              <EmptyState icon={<AlertTriangle />} title="Claude chưa viết được kịch bản"
+                action={<div className="flex gap-2"><Button onClick={() => act.mutate({ path: `projects/${P.slug}/retry`, ok: 'Đã đưa vào hàng đợi' })}><RotateCcw />Thử lại</Button>{lastJob && <LogButton id={lastJob.id} size="sm" />}</div>}>
+                Thường do chưa cài Claude Code hoặc ffmpeg. Xem <button className="text-primary underline cursor-pointer" onClick={ui.openSetup}>hướng dẫn cài đặt</button>.
+              </EmptyState>
+            ) : P.stills.length ? (
+              <div className="p-4 text-center"><div className="grid grid-cols-3 gap-2">{P.stills.slice(0, 6).map(s => <img key={s} src={fileUrl(P.slug, s)} alt="" className="aspect-[9/16] rounded object-cover" />)}</div>
+                <p className="mt-3 text-[13px] text-muted-foreground">Ảnh thử từng cảnh, video chưa render</p></div>
+            ) : <EmptyState icon={<PlayCircle />} title="Chưa có video">Video xuất hiện ở đây sau khi render.</EmptyState>}
+          </Card>
+        )}
+      </div>
+      <div className="grid gap-5">
+        <Card>
+          <CardHeader><div className="flex-1"><CardTitle>Duyệt video {cur && `v${cur.v}`}</CardTitle><CardDescription>Chỉ duyệt được bản mới nhất, khi không còn rủi ro cao.</CardDescription></div></CardHeader>
+          <CardContent className="grid gap-4">
+            {cur && <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <Stat label="Thời lượng" value={t.duration ? `${t.duration.toFixed(1)} s` : '—'} tone={t.duration && t.duration > 61 ? 'text-danger' : ''} />
+              <Stat label="Khung hình" value={t.w ? `${t.w}×${t.h}` : '—'} />
+              <Stat label="Âm lượng" value={t.lufs != null ? `${t.lufs.toFixed(1)}` : '—'} hint="LUFS (nên ≈ -14)" />
+              <Stat label="Giọng" value={<span className="text-base">{cur.draft ? 'Kokoro (nháp)' : P.voice?.provider || 'chatterbox'}</span>} hint={`${cur.created}${cur.secs ? ` · ${fmtDur(cur.secs)}` : ''}`} />
+            </div>}
+            {P.approved_version && <div className="flex items-center gap-3 rounded-lg border border-success/30 bg-success/[0.07] px-3.5 py-2.5 text-[13px]">
+              <CheckCircle2 className="size-4 text-success" />Bản đã duyệt: v{P.approved_version}<div className="flex-1" />
+              <Button size="xs" variant="outline" asChild><a href={fileUrl(P.slug, `versions/v${P.approved_version}.mp4`)} download={`${P.slug}-v${P.approved_version}.mp4`}><Download />Tải video</a></Button>
+            </div>}
+            {high > 0 && <div className="flex items-center gap-2.5 rounded-lg border border-danger/30 bg-danger/[0.07] px-3.5 py-2.5 text-[13px] text-danger"><AlertTriangle className="size-4" />Còn {high} rủi ro cao chưa xử lý: xem tab Rủi ro trước khi duyệt.</div>}
+            <div className="flex items-center gap-3">
+              <Button variant="success" disabled={!cur || !latest || high > 0 || P.approved_version === cur?.v || act.isPending}
+                onClick={() => act.mutate({ path: `projects/${P.slug}/approve`, ok: 'Đã duyệt' })}><Check />Duyệt bản này</Button>
+              {!latest && cur && <span className="text-xs text-muted-foreground">Đang xem bản cũ</span>}
+            </div>
+          </CardContent>
+        </Card>
+        <div className="grid gap-5 xl:grid-cols-2">
+          <Card>
+            <CardHeader><div><CardTitle>Yêu cầu sửa</CardTitle><CardDescription>Claude sửa kịch bản/spec theo góp ý, chạy lại board.</CardDescription></div></CardHeader>
+            <CardContent className="grid gap-3">
+              <Textarea value={note} onChange={e => setNote(e.target.value)} placeholder="VD: Cảnh 2 quá tối; câu mở đầu gây tò mò hơn; thị trưởng nên đeo kính…" />
+              <CheckBox checked={auto} onChange={setAuto}>Tự render lại sau khi Claude sửa xong</CheckBox>
+              <div><Button disabled={!canEdit || !note.trim() || act.isPending}
+                onClick={() => act.mutate({ path: `projects/${P.slug}/revise`, body: { note, autoRender: auto }, ok: 'Đã gửi góp ý cho Claude' }, { onSuccess: () => setNote('') })}><Wand2 />Gửi cho Claude sửa</Button></div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader><div><CardTitle>Render</CardTitle><CardDescription>{P.retired ? 'Engine đã gỡ: chỉ xem và tải các bản đã render.' : 'Giọng chỉ tạo lại khi kịch bản đổi; đổi hình thì dùng lại giọng cũ.'}</CardDescription></div></CardHeader>
+            <CardContent className="flex flex-wrap gap-2">
+              <Button variant="outline" disabled={!canEdit} onClick={() => act.mutate({ path: `projects/${P.slug}/render`, body: { draft: false }, ok: 'Đã đưa vào hàng đợi render' })}><Play />Bản đầy đủ</Button>
+              <Button variant="outline" disabled={!canEdit} onClick={() => act.mutate({ path: `projects/${P.slug}/render`, body: { draft: true }, ok: 'Đã đưa vào hàng đợi render' })}><Cpu />Nháp (Kokoro)</Button>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- board
+const SIZE_COLOR: Record<string, string> = {
+  close: 'bg-orange-500', detail: 'bg-violet-500', pov: 'bg-fuchsia-500', ots: 'bg-sky-600', medium: 'bg-sky-400', two: 'bg-cyan-500', full: 'bg-emerald-500', wide: 'bg-emerald-700',
+}
+
+function Timeline({ shots, bad }: { shots: BoardShot[]; bad: Set<string> }) {
+  const end = Math.max(...shots.map(s => s.t1), 1)
+  const sizes = [...new Set(shots.map(s => s.size || '?'))]
+  return (
+    <div>
+      <div className="flex h-12 w-full overflow-hidden rounded-lg border">
+        {shots.map(s => (
+          <Tip key={s.id} content={<span>Cảnh {s.id} · {SIZE_VI[s.size ?? ''] ?? s.size} · {s.angle} · {(s.t1 - s.t0).toFixed(1)} s<br />{s.world} · {s.people ?? 0} người · {s.objects ?? 0} đồ vật</span>}>
+            <div style={{ width: `${((s.t1 - s.t0) / end) * 100}%` }}
+              className={cn('relative grid min-w-[3px] place-items-center border-r border-card text-[10px] font-semibold text-white/95 last:border-0', SIZE_COLOR[s.size ?? ''] ?? 'bg-muted-foreground/50')}>
+              {(s.t1 - s.t0) / end > 0.025 && s.id}
+              {bad.has(s.id) && <span className="absolute right-0.5 top-0.5 size-1.5 rounded-full bg-danger ring-1 ring-white" />}
+            </div>
+          </Tip>))}
+      </div>
+      <div className="mt-1.5 flex justify-between text-[11px] text-muted-foreground tabular-nums"><span>0 s</span><span>{(end / 2).toFixed(0)} s</span><span>{end.toFixed(1)} s</span></div>
+      <div className="mt-2 flex flex-wrap gap-3 text-[11.5px] text-muted-foreground">
+        {sizes.map(z => <span key={z} className="flex items-center gap-1.5"><span className={cn('size-2.5 rounded-sm', SIZE_COLOR[z] ?? 'bg-muted-foreground/50')} />{SIZE_VI[z] ?? z}</span>)}
+        <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-danger" />có lỗi</span>
+      </div>
+    </div>
+  )
+}
+
+function BoardTab({ P }: { P: ProjectFull }) {
+  const [zoom, setZoom] = React.useState<string | null>(null)
+  const rows = P.checks?.rows ?? []
+  const fails = rows.filter(r => !r.passed), passes = rows.filter(r => r.passed)
+  const bad = new Set(fails.map(r => r.group.match(/^cảnh (\w+)/)?.[1]).filter(Boolean) as string[])
+  const shots = P.board ?? []
+  const lens = shots.map(s => s.t1 - s.t0)
+  if (!P.sheet && !P.checks && !shots.length) return <Card><EmptyState icon={<LayoutGrid />} title="Chưa có board">Board được tạo khi Claude viết xong kịch bản (build.py --board) hoặc sau khi render.</EmptyState></Card>
+  return (
+    <div className="grid gap-6">
+      {shots.length > 0 && (
+        <Card>
+          <CardHeader><div className="flex-1"><CardTitle>Nhịp cảnh</CardTitle><CardDescription>Mỗi khối là một cảnh, rộng theo thời lượng, màu theo cỡ cảnh.</CardDescription></div>
+            <div className="flex gap-5 text-right text-xs text-muted-foreground">
+              <div><div className="text-base font-semibold text-foreground tabular-nums">{shots.length}</div>cảnh</div>
+              <div><div className="text-base font-semibold text-foreground tabular-nums">{(lens.reduce((a, b) => a + b, 0) / lens.length).toFixed(1)} s</div>trung bình</div>
+              <div><div className="text-base font-semibold text-foreground tabular-nums">{Math.max(...lens).toFixed(1)} s</div>dài nhất</div>
+            </div>
+          </CardHeader>
+          <CardContent><Timeline shots={shots} bad={bad} /></CardContent>
+        </Card>
+      )}
+      <div className="grid items-start gap-6 lg:grid-cols-[1fr_360px]">
+        <Card className="overflow-hidden">
+          <CardHeader><div className="flex-1"><CardTitle>Board</CardTitle><CardDescription>Một khung mỗi cảnh: khung đỏ = có lỗi, nét đứt = dải phụ đề.</CardDescription></div>
+            {P.sheet && <Button size="xs" variant="outline" onClick={() => setZoom(P.sheet)}><Maximize2 />Phóng to</Button>}</CardHeader>
+          <CardContent>
+            {P.sheet ? <img src={fileUrl(P.slug, P.sheet) + `?t=${P.updated}`} alt="board" onClick={() => setZoom(P.sheet)} className="w-full cursor-zoom-in rounded-lg border" />
+              : <div className="text-[13px] text-muted-foreground">Chưa có ảnh board.</div>}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader><div className="flex-1"><CardTitle>Kiểm tra hình ảnh</CardTitle><CardDescription>Camera, khung hình, nhịp, góc máy, thiết kế</CardDescription></div>
+            {P.checks && <Badge tone={P.checks.passed ? 'success' : 'warning'}>{P.checks.passed ? 'Đạt hết' : `${fails.length} lỗi`}</Badge>}</CardHeader>
+          <CardContent className="grid gap-1.5">
+            {fails.map((r, i) => <div key={'f' + i} className="flex items-start gap-2.5 rounded-md bg-danger/[0.06] px-2.5 py-2 text-[13px]"><XCircle className="mt-0.5 size-4 shrink-0 text-danger" /><div><span className="font-medium">{r.group}</span><span className="text-muted-foreground"> · {r.name}</span></div></div>)}
+            {passes.map((r, i) => <div key={'p' + i} className="flex items-start gap-2.5 px-2.5 py-1.5 text-[13px]"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" /><div><span className="font-medium">{r.group}</span><span className="text-muted-foreground"> · {r.name}</span></div></div>)}
+            {!rows.length && <p className="text-[13px] text-muted-foreground">Chưa có build/checks.json.</p>}
+          </CardContent>
+        </Card>
+      </div>
+      {P.stills.length > 0 && (
+        <Card><CardHeader><CardTitle>Ảnh thử từng cảnh</CardTitle></CardHeader>
+          <CardContent><div className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-2">
+            {P.stills.map(s => <img key={s} src={fileUrl(P.slug, s)} alt="" onClick={() => setZoom(s)} className="aspect-[9/16] w-full cursor-zoom-in rounded-md border object-cover" />)}
+          </div></CardContent></Card>
+      )}
+      <Dialog open={!!zoom} onOpenChange={o => !o && setZoom(null)}>
+        <DialogContent className="max-w-[95vw] w-auto bg-black border-0 p-0">
+          <DialogTitle className="sr-only">Ảnh</DialogTitle>
+          {zoom && <img src={fileUrl(P.slug, zoom)} alt="" className="max-h-[92vh] max-w-[95vw] rounded-xl object-contain" />}
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- risk
+function RiskTab({ P, risk }: { P: ProjectFull; risk: RiskItem[] }) {
+  const act = useAction()
+  const [ack, setAck] = React.useState<RiskItem | null>(null)
+  const [note, setNote] = React.useState('')
+  const c = (l: string) => risk.filter(r => r.level === l && !r.ack).length
+  return (
+    <div className="grid gap-5">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Stat label="Rủi ro cao" value={c('high')} tone="text-danger" hint="phải xử lý trước khi duyệt" />
+        <Stat label="Cảnh báo" value={c('warn')} tone="text-warning" hint="nên xem lại" />
+        <Stat label="Đạt" value={c('ok')} tone="text-success" />
+      </div>
+      <Card>
+        <CardHeader>
+          <div className="flex-1"><CardTitle>Danh sách kiểm tra</CardTitle><CardDescription>Tự động (nguồn tin, từ nhạy cảm, giấy phép model, nhạc, giọng, lộ khóa API, thông số) và đánh giá của Claude (risk.json).</CardDescription></div>
+          <Button variant="outline" size="sm" disabled={!P.script} onClick={() => act.mutate({ path: `projects/${P.slug}/riskcheck`, ok: 'Claude sẽ kiểm tra lại' })}><RefreshCw />Claude kiểm tra lại</Button>
+        </CardHeader>
+        {risk.length ? (
+          <div className="divide-y border-t">
+            {risk.map(r => (
+              <div key={r.id} className={cn('grid grid-cols-[84px_1fr_auto] items-start gap-4 px-5 py-3.5', r.ack && 'opacity-55')}>
+                <Badge tone={LEVEL_TONE[r.level]} className="justify-center">{LEVEL[r.level]}</Badge>
+                <div className="min-w-0 text-[13px]">
+                  <div className="flex items-center gap-2"><span className="font-medium">{r.area}</span>
+                    <span className="inline-flex items-center gap-1 rounded border px-1.5 text-[10.5px] text-muted-foreground">{r.source === 'claude' ? <><Bot className="size-3" />Claude</> : 'Tự động'}</span></div>
+                  <div className="mt-0.5">{r.detail}</div>
+                  {r.fix && <div className="mt-1 text-muted-foreground">→ {r.fix}</div>}
+                  {r.ack && <div className="mt-1 text-success">✓ Đã xử lý {r.ack.t}{r.ack.note ? `: ${r.ack.note}` : ''}</div>}
+                </div>
+                <div>{r.level !== 'ok' && (r.ack
+                  ? <Button size="xs" variant="ghost" onClick={() => act.mutate({ path: `projects/${P.slug}/ack`, body: { id: r.id, undo: true } })}>Bỏ đánh dấu</Button>
+                  : <Button size="xs" variant="outline" onClick={() => { setNote(''); setAck(r) }}>Đã xử lý</Button>)}</div>
+              </div>))}
+          </div>
+        ) : <EmptyState icon={<ShieldAlert />} title="Chưa có dữ liệu">Chờ Claude viết xong kịch bản.</EmptyState>}
+      </Card>
+      <Dialog open={!!ack} onOpenChange={o => !o && setAck(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Đánh dấu đã xử lý</DialogTitle><DialogDescription>{ack?.area}: {ack?.detail}</DialogDescription></DialogHeader>
+          <DialogBody><Field label="Anh đã xử lý thế nào?" hint="có thể để trống"><Textarea autoFocus value={note} onChange={e => setNote(e.target.value)} /></Field></DialogBody>
+          <DialogFooter><Button variant="outline" onClick={() => setAck(null)}>Hủy</Button>
+            <Button onClick={() => { act.mutate({ path: `projects/${P.slug}/ack`, body: { id: ack!.id, note }, ok: 'Đã đánh dấu' }); setAck(null) }}><Check />Xác nhận</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- publish
+function PublishTab({ P }: { P: ProjectFull }) {
+  const act = useAction()
+  const pb = P.publish || {}
+  const [title, setTitle] = React.useState(pb.title ?? '')
+  const [desc, setDesc] = React.useState(pb.description ?? '')
+  const [tags, setTags] = React.useState((pb.hashtags ?? []).map(h => h.startsWith('#') ? h : '#' + h).join(' '))
+  const key = JSON.stringify(pb)
+  React.useEffect(() => { setTitle(pb.title ?? ''); setDesc(pb.description ?? ''); setTags((pb.hashtags ?? []).map(h => h.startsWith('#') ? h : '#' + h).join(' ')) }, [key]) // eslint-disable-line
+  const full = [desc, P.credits ? '\nCredits:\n' + P.credits : '', tags ? '\n' + tags : ''].join('\n').trim()
+  const copy = (t: string) => navigator.clipboard.writeText(t).then(() => toast.success('Đã chép'))
+  return (
+    <div className="grid items-start gap-6 lg:grid-cols-2">
+      <Card>
+        <CardHeader><div><CardTitle>Thông tin đăng YouTube</CardTitle><CardDescription>Claude ghi sẵn publish.json; sửa rồi lưu.</CardDescription></div></CardHeader>
+        <CardContent className="grid gap-4">
+          <Field label="Tiêu đề" hint={<span className={title.length > 40 ? 'text-danger' : ''}>{title.length}/40</span>}><Input value={title} onChange={e => setTitle(e.target.value)} /></Field>
+          <Field label="Mô tả"><Textarea className="min-h-40" value={desc} onChange={e => setDesc(e.target.value)} /></Field>
+          <Field label="Hashtag" hint="cách nhau bằng dấu cách"><Input value={tags} onChange={e => setTags(e.target.value)} /></Field>
+          <div><Button onClick={() => act.mutate({ path: `projects/${P.slug}/publish`, body: { title, description: desc, hashtags: tags.split(/\s+/).filter(Boolean) }, ok: 'Đã lưu' })}><Check />Lưu</Button></div>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader><div><CardTitle>Bản để dán khi đăng</CardTitle><CardDescription>Mô tả + credit model 3D CC-BY + hashtag</CardDescription></div></CardHeader>
+        <CardContent className="grid gap-4">
+          <div className="max-h-64 overflow-auto whitespace-pre-wrap rounded-lg border bg-muted/40 p-3.5 text-[13px] scrollbar-thin">{full || <span className="text-muted-foreground">Chưa có: Claude ghi publish.json sau khi viết kịch bản.</span>}</div>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" onClick={() => copy(full)}><Copy />Chép mô tả + credit</Button>
+            <Button variant="outline" size="sm" onClick={() => copy(title)}><Copy />Chép tiêu đề</Button>
+          </div>
+          {P.approved_version
+            ? <Button variant="success" asChild className="w-fit"><a href={fileUrl(P.slug, `versions/v${P.approved_version}.mp4`)} download={`${P.slug}.mp4`}><Download />Tải video đã duyệt (v{P.approved_version})</a></Button>
+            : <p className="text-[13px] text-muted-foreground">Duyệt video trước khi tải bản đăng.</p>}
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- script & sources
+function ScriptTab({ P }: { P: ProjectFull }) {
+  const parts = (P.script || '').split(/(\[\[\w+\]\]|\{\{[^}]+\}\})/g)
+  const st = P.story_info
+  return (
+    <div className="grid items-start gap-6 lg:grid-cols-[1fr_400px]">
+      <Card>
+        <CardHeader><div className="flex-1"><CardTitle>Kịch bản</CardTitle><CardDescription>{P.shots} cảnh · {P.script ? P.script.replace(/\[\[\w+\]\]/g, '').split(/\s+/).filter(Boolean).length : 0} từ</CardDescription></div></CardHeader>
+        <CardContent>
+          {P.script ? <div className="whitespace-pre-wrap text-[14.5px] leading-[1.85]">
+            {parts.map((x, i) => /^\[\[/.test(x) ? <span key={i} className="mr-1 rounded bg-primary px-1.5 py-px align-middle text-[10.5px] font-bold text-primary-foreground">{x.slice(2, -2)}</span>
+              : /^\{\{/.test(x) ? <span key={i} className="rounded bg-violet/12 px-1 text-violet">{x}</span> : x)}
+          </div> : <p className="text-muted-foreground">Chưa có</p>}
+          <div className="mt-6 border-t pt-4">
+            <KV rows={[['Bối cảnh', P.worlds.join(', ') || '—'], ['Giọng', `${P.voice?.voice || P.voice?.ref_audio || 'mặc định'} (${P.voice?.provider || 'chatterbox'})`], ['Nhạc', P.music || '—']]} />
+          </div>
+        </CardContent>
+      </Card>
+      <div className="grid gap-6">
+        {st && <Card><CardHeader><div className="flex-1"><CardTitle>Điểm câu chuyện</CardTitle><CardDescription>{st.concept}</CardDescription></div>
+          <Badge tone={(st.total ?? 0) >= 17 ? 'success' : 'danger'} className="text-sm">{st.total ?? '?'}/25</Badge></CardHeader>
+          <CardContent className="grid gap-2">
+            {Object.entries(st.score ?? {}).map(([k, v]) => (
+              <div key={k} className="grid grid-cols-[96px_1fr_20px] items-center gap-3 text-[12.5px]">
+                <span className="text-muted-foreground">{({ relatable: 'Gần gũi', paradox: 'Nghịch lý', picture: 'Hình ảnh lạ', debate: 'Tranh luận', concept: 'Khái niệm' } as Record<string, string>)[k] ?? k}</span>
+                <div className="h-1.5 rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${(v / 5) * 100}%` }} /></div>
+                <span className="text-right tabular-nums">{v}</span>
+              </div>))}
+            <div className="mt-1 text-xs text-muted-foreground">Mở đầu: {st.hook_type ?? '?'} · lộ đáp án ở {st.reveal_at != null ? `${Math.round(st.reveal_at * 100)}%` : '?'}</div>
+          </CardContent></Card>}
+        <Card><CardHeader><CardTitle>Nguồn tin</CardTitle></CardHeader>
+          <CardContent className="whitespace-pre-wrap break-words text-[13px] leading-relaxed">
+            {P.sources ? P.sources.split(/(https?:\/\/[^\s)<]+)/g).map((x, i) => /^https?:/.test(x) ? <a key={i} href={safeUrl(x)} target="_blank" rel="noopener" className="text-primary hover:underline">{x}</a> : x)
+              : <span className="text-muted-foreground">Chưa có nguồn</span>}
+          </CardContent></Card>
+        <Card><CardHeader><CardTitle>Yêu cầu ban đầu</CardTitle></CardHeader>
+          <CardContent><KV rows={[['Chủ đề', P.brief.topic], ['Độ dài', P.brief.length ? `${P.brief.length} giây` : '—'], ['Giọng điệu', P.brief.tone || 'Claude tự chọn'], ['Bối cảnh', P.brief.themes || 'tự chọn'], ['Ghi chú', P.brief.notes || '—']]} /></CardContent></Card>
+      </div>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- activity
+function ActivityTab({ P }: { P: ProjectFull }) {
+  return (
+    <div className="grid items-start gap-6 lg:grid-cols-2">
+      <Card><CardHeader><CardTitle>Lịch sử</CardTitle></CardHeader>
+        <CardContent>
+          <ol className="relative ml-1.5 border-l">
+            {[...P.history].reverse().map((h, i) => (
+              <li key={i} className="mb-4 ml-5 last:mb-0">
+                <span className={cn('absolute -left-[5px] mt-1.5 size-2.5 rounded-full border-2 border-card', i === 0 ? 'bg-primary' : 'bg-muted-foreground/40')} />
+                <div className="text-[13px] font-medium">{h.action}</div>
+                {h.note && <div className="mt-0.5 text-[12.5px] text-muted-foreground line-clamp-3">{h.note}</div>}
+                <div className="mt-0.5 text-[11.5px] text-muted-foreground tabular-nums">{h.t}</div>
+              </li>))}
+          </ol>
+        </CardContent></Card>
+      <Card><CardHeader><CardTitle>Các việc đã chạy</CardTitle></CardHeader>
+        <Table head={['Việc', 'Trạng thái', 'Lúc', '']}>
+          {[...P.jobs].reverse().map(j => (
+            <tr key={j.id}>
+              <td><div className="font-medium">{KIND[j.kind]}</div>{j.note && <div className="text-xs text-muted-foreground">{j.note}</div>}</td>
+              <td><JobBadge s={j.status} /></td>
+              <td className="text-xs text-muted-foreground tabular-nums">{j.started || j.created}{j.secs ? <div>{fmtDur(j.secs)}</div> : null}</td>
+              <td className="text-right"><LogButton id={j.id} /></td>
+            </tr>))}
+          {!P.jobs.length && <tr><td colSpan={4} className="text-muted-foreground">Chưa có</td></tr>}
+        </Table>
+      </Card>
+    </div>
+  )
+}

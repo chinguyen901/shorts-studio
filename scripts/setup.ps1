@@ -40,6 +40,8 @@ if (Have "claude") { Write-Host "OK  Claude Code" -ForegroundColor Green } else 
 $Py = if (PyWorks "py") { "py" } else { "python" }
 Write-Host "... thu vien engine (three.js, Playwright)"
 Push-Location "$Root\engine"; npm install; npx playwright install chromium; Pop-Location
+Write-Host "... giao dien dashboard (web/)"
+Push-Location "$Root\web"; npm install; npm run build; Pop-Location
 Write-Host "... thu vien Python"
 & $Py -m pip install --user numpy scipy soundfile requests truststore pillow
 # Asset that (troi HDR, anh chup be mat, model 3D; ~250 MB) nam o DataDir\assets, noi vao engine\assets bang junction.

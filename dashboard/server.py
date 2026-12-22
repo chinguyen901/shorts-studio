@@ -16,6 +16,7 @@ from urllib.parse import urlparse, parse_qs, unquote
 
 HERE = Path(__file__).resolve().parent
 SKILL = HERE.parent
+WEB = SKILL / "web" / "dist"       # the new UI (cd web && npm run build); without it the old page (legacy.html) is served
 HOME = Path(os.environ.get("MRS_HOME", Path.home() / "MediaRiskStudio")).expanduser()
 CLAUDE = os.environ.get("MRS_CLAUDE", "claude")
 
@@ -123,7 +124,7 @@ def chatterbox_ok():
 
 
 def tools():
-    return {"claude": bool(shutil.which(CLAUDE)), "ffmpeg": bool(shutil.which("ffmpeg") and shutil.which("ffprobe")), "node": bool(shutil.which("node")),
+    return {"mode": "local", "claude": bool(shutil.which(CLAUDE)), "ffmpeg": bool(shutil.which("ffmpeg") and shutil.which("ffprobe")), "node": bool(shutil.which("node")),
             "engine": (SKILL / "engine/node_modules/three").exists() and (SKILL / "engine/node_modules/playwright").exists(),
             "pylibs": pylibs(), "gitbash": os.name != "nt" or bool(shutil.which("bash")), "windows": os.name == "nt",
             "eleven": bool(os.environ.get("ELEVENLABS_API_KEY")), "chatterbox": chatterbox_ok(), "sketchfab": bool(os.environ.get("SKETCHFAB_TOKEN")),
@@ -239,10 +240,13 @@ def summary(slug):
         if st: thumb = "stills/" + st[0]
     if not thumb and (p / "out/grid.jpg").exists(): thumb = "out/grid.jpg"
     t = spec.get("title") or (r["brief"].get("topic") or slug).strip().split("\n")[0]
+    st = rjson(p / "story.json", {}) or {}
+    story = st.get("total") or (sum(v for v in (st.get("score") or {}).values() if isinstance(v, (int, float))) or None)
     return {"slug": slug, "title": t if len(t) <= 90 else t[:87] + "…", "status": project_status(slug),
             "created": r.get("created", ""), "updated": time.strftime("%Y-%m-%d %H:%M", time.localtime(p.stat().st_mtime)),
             "thumb": thumb, "versions": len(r["versions"]), "engine": engine_of(p, r.get("brief")), "retired": retired(p),
-            "worlds": sorted({w.get("theme", "?") for w in (spec.get("worlds") or {}).values()})}
+            "worlds": sorted({w.get("theme", "?") for w in (spec.get("worlds") or {}).values()}),
+            "duration": ((r["versions"][-1].get("probe") or {}).get("duration") if r["versions"] else None), "story": story}
 
 
 def detail(slug):
@@ -257,7 +261,15 @@ def detail(slug):
             "music": (spec.get("music") or {}).get("mood") or " → ".join(c.get("mood", "?") for c in (spec.get("music") or {}).get("cues") or []) or None, "publish": rjson(p / "publish.json", {}) or {},
             "sources": (p / "sources.md").read_text(encoding="utf-8") if (p / "sources.md").exists() else "",
             "stills": stills, "jobs": jobs, "approved_version": r.get("approved_version"), "credits": credits_text(slug),
-            "sheet": next((s for s in ("stills/board.jpg", "out/board.jpg", "out/sheet.jpg", "sheet.jpg") if (p / s).exists()), None), "checks": checks_of(p)}
+            "sheet": next((s for s in ("stills/board.jpg", "out/board.jpg", "out/sheet.jpg", "sheet.jpg") if (p / s).exists()), None), "checks": checks_of(p),
+            "board": board_shots(p), "story_info": {k: v for k, v in (rjson(p / "story.json", {}) or {}).items() if k in ("total", "concept", "hook_type", "reveal_at", "score")} or None}
+
+
+def board_shots(p):
+    """build/board.json (build.py --board): one row per shot for the pacing timeline in the new dashboard."""
+    b = rjson(p / "build/board.json", {}) or {}
+    keys = ("id", "t0", "t1", "world", "size", "declared", "angle", "luma", "spread", "objects", "people")
+    return [{k: s.get(k) for k in keys if k in s} for s in (b.get("shots") or []) if isinstance(s, dict)]
 
 
 # ---------------------------------------------------------------- risk checks
@@ -765,7 +777,12 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         u = urlparse(self.path); parts = [unquote(x) for x in u.path.strip("/").split("/") if x]
         try:
-            if not parts: return self.file(HERE / "index.html")
+            if not parts or parts == ["index.html"]:
+                return self.file(WEB / "index.html" if (WEB / "index.html").exists() else HERE / "legacy.html")
+            if parts == ["legacy"]: return self.file(HERE / "legacy.html")
+            if parts[0] == "assets" and len(parts) == 2:
+                f = (WEB / "assets" / parts[1]).resolve()
+                return self.file(f, immutable=True) if f.parent == (WEB / "assets").resolve() and f.is_file() else self.send(404, {"error": "not found"})
             if parts[0] == "api":
                 if parts[1:] == ["status"]: return self.send(200, tools())
                 if parts[1:] == ["projects"]:
@@ -894,9 +911,10 @@ class H(BaseHTTPRequestHandler):
             self.send(404, {"error": "not found"})
         except ValueError as e: self.send(400, {"error": str(e)})
 
-    def file(self, f):
+    def file(self, f, immutable=False):
         ctype = {".html": "text/html; charset=utf-8", ".mp4": "video/mp4", ".jpg": "image/jpeg", ".png": "image/png",
-                 ".json": "application/json", ".md": "text/plain; charset=utf-8"}.get(f.suffix, "application/octet-stream")
+                 ".json": "application/json", ".md": "text/plain; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+                 ".css": "text/css; charset=utf-8", ".woff2": "font/woff2", ".svg": "image/svg+xml"}.get(f.suffix, "application/octet-stream")
         size = f.stat().st_size; rng = self.headers.get("Range")
         if rng and (m := re.match(r"bytes=(\d*)-(\d*)", rng)):
             a = int(m[1]) if m[1] else max(0, size - int(m[2])); e = int(m[2]) if m[1] and m[2] else size - 1; e = min(e, size - 1)
@@ -904,7 +922,7 @@ class H(BaseHTTPRequestHandler):
         else:
             a, n = 0, size; self.send_response(200)
         self.send_header("Content-Type", ctype); self.send_header("Content-Length", str(n)); self.send_header("Accept-Ranges", "bytes")
-        self.send_header("Cache-Control", "no-cache"); self.end_headers()
+        self.send_header("Cache-Control", "public, max-age=31536000, immutable" if immutable else "no-cache"); self.end_headers()
         with open(f, "rb") as fh:
             fh.seek(a); left = n
             while left > 0:

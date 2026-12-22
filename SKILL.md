@@ -230,6 +230,6 @@ If nothing fits (e.g. a space station, a Japanese castle, a jungle), write a sma
   `sheet.jpg`). `--compare <project> <name>` writes `build/compare.md`.
 - `references/lessons.md`: what worked in successful reference videos. Every video reads it.
 - `examples/robbery-standard/` (the standard), `examples/{ghost-army,christmas-truce,bogota-mimes,theme-reel}/`.
-- `dashboard/server.py` + `dashboard/index.html` – the Media Risk Skill dashboard (Python standard library only).
+- `dashboard/server.py` – the Media Risk Skill dashboard API (Python standard library only); it serves the UI in `web/` (React + Tailwind, built to `web/dist` by setup or `cd web && npm run build`). `dashboard/legacy.html` is the old one-file page, served at `/legacy` and used when `web/dist` is missing.
 - `references/spec.md`, `references/catalog.md`, `references/story-formula.md`, `references/channel-world-history.md`,
   `references/voice.md`, `references/lessons.md`.
