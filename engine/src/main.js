@@ -8,6 +8,7 @@ import { THEMES } from './themes/outdoor.js';
 import './themes/interior.js';
 import './themes/more.js';
 import { makeProp, PROPS, registerProp } from './props/index.js';
+import './props/text.js';
 import { setReal, applyPbr } from './core/textures.js';
 import { Actor, ACTIONS, POSES, EXPR } from './chars/rig.js';
 
@@ -126,7 +127,7 @@ function placeProp(w, p, shot) {
   obj.rotation.y = THREE.MathUtils.degToRad(p.rot || 0);
   if (p.scale != null) Array.isArray(p.scale) ? obj.scale.set(...p.scale) : obj.scale.setScalar(p.scale);
   if (p.outline ?? Q.outlines) addOutline(obj, p.outlineWidth ?? Q.outlineWidth ?? 0.04);
-  w.scene.add(obj);
+  obj.userData.prop = true; w.scene.add(obj);
   const rec = { obj, p, shot };
   if (shot) shot._props.push(rec);
   // a character sitting in a vehicle: "driver": "castName" (or a look object)
@@ -202,6 +203,7 @@ function targetOf(s, f, res, key) {
 function frameSpecial(s) {
   const c = s.camera, f = c.frame, w = s._w, res = (p) => resolve(w, p);
   const kind = f.kind || 'detail', aspect = W / H;
+  s._angle = typeof f.angle === 'string' ? f.angle : kind === 'detail' ? 'high' : kind;   // for the variety check
   let A, B, fov;
   if (kind === 'detail') {
     const T = targetOf(s, f, res, f.prop ? 'prop' : f.hand ? 'hand' : 'on') || (f.who && targetOf(s, { at: f.who }, res, 'at'));
@@ -394,7 +396,8 @@ function stateAt(t, only) {
   renderer.toneMappingExposure = s.exposure ?? w.exposure;
   // world + shot animation
   w.updates.forEach(f => f(t, camera)); s._fx(t, camera);
-  s._props.forEach(r => applyKeys(r, Math.max(0, tl), w));
+  s._props.forEach(r => { applyKeys(r, Math.max(0, tl), w); r.obj.userData.update?.(Math.max(0, tl)); });   // running counters, TV tickers
+  for (const r of w.worldProps || []) r.obj.userData.update?.(t);
   for (const r of [...s._props, ...(w.worldProps || [])]) if (r.driver) { r.obj.updateMatrixWorld(true); const v = r.seat.clone().applyMatrix4(r.obj.matrixWorld); r.driver.a.at = [v.x, v.y, v.z]; }
   for (const x of w.worldActors || []) { x.mesh.visible = !s.hideExtras; if (!s.hideExtras) x.update(t, t, camera, (p) => resolve(w, p), mouthAt); }
   for (const x of s._actors) x.update(Math.max(0, tl), t, camera, (p) => resolve(w, p), mouthAt); // before its start (transition) a shot holds its first pose
@@ -417,6 +420,7 @@ function dofFor(s, look) {
 function renderShot(t, only) {
   const { s, w, look } = stateAt(t, only);
   const g = { ...(Q.grade || {}), ...(w.def.grade || {}), ...(s.grade || {}), dof: post ? dofFor(s, look) : null };
+  if (!g.preset && /^night/.test(w.def.sky || '') || (!g.preset && w.def.night)) g.preset = 'night_lit';   // night defaults to the readable look
   let mb = only ? 1 : (s.motionBlur ?? Q.motionBlur ?? 'auto');
   if (mb === 'auto') { const v = camSpeed(s, t); mb = v > 0.03 ? 5 : v > 0.012 ? 3 : 1; }   // blur only fast moves
   if (Q.pathtrace) return pathTraced(w, s, g, t);
@@ -542,7 +546,30 @@ window.audit = (t) => {
     actors.push({ who: x.who || 'actor', x: +mid.x.toFixed(3), y: +mid.y.toFixed(3), size: +(bot.y - top.y).toFixed(3), inView,
       cut: inView && (top.y < 0 || bot.y > 1 || L.x < 0 || Rt.x > 1), hidden, back: !!x.back });
   }
-  return { shot: s.id, t, size: s._size || null, actors };
+  // set dressing in view: props and theme objects (groups) whose middle is on screen within 30 m (walls, floor, sky
+  // and people do not count). Under 5 in a non-detail shot reads as an empty set ("sparse").
+  let objects = 0; const bb = new THREE.Box3(), mid3 = new THREE.Vector3(), size3 = new THREE.Vector3(), far = w.indoor ? 30 : 45;
+  const count = (o, depth) => {
+    if (!o.visible || o.isLight || o.userData.cutout || o.isPoints) return;
+    if (!(o.isGroup || o.isMesh || o.userData.prop)) return;
+    bb.setFromObject(o); if (bb.isEmpty()) return; bb.getSize(size3);
+    // containers (a whole merged street, the room shell): look inside instead; floors, walls and sky domes never count
+    if (Math.max(size3.x, size3.z) > 40 || size3.y > 40) { if (depth < 2 && o.children.length) for (const c of o.children) count(c, depth + 1); return; }
+    if (!o.userData.prop && (size3.y < 0.15 || (Math.min(size3.x, size3.y, size3.z) < 0.3 && Math.max(size3.x, size3.y, size3.z) > 6))) return;   // floors, walls
+    bb.getCenter(mid3); if (mid3.distanceTo(camera.position) > far) return;
+    const v = mid3.clone().project(camera); if (v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1) objects++;
+  };
+  for (const o of w.scene.children) count(o, 0);
+  return { shot: s.id, t, size: s._size || null, actors, objects };
+};
+// brightness of the rendered frame (Rec. 709 luma 0..1): mean and spread, for the "dark" / "flat" checks
+window.lumaAt = async (t) => {
+  await window.renderAt(t);
+  const c = document.createElement('canvas'); c.width = 54; c.height = 96; const g = c.getContext('2d');
+  g.drawImage(renderer.domElement, 0, 0, 54, 96); const d = g.getImageData(0, 0, 54, 96).data;
+  let s = 0, s2 = 0, n = d.length / 4;
+  for (let i = 0; i < d.length; i += 4) { const y = (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255; s += y; s2 += y * y; }
+  const mean = s / n; return { mean: +mean.toFixed(3), spread: +Math.sqrt(Math.max(0, s2 / n - mean * mean)).toFixed(3) };
 };
 // camAt(t): the camera without drawing anything (for the motion check: build/camera.json)
 window.camAt = (t) => {

@@ -139,7 +139,8 @@ Special kinds (they replace the head fitting):
 `"sun": "behind"` (on a shot or a world) puts the sun beyond the subject as seen from the shot's first camera pose,
 0.6 rad right of the view line and 0.55 rad high: shadows run toward the lens, figures get a rim. `"sun": "front"`
 lights signs, boards and smoke from behind the camera. `{"mode": "behind", "az": 0.3, "el": 0.4}` for custom angles.
-Measured grades: `"grade": {"preset": "day"}` (exterior, punchy), `"interior"`, `"night_lit"` (readable night).
+Measured grades: `"grade": {"preset": "day"}` (exterior, punchy), `"interior"`, `"night_lit"` (readable night; chosen
+automatically for `night` / `night_lit` skies and worlds with `"night": true` unless a preset is given).
 
 ## Checks
 `build.py --board` writes `stills/board.jpg` (a frame from the middle of each shot, red border = a problem, dashed
@@ -151,6 +152,11 @@ shot). `scripts/checks.py` adds the camera: `spike` (an isolated jolt), `whip` (
 Pace and variety (from `build/board.json`, the size each shot is seen at): `slow-open` (shot 1 over 1.2 s or the first
 5 s averaging over 1.5 s), `even` (all cuts about the same length), `long` (a shot over 5 s), `no-tight` (4 shots in a
 row without close/detail/pov/ots), `no-detail`, `no-wide`, `repeat` (3 shots in a row with the same world, size and angle).
+Set and light (board): `sparse` (under 5 objects in view, 3 in a close-up; detail and pov shots are exempt; walls,
+floors and people do not count), `dark` (mean brightness under 0.2: use `night_lit` and lamps), `flat` (no contrast).
+Design (from `spec.json`): `lookalike` (two roles with the same hat, outfit, build, facial hair and glasses, and close
+colours or the same hair), `no-signature` (a named role without a `signature`), `wall-text` (more than 2 different
+`board` / `banner` texts: put words on a TV, phone, newspaper, document or counter instead).
 
 ## Camera tips
 

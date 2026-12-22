@@ -70,6 +70,8 @@ function issues(a) {
     if (x.y > 0.64 && x.y < 0.77) out.push([x.who, 'in-band']);
     if (x.hidden) out.push([x.who, 'hidden']);
   }
+  // an empty set reads cheap; a close-up is mostly face, so it needs less around it
+  if (a.objects != null && !['detail', 'pov'].includes(a.size) && a.objects < (a.size === 'close' ? 3 : 5)) out.push(['-', 'sparse']);
   if (seen.length && !['wide', 'detail', 'pov'].includes(a.size) && Math.max(...seen.map(x => x.size)) < 0.06) out.push(['-', 'tiny']);
   return out;
 }
@@ -93,7 +95,10 @@ if (mode === 'board') {
       if (k === 0.6) mid = a;
       for (const [who, what] of issues(a)) if (!found.has(who + what)) found.set(who + what, `shot ${s.id} t ${t.toFixed(2)} ${who} ${what}`);
     }
-    info.push({ id: s.id, t0: s.t0, t1: s.t1, world: s.world, angle: s.angle, declared: s.size, size: seenSize(mid, s.size),
+    const L = await page.evaluate((t) => window.lumaAt(t), +(s.t0 + d * 0.6).toFixed(2));
+    if (L.mean < 0.2) found.set('-dark', `shot ${s.id} t ${(s.t0 + d * 0.6).toFixed(2)} - dark`);        // too dark to read on a phone
+    else if (L.spread < 0.11) found.set('-flat', `shot ${s.id} t ${(s.t0 + d * 0.6).toFixed(2)} - flat`); // no contrast: muddy
+    info.push({ luma: L.mean, spread: L.spread, objects: mid.objects, id: s.id, t0: s.t0, t1: s.t1, world: s.world, angle: s.angle, declared: s.size, size: seenSize(mid, s.size),
                 people: mid.actors.filter(x => x.inView && !x.back).length });
     lines.push(...found.values());
     items.push({ t: +(s.t0 + d * 0.6).toFixed(2), label: `${s.id} ${(s.t0).toFixed(1)}s${s.size ? ' ' + s.size : ''}`, bad: found.size > 0 });

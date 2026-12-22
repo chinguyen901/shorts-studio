@@ -99,7 +99,7 @@
    "color": "&H0035C8F5"
   }
  },
- "script": "[[A]] A gang steals twenty-six and a half million pounds. [[B]] Weeks later, most of it is worthless, and nobody ever touched it. [[C]] Belfast, December 2004. [[D]] Masked men turn up at the homes of two Northern Bank workers and hold their families hostage. [[E]] The next evening, one worker gets the call: load the cash. [[F]] So they load it themselves, trolley after trolley, [[G]] into a plain white van. [[H]] It drives off… and comes back for a second load. [[I]] Twenty-six and a half million. Gone. [[J]] {{g1: Spend it slowly, lads.}} [[K]] Police search farms, garages and vans. Not one note turns up. The gang must be laughing. [[L]] Here's the thing. Over sixteen million of it is brand-new Northern Bank notes, the kind you only see in Northern Ireland. So the boss makes a strange call. [[M]] {{boss: We can't chase the robbers. So we chase the paper.}} [[N]] Every note gets recalled: new colours, new logo, new serials. [[O]] The brown ten turns green. [[P]] The purple twenty, blue. [[Q]] You see, it's like changing the locks after a burglar steals your keys. [[R]] Their keys open nothing. [[S]] And the gang's fortune? [[T]] Very expensive scrap paper. Turns out, slowly was too slow.",
+ "script": "[[A]] A gang steals [[A2]] twenty-six and a half [[A3]] million pounds. [[B]] Weeks later, most of it is worthless, [[B2]] and nobody ever touched it. [[C]] Belfast, December 2004. [[D]] Masked men turn up at the homes of two Northern Bank workers [[D2]] and hold their families hostage. [[E]] The next evening, one worker gets the call: load the cash. [[F]] So they load it themselves, trolley after trolley, [[G]] into a plain white van. [[H]] It drives off… and comes back for a second load. [[I]] Twenty-six and a half million. Gone. [[J]] {{g1: Spend it slowly, lads.}} [[K]] Police search farms, garages and vans. [[K2]] Not one note turns up. The gang must be laughing. [[L]] Here's the thing. Over sixteen million of it is brand-new Northern Bank notes, [[L2]] the kind you only see in Northern Ireland. [[L3]] So the boss makes a strange call. [[M]] {{boss: We can't chase the robbers. So we chase the paper.}} [[N]] Every note gets recalled: [[N2]] new colours, new logo, new serials. [[O]] The brown ten turns green. [[P]] The purple twenty, blue. [[Q]] You see, it's like changing the locks after a burglar steals your keys. [[R]] Their keys open nothing. [[S]] And the gang's fortune? [[T]] Very expensive scrap paper. Turns out, slowly was too slow.",
  "cast": {
   "g1": {
    "hat": "beanie",
@@ -109,7 +109,10 @@
    "hairColor": "#3a2a22",
    "item": "money",
    "voice": "bm_lewis",
-   "caption": "#FFE680"
+   "caption": "#FFE680",
+   "build": "wide",
+   "signature": "scarf",
+   "signatureColor": "#c8303c"
   },
   "g2": {
    "hat": "beanie",
@@ -117,14 +120,18 @@
    "color": "#3a3a44",
    "facial": "mustache",
    "facialColor": "#2b2420",
-   "hair": "short"
+   "hair": "short",
+   "build": "thin",
+   "signature": "eyepatch"
   },
   "g3": {
    "hat": "flatcap",
    "outfit": "hoodie",
    "color": "#4a3b5c",
    "hair": "messy",
-   "hairColor": "#6b4a2d"
+   "hairColor": "#6b4a2d",
+   "build": "short",
+   "signature": "gold_tooth"
   },
   "worker1": {
    "hair": "short",
@@ -132,14 +139,17 @@
    "outfit": "suit",
    "color": "#4b5563",
    "accent": "#c8303c",
-   "glasses": true
+   "glasses": true,
+   "signature": "badge"
   },
   "worker2": {
    "hair": "sidetufts",
    "hairColor": "#5a4a3a",
    "outfit": "shirt",
    "color": "#dfe6ee",
-   "accent": "#2b5aa8"
+   "accent": "#2b5aa8",
+   "build": "tall",
+   "signature": "bandage"
   },
   "boss": {
    "hair": "short",
@@ -151,13 +161,35 @@
    "facialColor": "#9a9a9a",
    "glasses": true,
    "voice": "bm_george",
-   "caption": "#9FE8B0"
+   "caption": "#9FE8B0",
+   "build": "wide",
+   "signature": "bowtie",
+   "signatureColor": "#2b8a5a"
+  },
+  "anchor": {
+   "hair": "bob",
+   "hairColor": "#2a1d16",
+   "outfit": "blouse",
+   "color": "#a0283a",
+   "accent": "#f2f2f2",
+   "signature": "earring"
+  },
+  "cop": {
+   "hat": "police",
+   "outfit": "police_vest",
+   "color": "#1c2a48",
+   "hair": "short",
+   "hairColor": "#4a3a2a",
+   "facial": "beard",
+   "facialColor": "#4a3a2a",
+   "build": "tall",
+   "signature": "badge"
   }
  },
  "worlds": {
   "night": {
    "theme": "urban",
-   "sky": "night",
+   "sky": "night_lit",
    "seed": 11,
    "traffic": false,
    "wet": true,
@@ -203,12 +235,93 @@
      "h": 5.5,
      "on": true,
      "procedural": true
+    },
+    {
+     "type": "bench",
+     "at": [
+      -3.2,
+      0.25,
+      3.0
+     ],
+     "rot": 90
+    },
+    {
+     "type": "trash_can",
+     "at": [
+      -3.0,
+      0.25,
+      5.0
+     ]
+    },
+    {
+     "type": "hydrant",
+     "at": [
+      6.6,
+      0.25,
+      3.0
+     ]
+    },
+    {
+     "type": "bicycle",
+     "at": [
+      -3.0,
+      0.25,
+      -1.5
+     ],
+     "rot": 20
+    },
+    {
+     "type": "news_box",
+     "at": [
+      6.6,
+      0.25,
+      5.2
+     ],
+     "rot": -90
+    },
+    {
+     "type": "bollard",
+     "at": [
+      6.4,
+      0.25,
+      1.0
+     ]
+    },
+    {
+     "type": "bollard",
+     "at": [
+      6.4,
+      0.25,
+      -1.0
+     ]
+    },
+    {
+     "type": "street_sign",
+     "at": [
+      -3.4,
+      0.25,
+      7.0
+     ]
+    },
+    {
+     "type": "cash_crate",
+     "at": [
+      2.4,
+      0,
+      -2.6
+     ]
+    },
+    {
+     "type": "trash_can",
+     "at": [
+      6.6,
+      0.25,
+      -3.0
+     ]
     }
    ],
-   "exposure": 1.25,
    "grade": {
-    "preset": "night",
-    "vignette": 0.35
+    "vignette": 0.3
    }
   },
   "day": {
@@ -229,99 +342,445 @@
    "exposure": 1.1,
    "grade": {
     "preset": "warm"
-   }
-  },
-  "vault": {
-   "theme": "interior",
-   "room": "office",
-   "wall": "#56606c",
-   "blinds": 0.25,
-   "sunIntensity": 10,
+   },
    "props": [
     {
-     "type": "cash_crate",
+     "type": "bench",
      "at": [
-      -3.9,
-      0,
-      -4.3
+      -3.2,
+      0.25,
+      3.0
+     ],
+     "rot": 90
+    },
+    {
+     "type": "trash_can",
+     "at": [
+      -3.0,
+      0.25,
+      5.0
      ]
     },
     {
-     "type": "cash_crate",
+     "type": "hydrant",
      "at": [
-      -3.1,
-      0,
-      -4.3
+      6.6,
+      0.25,
+      3.0
      ]
     },
     {
-     "type": "cash_crate",
+     "type": "bicycle",
      "at": [
-      -3.5,
-      0.5,
-      -4.3
+      -3.0,
+      0.25,
+      -1.5
+     ],
+     "rot": 20
+    },
+    {
+     "type": "news_box",
+     "at": [
+      6.6,
+      0.25,
+      5.2
+     ],
+     "rot": -90
+    },
+    {
+     "type": "bollard",
+     "at": [
+      6.4,
+      0.25,
+      1.0
      ]
     },
     {
-     "type": "cash_crate",
+     "type": "bollard",
      "at": [
-      -4.6,
-      0,
-      -4.3
+      6.4,
+      0.25,
+      -1.0
      ]
     },
     {
-     "type": "cash_crate",
+     "type": "street_sign",
      "at": [
-      -2.3,
-      0,
-      -4.3
-     ]
-    },
-    {
-     "type": "cash_crate",
-     "at": [
-      -2.7,
-      0.5,
-      -4.3
+      -3.4,
+      0.25,
+      7.0
      ]
     }
    ]
   },
+  "bank": {
+   "theme": "interior",
+   "room": "bank",
+   "name": "NORTHERN BANK"
+  },
+  "vault": {
+   "theme": "interior",
+   "room": "vault"
+  },
+  "counting": {
+   "theme": "interior",
+   "room": "counting",
+   "label": "CASH TAKEN",
+   "from": 0,
+   "to": 26500000,
+   "dur": 1.6
+  },
+  "recall": {
+   "theme": "interior",
+   "room": "counting",
+   "label": "NOTES RECALLED",
+   "from": 0,
+   "to": 16000000,
+   "dur": 3.0
+  },
+  "home": {
+   "theme": "interior",
+   "room": "home",
+   "night": true,
+   "tvText": [
+    "LATE NEWS"
+   ],
+   "ticker": "Weather: cold and dry · "
+  },
+  "police": {
+   "theme": "interior",
+   "room": "police",
+   "caseName": "NORTHERN BANK RAID",
+   "night": true
+  },
+  "newsroom": {
+   "theme": "interior",
+   "room": "newsroom",
+   "name": "NEWS AT TEN",
+   "headline": [
+    "£26.5M RAID"
+   ],
+   "ticker": "Biggest bank robbery in UK history · Police appeal for help · "
+  },
   "hq": {
    "theme": "interior",
-   "room": "office"
+   "room": "office",
+   "props": [
+    {
+     "type": "bookshelf",
+     "at": [
+      -5.6,
+      0,
+      -2.6
+     ],
+     "rot": 90
+    },
+    {
+     "type": "cabinet",
+     "at": [
+      -4.4,
+      0,
+      -4.4
+     ]
+    },
+    {
+     "type": "cabinet",
+     "at": [
+      -3.7,
+      0,
+      -4.4
+     ]
+    },
+    {
+     "type": "pot_plant",
+     "at": [
+      -5.4,
+      0,
+      -0.2
+     ]
+    },
+    {
+     "type": "table",
+     "at": [
+      -2.0,
+      0,
+      -3.0
+     ]
+    },
+    {
+     "type": "money_stack",
+     "at": [
+      -2.0,
+      0.78,
+      -3.0
+     ],
+     "count": 4
+    },
+    {
+     "type": "box",
+     "at": [
+      -5.2,
+      0,
+      -4.0
+     ]
+    },
+    {
+     "type": "pot_plant",
+     "at": [
+      -1.7,
+      0,
+      -2.3
+     ]
+    },
+    {
+     "type": "trash_can",
+     "at": [
+      -2.5,
+      0,
+      -2.6
+     ]
+    },
+    {
+     "type": "cabinet",
+     "at": [
+      -1.2,
+      0,
+      -3.2
+     ]
+    },
+    {
+     "type": "box",
+     "at": [
+      -5.2,
+      0.5,
+      -4.0
+     ]
+    },
+    {
+     "type": "mug",
+     "at": [
+      -1.7,
+      0.78,
+      -2.8
+     ]
+    },
+    {
+     "type": "newspaper",
+     "at": [
+      -2.3,
+      0.79,
+      -3.1
+     ],
+     "flat": true,
+     "rot": -90,
+     "name": "THE POST",
+     "text": [
+      "£26.5M GONE"
+     ],
+     "size": 0.6
+    }
+   ]
   }
  },
  "shots": [
   {
    "id": "A",
-   "world": "night",
+   "world": "vault",
+   "actors": [
+    {
+     "who": "g1",
+     "at": "trolley",
+     "actions": [
+      {
+       "t": 0,
+       "do": "load",
+       "expr": "sly"
+      }
+     ]
+    }
+   ],
+   "props": [
+    {
+     "type": "cash_bag",
+     "id": "bag",
+     "at": [
+      1.9,
+      0,
+      -1.0
+     ]
+    }
+   ],
    "camera": {
-    "from": [
-     -5.8,
-     1.0,
-     9.6
-    ],
-    "to": [
-     -3.8,
-     1.15,
-     8.4
-    ],
-    "look_from": [
-     -1.6,
-     1.6,
-     4.6
-    ],
-    "look_to": [
-     1.6,
-     1.8,
-     3.4
-    ],
-    "fov": 48,
-    "ease": "linear"
-   },
-   "motionBlur": 3,
+    "frame": {
+     "size": "detail",
+     "hand": "g1",
+     "angle": "high",
+     "move": "push"
+    }
+   }
+  },
+  {
+   "id": "A2",
+   "world": "counting",
+   "actors": [
+    {
+     "who": "g2",
+     "at": [
+      -0.4,
+      0,
+      -1.2
+     ],
+     "actions": [
+      {
+       "t": 0,
+       "do": "count_money",
+       "expr": "greedy"
+      }
+     ]
+    },
+    {
+     "who": "g3",
+     "at": [
+      1.2,
+      0,
+      -0.8
+     ],
+     "actions": [
+      {
+       "t": 0,
+       "do": "carry",
+       "expr": "excited"
+      }
+     ]
+    }
+   ],
+   "camera": {
+    "frame": {
+     "who": [
+      "g2",
+      "g3"
+     ],
+     "size": "full",
+     "angle": "eye",
+     "move": "push"
+    }
+   }
+  },
+  {
+   "id": "A3",
+   "world": "vault",
+   "props": [
+    {
+     "type": "money_stack",
+     "id": "stack",
+     "at": [
+      0,
+      0,
+      0.5
+     ],
+     "count": 9
+    }
+   ],
+   "camera": {
+    "frame": {
+     "size": "detail",
+     "prop": "stack",
+     "angle": "high",
+     "move": "push"
+    }
+   }
+  },
+  {
+   "id": "B",
+   "world": "newsroom",
+   "transition": "whip",
+   "actors": [
+    {
+     "who": "anchor",
+     "at": "anchor",
+     "actions": [
+      {
+       "t": 0,
+       "do": "talk",
+       "expr": "serious"
+      }
+     ],
+     "talk": true
+    }
+   ],
+   "camera": {
+    "frame": {
+     "who": "anchor",
+     "size": "medium",
+     "yaw": 0.25,
+     "move": "push"
+    }
+   }
+  },
+  {
+   "id": "B2",
+   "world": "bank",
+   "props": [
+    {
+     "type": "banknote",
+     "value": 20,
+     "color": "#6b3d8a",
+     "cur": "£",
+     "at": [
+      0,
+      1.17,
+      -1.95
+     ],
+     "rot": -90,
+     "flat": true
+    },
+    {
+     "type": "banknote",
+     "value": 10,
+     "color": "#8a5a32",
+     "cur": "£",
+     "at": [
+      0.3,
+      1.172,
+      -1.85
+     ],
+     "rot": -70,
+     "flat": true
+    },
+    {
+     "type": "document",
+     "title": "NOTICE",
+     "lines": [
+      "Do not accept"
+     ],
+     "stamp": "VOID",
+     "at": [
+      -0.3,
+      1.171,
+      -1.9
+     ],
+     "rot": -95,
+     "flat": true,
+     "size": 0.5
+    }
+   ],
+   "camera": {
+    "frame": {
+     "size": "detail",
+     "on": [
+      0,
+      1.17,
+      -1.9
+     ],
+     "angle": "top",
+     "move": "pull"
+    }
+   }
+  },
+  {
+   "id": "C",
+   "world": "night",
+   "transition": "dissolve",
    "props": [
     {
      "type": "white_van",
@@ -332,345 +791,140 @@
      ],
      "rot": 90,
      "lights": true
-    },
-    {
-     "type": "cash_crate",
-     "at": [
-      3.3,
-      0,
-      3.8
-     ]
-    },
-    {
-     "type": "cash_crate",
-     "at": [
-      -3.4,
-      0.72,
-      6.0
-     ],
-     "keys": [
-      {
-       "t": 0,
-       "at": [
-        -3.4,
-        0.72,
-        6.0
-       ]
-      },
-      {
-       "t": 2.2,
-       "at": [
-        -0.2,
-        0.72,
-        5.2
-       ]
-      }
-     ]
     }
    ],
    "actors": [
     {
      "who": "g1",
      "at": [
-      -0.6,
+      1.0,
       0,
-      3.6
+      4.0
      ],
      "actions": [
       {
        "t": 0,
-       "do": "run",
-       "to": [
-        2.6,
-        0,
-        2.8
-       ],
-       "dur": 1.8,
-       "expr": "excited"
-      },
-      {
-       "t": 1.8,
-       "do": "cheer",
-       "expr": "laugh"
+       "do": "sneak",
+       "expr": "sly"
       }
+     ],
+     "to": [
+      1.0,
+      0,
+      1.5
      ]
     },
     {
      "who": "g2",
      "at": [
-      -3.4,
+      -0.2,
       0,
-      5.6
+      4.6
      ],
      "actions": [
       {
        "t": 0,
-       "do": "carry",
-       "to": [
-        -0.2,
-        0,
-        4.8
-       ],
-       "dur": 2.2,
-       "expr": "happy"
-      },
-      {
-       "t": 2.2,
-       "do": "laugh"
+       "do": "sneak",
+       "expr": "sly"
       }
-     ]
-    }
-   ],
-   "shake": [
-    {
-     "t": 1.8,
-     "amp": 0.2,
-     "dur": 0.4
-    }
-   ],
-   "sfx": [
-    {
-     "type": "whoosh",
-     "t": 0.1,
-     "gain": 0.35
-    },
-    {
-     "type": "thud",
-     "t": 1.8,
-     "gain": 0.35
-    }
-   ]
-  },
-  {
-   "id": "B",
-   "world": "hq",
-   "transition": "whip",
-   "camera": {
-    "from": [
-     1.3,
-     1.5,
-     3.8
-    ],
-    "to": [
-     1.25,
-     1.5,
-     2.0
-    ],
-    "look": [
-     1.2,
-     2.2,
-     -2.6
-    ],
-    "fov": 50,
-    "ease": "out"
-   },
-   "props": [
-    {
-     "type": "board",
-     "at": [
-      1.2,
-      3.3,
-      -4.88
      ],
-     "rot": -90,
-     "w": 3.2,
-     "h": 1.1,
-     "text": [
-      "WORTHLESS?"
-     ],
-     "bg": "#c8303c",
-     "fg": "#ffffff",
-     "fontSize": 110
-    }
-   ],
-   "actors": [
-    {
-     "who": "boss",
-     "at": [
-      1.2,
+     "to": [
+      -0.2,
       0,
-      -2.7
-     ],
-     "look": {
-      "item": "hammer"
-     },
-     "actions": [
-      {
-       "t": 0,
-       "do": "hammer",
-       "expr": "smug"
-      },
-      {
-       "t": 1.6,
-       "do": "nod",
-       "expr": "wink"
-      },
-      {
-       "t": 2.2,
-       "do": "hammer",
-       "expr": "proud"
-      }
+      2.2
      ]
     }
    ],
-   "shake": [
-    {
-     "t": 0.3,
-     "amp": 0.25,
-     "dur": 0.35
-    },
-    {
-     "t": 2.3,
-     "amp": 0.25,
-     "dur": 0.35
-    }
-   ],
-   "sfx": [
-    {
-     "type": "clang",
-     "t": 0.3,
-     "gain": 0.35
-    },
-    {
-     "type": "ding",
-     "t": 1.6,
-     "gain": 0.4
-    },
-    {
-     "type": "clang",
-     "t": 2.3,
-     "gain": 0.35
-    }
-   ]
-  },
-  {
-   "id": "C",
-   "world": "night",
    "camera": {
-    "from": [
-     0,
-     26,
-     48
-    ],
-    "to": [
-     0.5,
-     11,
-     24
-    ],
-    "look_from": [
-     3,
-     0,
-     6
-    ],
-    "look_to": [
-     3.5,
-     1.5,
-     1
-    ],
-    "fov": 50,
-    "ease": "out"
-   },
-   "motionBlur": 3,
-   "props": [
-    {
-     "type": "white_van",
-     "at": [
-      4.4,
-      0,
-      26
+    "frame": {
+     "who": [
+      "g1",
+      "g2"
      ],
-     "rot": 90,
-     "lights": true,
-     "keys": [
-      {
-       "t": 0,
-       "at": [
-        4.4,
-        0,
-        26
-       ]
-      },
-      {
-       "t": 1.7,
-       "at": [
-        4.4,
-        0,
-        0
-       ],
-       "ease": "out"
-      }
-     ]
+     "size": "wide",
+     "angle": "eye",
+     "yaw": 0.5,
+     "move": "drift"
     }
-   ],
-   "sfx": [
-    {
-     "type": "whoosh",
-     "t": 0.2,
-     "gain": 0.4
-    }
-   ]
+   }
   },
   {
    "id": "D",
-   "world": "night",
-   "camera": {
-    "from": [
-     0.8,
-     0.75,
-     -1.2
-    ],
-    "to": [
-     0.8,
-     0.85,
-     0.6
-    ],
-    "look_from": [
-     0.8,
-     1.6,
-     -9
-    ],
-    "look_to": [
-     0.8,
-     1.8,
-     -6
-    ],
-    "fov": 50,
-    "ease": "linear"
-   },
-   "motionBlur": 3,
-   "props": [
-    {
-     "type": "white_van",
-     "at": [
-      4.4,
-      0,
-      0
-     ],
-     "rot": 90
-    }
-   ],
+   "world": "home",
    "actors": [
     {
-     "who": "g1",
-     "at": [
-      0.6,
-      0,
-      -14
-     ],
-     "look": {
-      "item": null
-     },
+     "who": "worker2",
+     "at": "sofa",
      "actions": [
       {
        "t": 0,
-       "do": "run",
-       "to": [
-        0.7,
-        0,
-        -5.6
-       ],
-       "dur": 2.8,
-       "expr": "sly"
+       "do": "idle",
+       "expr": "bored"
+      },
+      {
+       "t": 1.4,
+       "do": "react",
+       "expr": "shocked"
+      }
+     ],
+     "look_at": "g2"
+    },
+    {
+     "who": "g2",
+     "at": [
+      2.6,
+      0,
+      0.8
+     ],
+     "actions": [
+      {
+       "t": 0,
+       "do": "point",
+       "expr": "angry"
+      }
+     ]
+    },
+    {
+     "who": "g3",
+     "at": [
+      3.4,
+      0,
+      0.0
+     ],
+     "actions": [
+      {
+       "t": 0,
+       "do": "idle",
+       "expr": "smug"
+      }
+     ]
+    }
+   ],
+   "camera": {
+    "frame": {
+     "who": [
+      "worker2",
+      "g2"
+     ],
+     "size": "full",
+     "yaw": -0.3,
+     "move": "push"
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "world": "home",
+   "actors": [
+    {
+     "who": "worker2",
+     "at": "sofa",
+     "actions": [
+      {
+       "t": 0,
+       "do": "tremble",
+       "expr": "scared",
+       "emote": "sweat"
       }
      ]
     },
@@ -679,81 +933,34 @@
      "at": [
       2.0,
       0,
-      -15
+      0.6
      ],
      "actions": [
       {
        "t": 0,
-       "do": "run",
-       "to": [
-        1.9,
-        0,
-        -6.8
-       ],
-       "dur": 2.8,
-       "expr": "determined"
-      }
-     ]
-    },
-    {
-     "who": "g3",
-     "at": [
-      -0.6,
-      0,
-      -15.6
-     ],
-     "actions": [
-      {
-       "t": 0,
-       "do": "run",
-       "to": [
-        -0.5,
-        0,
-        -7.4
-       ],
-       "dur": 2.8,
-       "expr": "evil"
+       "do": "point",
+       "expr": "angry"
       }
      ]
     }
    ],
-   "sfx": [
-    {
-     "type": "whoosh",
-     "t": 0.1,
-     "gain": 0.3
-    },
-    {
-     "type": "heartbeat",
-     "t": 0.6,
-     "gain": 0.35
+   "camera": {
+    "frame": {
+     "kind": "ots",
+     "from": "g2",
+     "at": "worker2",
+     "move": "push"
     }
-   ]
+   }
   },
   {
    "id": "E",
-   "world": "vault",
+   "world": "bank",
    "transition": "zoom",
-   "camera": {
-    "frame": {
-     "who": "worker1",
-     "size": "close",
-     "angle": "eye",
-     "yaw": 0.3,
-     "move": "push"
-    }
-   },
    "actors": [
     {
      "who": "worker1",
-     "at": [
-      3.2,
-      0,
-      -3.0
-     ],
-     "look": {
-      "item": "phone"
-     },
+     "at": "counter",
      "actions": [
       {
        "t": 0,
@@ -765,214 +972,171 @@
        "do": "tremble",
        "expr": "nervous",
        "emote": "sweat"
-      },
-      {
-       "t": 2.6,
-       "do": "nod",
-       "expr": "worried"
       }
-     ]
+     ],
+     "look": {
+      "item": "phone"
+     }
     }
    ],
-   "shake": [
+   "props": [
     {
-     "t": 1.4,
-     "amp": 0.15,
-     "dur": 0.8
+     "type": "phone_screen",
+     "app": "call",
+     "title": "UNKNOWN",
+     "at": [
+      0.9,
+      1.16,
+      -1.95
+     ],
+     "rot": -90,
+     "size": 0.7
     }
    ],
-   "sfx": [
-    {
-     "type": "heartbeat",
-     "t": 0.2,
-     "gain": 0.45
-    },
-    {
-     "type": "tick",
-     "t": 1.6,
-     "gain": 0.3
+   "camera": {
+    "frame": {
+     "who": "worker1",
+     "size": "close",
+     "angle": "eye",
+     "yaw": 0.3,
+     "move": "push"
     }
-   ]
+   }
   },
   {
    "id": "F",
    "world": "vault",
-   "camera": {
-    "from": [
-     -3.0,
-     1.35,
-     3.6
-    ],
-    "to": [
-     -3.1,
-     1.4,
-     4.6
-    ],
-    "look_from": [
-     -3.3,
-     1.7,
-     -2.6
-    ],
-    "look_to": [
-     -3.3,
-     1.7,
-     -0.6
-    ],
-    "fov": 52,
-    "ease": "linear"
-   },
-   "motionBlur": 3,
+   "actors": [
+    {
+     "who": "worker1",
+     "at": [
+      -1.5,
+      0,
+      -1.0
+     ],
+     "actions": [
+      {
+       "t": 0,
+       "do": "push_cart",
+       "expr": "nervous"
+      }
+     ],
+     "to": [
+      1.0,
+      0,
+      1.6
+     ]
+    }
+   ],
    "props": [
     {
-     "type": "cash_crate",
+     "type": "trolley",
      "at": [
-      -3.9,
-      0.72,
-      -3.2
+      3.0,
+      0,
+      -1.6
      ],
+     "rot": 80
+    },
+    {
+     "type": "cash_bag",
+     "at": [
+      2.4,
+      0,
+      0.4
+     ]
+    },
+    {
+     "type": "cash_bag",
+     "at": [
+      2.8,
+      0,
+      0.8
+     ]
+    },
+    {
+     "type": "cash_bag",
+     "at": [
+      0.4,
+      0,
+      2.6
+     ]
+    },
+    {
+     "type": "money_stack",
+     "at": [
+      -0.6,
+      0,
+      2.4
+     ],
+     "count": 6
+    },
+    {
+     "type": "cash_bag",
+     "at": [
+      -2.2,
+      0,
+      0.6
+     ]
+    },
+    {
+     "type": "cash_bag",
+     "at": [
+      -2.6,
+      0,
+      1.0
+     ]
+    },
+    {
+     "type": "box",
+     "at": [
+      -3.2,
+      0,
+      -0.4
+     ]
+    },
+    {
+     "type": "trolley",
+     "at": [
+      -0.9,
+      0,
+      -0.8
+     ],
+     "rot": 30,
      "keys": [
       {
        "t": 0,
        "at": [
-        -3.9,
-        0.72,
-        -3.2
-       ]
-      },
-      {
-       "t": 2.4,
-       "at": [
-        -3.9,
-        0.72,
-        0.8
-       ]
-      }
-     ]
-    },
-    {
-     "type": "cash_crate",
-     "at": [
-      -2.6,
-      0.72,
-      -3.7
-     ],
-     "keys": [
-      {
-       "t": 0.2,
-       "at": [
-        -2.6,
-        0.72,
-        -3.7
+        -0.9,
+        0,
+        -0.8
        ]
       },
       {
        "t": 2.6,
        "at": [
-        -2.6,
-        0.72,
-        0.3
+        1.6,
+        0,
+        1.8
        ]
       }
      ]
     }
    ],
-   "actors": [
-    {
+   "camera": {
+    "frame": {
      "who": "worker1",
-     "at": [
-      -3.9,
-      0,
-      -3.6
-     ],
-     "actions": [
-      {
-       "t": 0,
-       "do": "carry",
-       "to": [
-        -3.9,
-        0,
-        0.4
-       ],
-       "dur": 2.4,
-       "expr": "worried",
-       "emote": "sweat"
-      }
-     ]
-    },
-    {
-     "who": "worker2",
-     "at": [
-      -2.6,
-      0,
-      -4.1
-     ],
-     "actions": [
-      {
-       "t": 0.2,
-       "do": "carry",
-       "to": [
-        -2.6,
-        0,
-        -0.1
-       ],
-       "dur": 2.4,
-       "expr": "nervous"
-      }
-     ]
+     "size": "full",
+     "angle": "low",
+     "yaw": -0.5,
+     "move": "push"
     }
-   ],
-   "sfx": [
-    {
-     "type": "tick",
-     "t": 0.0,
-     "gain": 0.3
-    },
-    {
-     "type": "thud",
-     "t": 0.2,
-     "gain": 0.3
-    },
-    {
-     "type": "tick",
-     "t": 1.0,
-     "gain": 0.3
-    },
-    {
-     "type": "tick",
-     "t": 2.0,
-     "gain": 0.3
-    }
-   ]
+   }
   },
   {
    "id": "G",
    "world": "night",
    "transition": "whip",
-   "camera": {
-    "from": [
-     -5.4,
-     1.3,
-     8.2
-    ],
-    "to": [
-     -2.0,
-     1.35,
-     6.6
-    ],
-    "look_from": [
-     -2.2,
-     1.7,
-     4.2
-    ],
-    "look_to": [
-     1.4,
-     1.7,
-     2.5
-    ],
-    "fov": 50,
-    "ease": "linear"
-   },
-   "motionBlur": 3,
    "props": [
     {
      "type": "white_van",
@@ -981,80 +1145,55 @@
       0,
       0
      ],
-     "rot": 90,
-     "lights": true
+     "rot": 90
     },
     {
      "type": "cash_crate",
      "at": [
-      -2.85,
-      0.72,
-      4.85
-     ],
-     "keys": [
-      {
-       "t": 0,
-       "at": [
-        -2.85,
-        0.72,
-        4.85
-       ]
-      },
-      {
-       "t": 1.6,
-       "at": [
-        1.25,
-        0.72,
-        2.75
-       ]
-      }
+      2.6,
+      0,
+      2.2
+     ]
+    },
+    {
+     "type": "cash_crate",
+     "at": [
+      2.6,
+      0.5,
+      2.2
      ]
     }
    ],
    "actors": [
     {
-     "who": "worker1",
+     "who": "g1",
      "at": [
-      -2.5,
+      2.0,
       0,
-      4.5
+      1.4
      ],
      "actions": [
       {
        "t": 0,
-       "do": "carry",
-       "to": [
-        1.6,
-        0,
-        2.4
-       ],
-       "dur": 1.6,
-       "expr": "worried"
-      }
-     ]
-    },
-    {
-     "who": "g2",
-     "at": [
-      2.9,
-      0,
-      3.8
-     ],
-     "actions": [
-      {
-       "t": 0,
-       "do": "wave",
-       "expr": "shouting"
-      },
-      {
-       "t": 0.8,
-       "do": "point",
-       "side": true,
-       "expr": "smug"
+       "do": "load",
+       "expr": "excited"
       }
      ]
     }
-   ]
+   ],
+   "camera": {
+    "frame": {
+     "who": "g1",
+     "size": "medium",
+     "angle": "low",
+     "yaw": -0.5,
+     "move": "push",
+     "foreground": {
+      "type": "cash_bag",
+      "side": 1
+     }
+    }
+   }
   },
   {
    "id": "H",
@@ -1155,6 +1294,21 @@
        "expr": "excited"
       }
      ]
+    },
+    {
+     "who": "g3",
+     "at": [
+      2.4,
+      0,
+      3.6
+     ],
+     "actions": [
+      {
+       "t": 0,
+       "do": "look_around",
+       "expr": "nervous"
+      }
+     ]
     }
    ],
    "shake": [
@@ -1194,561 +1348,40 @@
   },
   {
    "id": "I",
-   "world": "night",
+   "world": "counting",
    "transition": "flash",
-   "camera": {
-    "from": [
-     -7.5,
-     2.0,
-     6.5
-    ],
-    "to": [
-     -5.6,
-     2.5,
-     3.8
-    ],
-    "look": [
-     3.0,
-     3.0,
-     0.6
-    ],
-    "fov": 52
-   },
-   "props": [
-    {
-     "type": "white_van",
-     "at": [
-      4.4,
-      0,
-      0
-     ],
-     "rot": 90
-    },
-    {
-     "type": "board",
-     "at": [
-      4.0,
-      5.4,
-      0
-     ],
-     "rot": 180,
-     "w": 5.2,
-     "h": 1.5,
-     "text": [
-      "£26,500,000"
-     ],
-     "bg": "#f2c230",
-     "fg": "#1d1d22",
-     "fontSize": 170
-    },
-    {
-     "type": "cash_crate",
-     "at": [
-      2.6,
-      0,
-      -1.2
-     ]
-    },
-    {
-     "type": "cash_crate",
-     "at": [
-      2.6,
-      0,
-      -0.4
-     ]
-    },
-    {
-     "type": "cash_crate",
-     "at": [
-      2.6,
-      0.5,
-      -0.8
-     ]
-    },
-    {
-     "type": "cash_crate",
-     "at": [
-      2.6,
-      0,
-      2.2
-     ]
-    },
-    {
-     "type": "cash_crate",
-     "at": [
-      2.6,
-      0.5,
-      2.2
-     ]
-    },
-    {
-     "type": "note",
-     "color": "#9a6a3a",
-     "at": [
-      2.6,
-      1.0,
-      0.8
-     ],
-     "keys": [
-      {
-       "t": 0,
-       "at": [
-        2.6,
-        1.0,
-        0.8
-       ],
-       "rot": 0
-      },
-      {
-       "t": 0.7,
-       "at": [
-        1.8,
-        4.2,
-        -1.0
-       ],
-       "rot": 300
-      },
-      {
-       "t": 1.5,
-       "at": [
-        1.4,
-        3.0,
-        -1.6
-       ],
-       "rot": 620
-      },
-      {
-       "t": 2.4,
-       "at": [
-        1.2,
-        1.4,
-        -1.9
-       ],
-       "rot": 900
-      }
-     ]
-    },
-    {
-     "type": "note",
-     "color": "#7a4fa0",
-     "at": [
-      2.6,
-      1.0,
-      0.8
-     ],
-     "keys": [
-      {
-       "t": 0,
-       "at": [
-        2.6,
-        1.0,
-        0.8
-       ],
-       "rot": 40
-      },
-      {
-       "t": 0.7,
-       "at": [
-        1.2,
-        4.8,
-        0.4
-       ],
-       "rot": 260
-      },
-      {
-       "t": 1.5,
-       "at": [
-        0.6,
-        3.6,
-        0.2
-       ],
-       "rot": 560
-      },
-      {
-       "t": 2.4,
-       "at": [
-        0.3,
-        2.0,
-        0.0
-       ],
-       "rot": 820
-      }
-     ]
-    },
-    {
-     "type": "note",
-     "color": "#9a6a3a",
-     "at": [
-      2.6,
-      1.0,
-      0.8
-     ],
-     "keys": [
-      {
-       "t": 0,
-       "at": [
-        2.6,
-        1.0,
-        0.8
-       ],
-       "rot": 90
-      },
-      {
-       "t": 0.7,
-       "at": [
-        2.0,
-        5.2,
-        1.8
-       ],
-       "rot": 380
-      },
-      {
-       "t": 1.5,
-       "at": [
-        1.5,
-        4.0,
-        2.4
-       ],
-       "rot": 700
-      },
-      {
-       "t": 2.4,
-       "at": [
-        1.2,
-        2.4,
-        2.8
-       ],
-       "rot": 1000
-      }
-     ]
-    },
-    {
-     "type": "note",
-     "color": "#7a4fa0",
-     "at": [
-      2.6,
-      1.0,
-      0.8
-     ],
-     "keys": [
-      {
-       "t": 0,
-       "at": [
-        2.6,
-        1.0,
-        0.8
-       ],
-       "rot": 10
-      },
-      {
-       "t": 0.7,
-       "at": [
-        0.8,
-        3.8,
-        1.2
-       ],
-       "rot": 280
-      },
-      {
-       "t": 1.5,
-       "at": [
-        0.0,
-        2.8,
-        1.6
-       ],
-       "rot": 540
-      },
-      {
-       "t": 2.4,
-       "at": [
-        -0.4,
-        1.2,
-        1.8
-       ],
-       "rot": 780
-      }
-     ]
-    },
-    {
-     "type": "note",
-     "color": "#2e9e4f",
-     "at": [
-      2.6,
-      1.0,
-      0.8
-     ],
-     "keys": [
-      {
-       "t": 0,
-       "at": [
-        2.6,
-        1.0,
-        0.8
-       ],
-       "rot": 60
-      },
-      {
-       "t": 0.7,
-       "at": [
-        1.5,
-        4.5,
-        -0.2
-       ],
-       "rot": 340
-      },
-      {
-       "t": 1.5,
-       "at": [
-        1.0,
-        3.4,
-        -0.6
-       ],
-       "rot": 650
-      },
-      {
-       "t": 2.4,
-       "at": [
-        0.8,
-        1.8,
-        -0.8
-       ],
-       "rot": 940
-      }
-     ]
-    },
-    {
-     "type": "note",
-     "color": "#9a6a3a",
-     "at": [
-      2.6,
-      1.0,
-      0.8
-     ],
-     "keys": [
-      {
-       "t": 0,
-       "at": [
-        2.6,
-        1.0,
-        0.8
-       ],
-       "rot": 120
-      },
-      {
-       "t": 0.7,
-       "at": [
-        2.2,
-        3.9,
-        2.6
-       ],
-       "rot": 420
-      },
-      {
-       "t": 1.5,
-       "at": [
-        1.8,
-        2.9,
-        3.2
-       ],
-       "rot": 720
-      },
-      {
-       "t": 2.4,
-       "at": [
-        1.6,
-        1.3,
-        3.5
-       ],
-       "rot": 1020
-      }
-     ]
-    },
-    {
-     "type": "note",
-     "color": "#7a4fa0",
-     "at": [
-      2.6,
-      1.0,
-      0.8
-     ],
-     "keys": [
-      {
-       "t": 0,
-       "at": [
-        2.6,
-        1.0,
-        0.8
-       ],
-       "rot": 200
-      },
-      {
-       "t": 0.7,
-       "at": [
-        0.4,
-        4.4,
-        -0.6
-       ],
-       "rot": 480
-      },
-      {
-       "t": 1.5,
-       "at": [
-        -0.3,
-        3.3,
-        -0.9
-       ],
-       "rot": 760
-      },
-      {
-       "t": 2.4,
-       "at": [
-        -0.7,
-        1.7,
-        -1.1
-       ],
-       "rot": 1040
-      }
-     ]
-    },
-    {
-     "type": "note",
-     "color": "#9a6a3a",
-     "at": [
-      2.6,
-      1.0,
-      0.8
-     ],
-     "keys": [
-      {
-       "t": 0,
-       "at": [
-        2.6,
-        1.0,
-        0.8
-       ],
-       "rot": 150
-      },
-      {
-       "t": 0.7,
-       "at": [
-        1.0,
-        5.4,
-        0.9
-       ],
-       "rot": 400
-      },
-      {
-       "t": 1.5,
-       "at": [
-        0.5,
-        4.4,
-        1.0
-       ],
-       "rot": 690
-      },
-      {
-       "t": 2.4,
-       "at": [
-        0.2,
-        2.9,
-        1.1
-       ],
-       "rot": 960
-      }
-     ]
-    }
-   ],
    "actors": [
     {
-     "who": "g1",
+     "who": "worker1",
      "at": [
-      1.2,
+      1.6,
       0,
-      -0.4
+      -1.0
      ],
      "actions": [
       {
        "t": 0,
-       "do": "jump",
-       "height": 0.6,
-       "expr": "excited"
-      },
-      {
-       "t": 1.0,
-       "do": "cheer"
-      }
-     ]
-    },
-    {
-     "who": "g2",
-     "at": [
-      1.6,
-      0,
-      2.2
-     ],
-     "actions": [
-      {
-       "t": 0.2,
-       "do": "cheer",
-       "expr": "happy"
-      },
-      {
-       "t": 1.4,
-       "do": "dance"
-      }
-     ]
-    },
-    {
-     "who": "g3",
-     "at": [
-      1.6,
-      0,
-      0.9
-     ],
-     "actions": [
-      {
-       "t": 0.1,
-       "do": "clap",
-       "expr": "excited"
-      },
-      {
-       "t": 1.3,
-       "do": "jump",
-       "height": 0.5
+       "do": "react",
+       "expr": "shocked",
+       "emote": "!"
       }
      ]
     }
    ],
-   "sfx": [
-    {
-     "type": "ding",
-     "t": 0.1,
-     "gain": 0.45
+   "camera": {
+    "frame": {
+     "who": "worker1",
+     "size": "close",
+     "angle": "high",
+     "yaw": -0.4,
+     "roll": 6,
+     "move": "drift"
     }
-   ]
+   }
   },
   {
    "id": "J",
    "world": "night",
-   "camera": {
-    "from": [
-     -2.4,
-     1.3,
-     4.6
-    ],
-    "to": [
-     -1.2,
-     1.35,
-     3.2
-    ],
-    "look": [
-     1.9,
-     1.95,
-     1.4
-    ],
-    "fov": 48,
-    "ease": "out"
-   },
    "props": [
     {
      "type": "white_van",
@@ -1758,22 +1391,6 @@
       0
      ],
      "rot": 90
-    },
-    {
-     "type": "cash_crate",
-     "at": [
-      2.8,
-      0,
-      2.6
-     ]
-    },
-    {
-     "type": "cash_crate",
-     "at": [
-      2.8,
-      0.5,
-      2.6
-     ]
     }
    ],
    "actors": [
@@ -1787,45 +1404,69 @@
      "actions": [
       {
        "t": 0,
-       "do": "lift",
-       "expr": "love",
-       "emote": "sparkle"
+       "do": "talk",
+       "expr": "smug"
       },
       {
-       "t": 1.4,
-       "do": "hold",
-       "expr": "sly"
+       "t": 1.0,
+       "do": "nod",
+       "expr": "wink"
+      }
+     ],
+     "talk": true,
+     "look": {
+      "item": "money"
+     }
+    }
+   ],
+   "camera": {
+    "frame": {
+     "who": "g1",
+     "size": "close",
+     "angle": "low",
+     "yaw": 0.3,
+     "move": "push"
+    }
+   }
+  },
+  {
+   "id": "K",
+   "world": "police",
+   "actors": [
+    {
+     "who": "cop",
+     "at": [
+      -1.2,
+      0,
+      -1.6
+     ],
+     "actions": [
+      {
+       "t": 0,
+       "do": "point",
+       "expr": "determined"
       },
       {
-       "t": 2.4,
-       "do": "laugh"
+       "t": 1.2,
+       "do": "think",
+       "expr": "thinking"
       }
      ]
     }
    ],
-   "sfx": [
-    {
-     "type": "shing",
-     "t": 0.2,
-     "gain": 0.35
-    }
-   ]
-  },
-  {
-   "id": "K",
-   "world": "night",
    "camera": {
     "frame": {
-     "who": [
-      "g2",
-      "g3"
-     ],
-     "size": "medium",
-     "angle": "low",
-     "yaw": -0.4,
-     "move": "arc"
+     "who": "cop",
+     "size": "full",
+     "angle": "eye",
+     "yaw": -0.7,
+     "move": "push"
     }
-   },
+   }
+  },
+  {
+   "id": "K2",
+   "world": "night",
    "props": [
     {
      "type": "white_van",
@@ -1852,8 +1493,8 @@
        "expr": "laugh"
       },
       {
-       "t": 1.0,
-       "do": "point",
+       "t": 1.2,
+       "do": "count_money",
        "expr": "smug"
       }
      ]
@@ -1884,28 +1525,88 @@
      "t": 0.0,
      "gain": 0.25
     }
-   ]
+   ],
+   "camera": {
+    "frame": {
+     "who": [
+      "g2",
+      "g3"
+     ],
+     "size": "medium",
+     "angle": "low",
+     "yaw": -0.4,
+     "move": "arc"
+    }
+   }
   },
   {
    "id": "L",
-   "world": "hq",
+   "world": "bank",
+   "props": [
+    {
+     "type": "banknote",
+     "value": 20,
+     "color": "#6b3d8a",
+     "cur": "£",
+     "at": [
+      0,
+      1.17,
+      -1.95
+     ],
+     "rot": -90,
+     "flat": true,
+     "size": 1.4
+    }
+   ],
    "camera": {
     "frame": {
-     "who": "boss",
-     "size": "medium",
+     "size": "detail",
+     "on": [
+      0,
+      1.17,
+      -1.95
+     ],
      "angle": "high",
-     "yaw": 0.6,
-     "x": 0.55,
      "move": "push"
     }
-   },
+   }
+  },
+  {
+   "id": "L2",
+   "world": "newsroom",
+   "actors": [
+    {
+     "who": "anchor",
+     "at": "anchor",
+     "actions": [
+      {
+       "t": 0,
+       "do": "talk",
+       "expr": "serious"
+      }
+     ],
+     "talk": true
+    }
+   ],
+   "camera": {
+    "frame": {
+     "who": "anchor",
+     "size": "wide",
+     "angle": "high",
+     "move": "drift"
+    }
+   }
+  },
+  {
+   "id": "L3",
+   "world": "hq",
    "actors": [
     {
      "who": "boss",
      "at": [
-      -4.0,
+      -3.0,
       0,
-      -0.2
+      -1.6
      ],
      "actions": [
       {
@@ -1914,445 +1615,243 @@
        "expr": "thinking"
       },
       {
-       "t": 1.6,
+       "t": 1.4,
        "do": "point",
        "expr": "determined",
        "emote": "idea"
-      },
-      {
-       "t": 2.8,
-       "do": "fist_shake",
-       "expr": "sly"
       }
      ]
     }
    ],
-   "shake": [
-    {
-     "t": 1.6,
-     "amp": 0.2,
-     "dur": 0.4
+   "camera": {
+    "frame": {
+     "who": "boss",
+     "size": "close",
+     "angle": "eye",
+     "yaw": -0.5,
+     "move": "push"
     }
-   ],
-   "sfx": [
-    {
-     "type": "ding",
-     "t": 1.6,
-     "gain": 0.45
-    }
-   ]
+   }
   },
   {
    "id": "M",
    "world": "hq",
-   "camera": {
-    "from": [
-     -3.7,
-     1.6,
-     2.8
-    ],
-    "to": [
-     -3.5,
-     1.65,
-     2.1
-    ],
-    "look": [
-     -2.2,
-     2.4,
-     -3.5
-    ],
-    "fov": 50
-   },
-   "props": [
-    {
-     "type": "board",
-     "at": [
-      -1.9,
-      3.2,
-      -4.88
-     ],
-     "rot": -90,
-     "w": 3.4,
-     "h": 1.3,
-     "text": [
-      "RECALL",
-      "OUR NOTES"
-     ],
-     "bg": "#c8303c",
-     "fg": "#ffffff",
-     "fontSize": 120
-    }
-   ],
    "actors": [
     {
      "who": "boss",
      "at": [
-      -2.6,
+      -3.0,
       0,
-      -3.0
+      -1.6
      ],
      "actions": [
       {
        "t": 0,
-       "do": "point",
+       "do": "talk",
        "expr": "determined"
       },
       {
-       "t": 1.2,
-       "do": "stop_sign",
-       "expr": "smug"
+       "t": 1.6,
+       "do": "hold_up",
+       "text": "RECALL",
+       "bg": "#c8303c",
+       "fg": "#ffffff",
+       "expr": "sly"
       }
-     ]
+     ],
+     "talk": true
     }
    ],
-   "transition": "zoom",
-   "shake": [
-    {
-     "t": 1.2,
-     "amp": 0.25,
-     "dur": 0.4
+   "camera": {
+    "frame": {
+     "who": "boss",
+     "size": "full",
+     "angle": "low",
+     "yaw": -0.6,
+     "move": "push"
     }
-   ],
-   "sfx": [
-    {
-     "type": "bell",
-     "t": 0.2,
-     "gain": 0.35
-    },
-    {
-     "type": "thud",
-     "t": 1.2,
-     "gain": 0.35
-    }
-   ]
+   }
   },
   {
    "id": "N",
-   "world": "hq",
-   "camera": {
-    "from": "continue",
-    "to": [
-     -3.3,
-     1.7,
-     1.5
-    ],
-    "look": [
-     -1.9,
-     2.5,
-     -3.5
-    ],
-    "fov": 50
-   },
-   "props": [
-    {
-     "type": "board",
-     "at": [
-      -1.9,
-      3.0,
-      -4.88
-     ],
-     "rot": -90,
-     "w": 3.6,
-     "h": 1.8,
-     "text": [
-      "NEW COLOURS",
-      "NEW LOGO",
-      "NEW SERIALS"
-     ],
-     "bg": "#1f2a44",
-     "fg": "#f2c230",
-     "fontSize": 110
-    }
-   ],
+   "world": "recall",
    "actors": [
     {
-     "who": "boss",
-     "at": [
-      -2.3,
-      0,
-      -2.8
-     ],
-     "look": {
-      "item": "clipboard"
-     },
+     "who": "worker1",
+     "at": "table1",
      "actions": [
       {
        "t": 0,
-       "do": "write",
-       "expr": "proud"
-      },
+       "do": "count_money",
+       "expr": "determined"
+      }
+     ]
+    },
+    {
+     "who": "worker2",
+     "at": [
+      2.0,
+      0,
+      -1.2
+     ],
+     "actions": [
       {
-       "t": 1.5,
-       "do": "point",
-       "side": true,
-       "expr": "smug"
-      },
-      {
-       "t": 2.6,
-       "do": "nod"
+       "t": 0,
+       "do": "load",
+       "expr": "neutral"
       }
      ]
     }
    ],
-   "sfx": [
-    {
-     "type": "click",
-     "t": 0.3,
-     "gain": 0.3
-    },
-    {
-     "type": "click",
-     "t": 1.0,
-     "gain": 0.3
-    },
-    {
-     "type": "click",
-     "t": 1.7,
-     "gain": 0.3
+   "camera": {
+    "frame": {
+     "who": [
+      "worker1",
+      "worker2"
+     ],
+     "size": "wide",
+     "angle": "high",
+     "move": "drift"
     }
-   ]
+   }
+  },
+  {
+   "id": "N2",
+   "world": "bank",
+   "props": [
+    {
+     "type": "document",
+     "title": "NEW NOTES",
+     "lines": [
+      "New colours",
+      "New logo",
+      "New serials"
+     ],
+     "stamp": "APPROVED",
+     "stampColor": "#2b8a5a",
+     "at": [
+      0,
+      1.17,
+      -1.95
+     ],
+     "rot": -90,
+     "flat": true,
+     "size": 0.7
+    }
+   ],
+   "camera": {
+    "frame": {
+     "size": "detail",
+     "on": [
+      0,
+      1.17,
+      -1.95
+     ],
+     "angle": "top",
+     "move": "push"
+    }
+   }
   },
   {
    "id": "O",
-   "world": "hq",
+   "world": "bank",
    "transition": "push",
-   "camera": {
-    "from": [
-     -0.9,
-     1.8,
-     4.2
-    ],
-    "to": [
-     -0.9,
-     1.85,
-     3.6
-    ],
-    "look": [
-     -0.9,
-     2.5,
-     -4
-    ],
-    "fov": 50
-   },
    "props": [
     {
-     "type": "board",
+     "type": "banknote",
+     "value": 10,
+     "color": "#8a5a32",
+     "cur": "£",
      "at": [
-      -2.05,
-      3.1,
-      -4.88
+      -0.22,
+      1.17,
+      -1.95
      ],
      "rot": -90,
-     "w": 1.25,
-     "h": 0.8,
-     "text": [
-      "£10"
-     ],
-     "bg": "#8a5a32",
-     "fg": "#ffffff",
-     "fontSize": 200
+     "flat": true
     },
     {
-     "type": "board",
+     "type": "banknote",
+     "value": 10,
+     "color": "#2f7a4a",
+     "cur": "£",
      "at": [
-      -0.9,
-      3.1,
-      -4.88
+      0.22,
+      1.17,
+      -1.95
      ],
      "rot": -90,
-     "w": 0.6,
-     "h": 0.5,
-     "text": [
-      "→"
-     ],
-     "bg": "#3f6b4a",
-     "fg": "#ffffff",
-     "fontSize": 200
-    },
-    {
-     "type": "board",
-     "at": [
-      0.25,
-      3.1,
-      -4.88
-     ],
-     "rot": -90,
-     "w": 1.25,
-     "h": 0.8,
-     "text": [
-      "£10"
-     ],
-     "bg": "#2e9e4f",
-     "fg": "#ffffff",
-     "fontSize": 200
+     "flat": true
     }
    ],
-   "actors": [
-    {
-     "who": "boss",
-     "at": [
-      -0.9,
+   "camera": {
+    "frame": {
+     "size": "detail",
+     "on": [
       0,
-      -3.3
+      1.17,
+      -1.95
      ],
-     "actions": [
-      {
-       "t": 0,
-       "do": "point",
-       "expr": "proud"
-      },
-      {
-       "t": 1.2,
-       "do": "clap",
-       "expr": "happy"
-      }
-     ]
+     "angle": "high"
     }
-   ],
-   "sfx": [
-    {
-     "type": "pop",
-     "t": 0.6,
-     "gain": 0.4
-    }
-   ]
+   }
   },
   {
    "id": "P",
-   "world": "hq",
+   "world": "bank",
    "transition": "push",
-   "camera": {
-    "from": [
-     -0.9,
-     1.8,
-     4.2
-    ],
-    "to": [
-     -0.9,
-     1.85,
-     3.6
-    ],
-    "look": [
-     -0.9,
-     2.5,
-     -4
-    ],
-    "fov": 50
-   },
    "props": [
     {
-     "type": "board",
+     "type": "banknote",
+     "value": 20,
+     "color": "#6b3d8a",
+     "cur": "£",
      "at": [
-      -2.05,
-      3.1,
-      -4.88
+      -0.22,
+      1.17,
+      -1.95
      ],
      "rot": -90,
-     "w": 1.25,
-     "h": 0.8,
-     "text": [
-      "£20"
-     ],
-     "bg": "#6b3d8a",
-     "fg": "#ffffff",
-     "fontSize": 200
+     "flat": true
     },
     {
-     "type": "board",
+     "type": "banknote",
+     "value": 20,
+     "color": "#2b5aa8",
+     "cur": "£",
      "at": [
-      -0.9,
-      3.1,
-      -4.88
+      0.22,
+      1.17,
+      -1.95
      ],
      "rot": -90,
-     "w": 0.6,
-     "h": 0.5,
-     "text": [
-      "→"
-     ],
-     "bg": "#3f6b4a",
-     "fg": "#ffffff",
-     "fontSize": 200
-    },
-    {
-     "type": "board",
-     "at": [
-      0.25,
-      3.1,
-      -4.88
-     ],
-     "rot": -90,
-     "w": 1.25,
-     "h": 0.8,
-     "text": [
-      "£20"
-     ],
-     "bg": "#2b5aa8",
-     "fg": "#ffffff",
-     "fontSize": 200
+     "flat": true
     }
    ],
-   "actors": [
-    {
-     "who": "boss",
-     "at": [
-      -0.9,
+   "camera": {
+    "frame": {
+     "size": "detail",
+     "on": [
       0,
-      -3.3
+      1.17,
+      -1.95
      ],
-     "actions": [
-      {
-       "t": 0,
-       "do": "point",
-       "side": true,
-       "expr": "smug"
-      },
-      {
-       "t": 1.2,
-       "do": "cheer",
-       "expr": "excited"
-      }
-     ]
+     "angle": "top",
+     "yaw": 0.2
     }
-   ],
-   "sfx": [
-    {
-     "type": "pop",
-     "t": 0.6,
-     "gain": 0.4
-    }
-   ]
+   }
   },
   {
    "id": "Q",
    "world": "hq",
-   "camera": {
-    "from": [
-     1.6,
-     1.3,
-     1.8
-    ],
-    "to": [
-     1.3,
-     1.35,
-     1.3
-    ],
-    "look": [
-     -0.9,
-     2.0,
-     -2.4
-    ],
-    "fov": 48
-   },
    "actors": [
     {
      "who": "boss",
      "at": [
-      -0.9,
+      -3.0,
       0,
-      -2.4
+      -1.6
      ],
-     "turn": 0.3,
      "actions": [
       {
        "t": 0,
@@ -2363,116 +1862,105 @@
        "t": 1.3,
        "do": "shrug",
        "expr": "wink"
-      },
-      {
-       "t": 2.5,
-       "do": "talk",
-       "expr": "smug"
       }
      ],
      "talk": true
+    },
+    {
+     "who": "worker1",
+     "at": [
+      -1.6,
+      0,
+      0.6
+     ],
+     "actions": [
+      {
+       "t": 0,
+       "do": "idle",
+       "expr": "neutral"
+      }
+     ]
     }
    ],
-   "sfx": [
-    {
-     "type": "click",
-     "t": 1.3,
-     "gain": 0.45
+   "camera": {
+    "frame": {
+     "kind": "ots",
+     "from": "worker1",
+     "at": "boss",
+     "move": "push"
     }
-   ]
+   }
   },
   {
    "id": "R",
-   "world": "day",
+   "world": "bank",
    "transition": "flash",
-   "camera": {
-    "from": [
-     0,
-     24,
-     46
-    ],
-    "to": [
-     0.5,
-     8,
-     20
-    ],
-    "look_from": [
-     3,
-     2,
-     0
-    ],
-    "look_to": [
-     3,
-     4.5,
-     0
-    ],
-    "fov": 50,
-    "ease": "out"
-   },
-   "sfx": [
-    {
-     "type": "swoosh_up",
-     "t": 0.1,
-     "gain": 0.4
-    },
-    {
-     "type": "ding",
-     "t": 1.2,
-     "gain": 0.4
-    }
-   ],
    "props": [
     {
-     "type": "white_van",
-     "at": [
-      4.4,
-      0,
-      0
+     "type": "receipt",
+     "title": "SHOP",
+     "lines": [
+      [
+       "£20 note",
+       "REFUSED"
+      ],
+      [
+       "£10 note",
+       "REFUSED"
+      ]
      ],
-     "rot": 90
-    },
-    {
-     "type": "board",
+     "total": "£0.00",
      "at": [
-      2.8,
-      5.2,
-      -2.0
+      0,
+      1.17,
+      -1.95
      ],
      "rot": -90,
-     "w": 5.6,
-     "h": 1.8,
-     "text": [
-      "NEW NOTES",
-      "14 MARCH 2005"
+     "flat": true
+    },
+    {
+     "type": "banknote",
+     "value": 20,
+     "color": "#6b3d8a",
+     "cur": "£",
+     "at": [
+      0.3,
+      1.172,
+      -1.8
      ],
-     "bg": "#2e9e4f",
-     "fg": "#ffffff",
-     "fontSize": 130
+     "rot": -60,
+     "flat": true
     }
-   ]
+   ],
+   "camera": {
+    "frame": {
+     "size": "detail",
+     "on": [
+      0.05,
+      1.17,
+      -1.9
+     ],
+     "angle": "top",
+     "move": "pull"
+    }
+   }
   },
   {
    "id": "S",
    "world": "day",
    "transition": "cut",
    "camera": {
-    "from": [
-     -6.2,
-     1.4,
-     8.6
-    ],
-    "to": [
-     -2.8,
-     1.3,
-     4.6
-    ],
-    "look": [
-     1.8,
-     1.9,
-     1.6
-    ],
-    "fov": 48,
-    "ease": "out"
+    "frame": {
+     "who": [
+      "g1",
+      "g2",
+      "g3"
+     ],
+     "size": "wide",
+     "angle": "eye",
+     "yaw": -0.5,
+     "move": "drift"
+    }
    },
    "motionBlur": 3,
    "shake": [
@@ -2562,24 +2050,6 @@
    "id": "T",
    "world": "day",
    "transition": "cut",
-   "camera": {
-    "from": [
-     -4.4,
-     1.3,
-     6.8
-    ],
-    "to": [
-     -3.6,
-     1.35,
-     5.8
-    ],
-    "look": [
-     1.6,
-     1.9,
-     1.4
-    ],
-    "fov": 52
-   },
    "props": [
     {
      "type": "white_van",
@@ -2589,412 +2059,50 @@
       0
      ],
      "rot": 90
-    },
-    {
-     "type": "board",
-     "at": [
-      3.1,
-      5.0,
-      -0.15
-     ],
-     "rot": -145,
-     "w": 4.4,
-     "h": 1.5,
-     "text": [
-      "VERY EXPENSIVE",
-      "SCRAP PAPER"
-     ],
-     "bg": "#efe9dc",
-     "fg": "#c8303c",
-     "fontSize": 120
-    },
-    {
-     "type": "cash_crate",
-     "at": [
-      2.9,
-      0,
-      3.0
-     ]
-    },
-    {
-     "type": "cash_crate",
-     "at": [
-      3.1,
-      0.5,
-      3.2
-     ]
-    },
-    {
-     "type": "note",
-     "color": "#9a6a3a",
-     "at": [
-      2.6,
-      2.4,
-      -0.4
-     ],
-     "keys": [
-      {
-       "t": 1.2,
-       "at": [
-        2.6,
-        2.4,
-        -0.4
-       ],
-       "rot": 0
-      },
-      {
-       "t": 1.7,
-       "at": [
-        1.6,
-        4.6,
-        0.2
-       ],
-       "rot": 280
-      },
-      {
-       "t": 2.4,
-       "at": [
-        1.0,
-        3.6,
-        0.6
-       ],
-       "rot": 560
-      },
-      {
-       "t": 3.6,
-       "at": [
-        0.6,
-        0.1,
-        0.9
-       ],
-       "rot": 860
-      }
-     ]
-    },
-    {
-     "type": "note",
-     "color": "#7a4fa0",
-     "at": [
-      2.6,
-      2.4,
-      -0.4
-     ],
-     "keys": [
-      {
-       "t": 1.2,
-       "at": [
-        2.6,
-        2.4,
-        -0.4
-       ],
-       "rot": 60
-      },
-      {
-       "t": 1.7,
-       "at": [
-        2.0,
-        5.0,
-        -1.4
-       ],
-       "rot": 330
-      },
-      {
-       "t": 2.4,
-       "at": [
-        1.5,
-        4.0,
-        -1.9
-       ],
-       "rot": 620
-      },
-      {
-       "t": 3.6,
-       "at": [
-        1.2,
-        0.1,
-        -2.2
-       ],
-       "rot": 900
-      }
-     ]
-    },
-    {
-     "type": "note",
-     "color": "#9a6a3a",
-     "at": [
-      2.6,
-      2.4,
-      -0.4
-     ],
-     "keys": [
-      {
-       "t": 1.2,
-       "at": [
-        2.6,
-        2.4,
-        -0.4
-       ],
-       "rot": 120
-      },
-      {
-       "t": 1.7,
-       "at": [
-        1.2,
-        4.2,
-        -0.8
-       ],
-       "rot": 400
-      },
-      {
-       "t": 2.4,
-       "at": [
-        0.6,
-        3.2,
-        -1.0
-       ],
-       "rot": 680
-      },
-      {
-       "t": 3.6,
-       "at": [
-        0.2,
-        0.1,
-        -1.2
-       ],
-       "rot": 980
-      }
-     ]
-    },
-    {
-     "type": "note",
-     "color": "#7a4fa0",
-     "at": [
-      2.6,
-      2.4,
-      -0.4
-     ],
-     "keys": [
-      {
-       "t": 1.2,
-       "at": [
-        2.6,
-        2.4,
-        -0.4
-       ],
-       "rot": 200
-      },
-      {
-       "t": 1.7,
-       "at": [
-        1.8,
-        5.4,
-        1.0
-       ],
-       "rot": 460
-      },
-      {
-       "t": 2.4,
-       "at": [
-        1.3,
-        4.4,
-        1.6
-       ],
-       "rot": 740
-      },
-      {
-       "t": 3.6,
-       "at": [
-        1.0,
-        0.1,
-        2.0
-       ],
-       "rot": 1040
-      }
-     ]
-    },
-    {
-     "type": "note",
-     "color": "#9a6a3a",
-     "at": [
-      2.6,
-      2.4,
-      -0.4
-     ],
-     "keys": [
-      {
-       "t": 1.2,
-       "at": [
-        2.6,
-        2.4,
-        -0.4
-       ],
-       "rot": 30
-      },
-      {
-       "t": 1.7,
-       "at": [
-        0.8,
-        4.8,
-        0.0
-       ],
-       "rot": 300
-      },
-      {
-       "t": 2.4,
-       "at": [
-        0.1,
-        3.9,
-        0.1
-       ],
-       "rot": 590
-      },
-      {
-       "t": 3.6,
-       "at": [
-        -0.3,
-        0.1,
-        0.2
-       ],
-       "rot": 880
-      }
-     ]
-    },
-    {
-     "type": "note",
-     "color": "#7a4fa0",
-     "at": [
-      2.6,
-      2.4,
-      -0.4
-     ],
-     "keys": [
-      {
-       "t": 1.2,
-       "at": [
-        2.6,
-        2.4,
-        -0.4
-       ],
-       "rot": 90
-      },
-      {
-       "t": 1.7,
-       "at": [
-        1.4,
-        5.8,
-        -0.4
-       ],
-       "rot": 370
-      },
-      {
-       "t": 2.4,
-       "at": [
-        0.9,
-        4.9,
-        -0.5
-       ],
-       "rot": 660
-      },
-      {
-       "t": 3.6,
-       "at": [
-        0.6,
-        0.1,
-        -0.6
-       ],
-       "rot": 950
-      }
-     ]
     }
    ],
    "actors": [
     {
      "who": "g1",
      "at": [
-      1.8,
+      1.6,
       0,
       1.4
      ],
      "actions": [
       {
        "t": 0,
-       "do": "facepalm",
-       "expr": "crying"
+       "do": "headshake",
+       "expr": "sad"
       },
       {
        "t": 1.6,
-       "do": "tremble",
+       "do": "facepalm",
        "expr": "sad"
       }
-     ]
-    },
-    {
-     "who": "g2",
-     "at": [
-      2.4,
-      0,
-      2.6
      ],
-     "actions": [
-      {
-       "t": 0.3,
-       "do": "faint",
-       "expr": "shocked"
-      }
-     ]
-    },
-    {
-     "who": "g3",
-     "at": [
-      2.6,
-      0,
-      -0.6
-     ],
-     "actions": [
-      {
-       "t": 0,
-       "do": "facepalm",
-       "expr": "annoyed"
-      },
-      {
-       "t": 1.0,
-       "do": "throw",
-       "expr": "furious",
-       "emote": "anger"
-      },
-      {
-       "t": 2.2,
-       "do": "fist_shake",
-       "expr": "furious"
-      }
-     ]
+     "look": {
+      "item": "money"
+     }
     }
    ],
-   "shake": [
-    {
-     "t": 0.9,
-     "amp": 0.3,
-     "dur": 0.4
+   "camera": {
+    "frame": {
+     "who": "g1",
+     "size": "close",
+     "angle": "eye",
+     "yaw": -0.6,
+     "move": "push",
+     "foreground": {
+      "type": "newspaper",
+      "name": "THE POST",
+      "text": [
+       "SCRAP PAPER"
+      ],
+      "side": 1
+     }
     }
-   ],
-   "sfx": [
-    {
-     "type": "womp",
-     "t": 0.2,
-     "gain": 0.55
-    },
-    {
-     "type": "thud",
-     "t": 0.9,
-     "gain": 0.35
-    },
-    {
-     "type": "swoosh_up",
-     "t": 1.2,
-     "gain": 0.35
-    }
-   ],
-   "sun": "front"
+   }
   }
  ]
 }

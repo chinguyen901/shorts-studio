@@ -23,7 +23,7 @@ export const GRADES = {
   // measured looks (from the 3D-cutout kit's LIGHT.md): punchy daylight exterior, soft interior, readable night
   day:         { lift: [0.0, 0.0, 0.01], gamma: [1.0, 1.0, 1.0], gain: [1.03, 1.0, 0.97], sat: 1.12, contrast: 1.22, warm: 0.04, bloom: 0.42 },
   interior:    { lift: [0.01, 0.005, 0.0], gamma: [0.99, 1.0, 1.01], gain: [1.03, 1.0, 0.96], sat: 1.04, contrast: 1.06, warm: 0.05, bloom: 0.3 },
-  night_lit:   { lift: [0.0, 0.004, 0.016], gamma: [1.02, 1.0, 0.98], gain: [0.95, 0.98, 1.06], sat: 1.06, contrast: 1.04, warm: -0.02, bloom: 0.38 },
+  night_lit:   { lift: [0.025, 0.035, 0.07], gamma: [0.92, 0.92, 0.9], gain: [1.06, 1.06, 1.14], sat: 1.1, contrast: 1.08, warm: -0.01, bloom: 0.55 },
 };
 
 const GradeShader = {

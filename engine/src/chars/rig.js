@@ -118,6 +118,23 @@ function emote(g, kind, t) {
   g.restore();
 }
 
+// look.signature: one detail the viewer remembers this person by (the hero should have one):
+// scarf | bowtie | badge | medal | eyepatch | bandage | earring | scar | gold_tooth ; colour: signatureColor
+function signatureBody(g, look) {
+  const c = look.signatureColor, k = look.signature;
+  if (k === 'scarf') { g.beginPath(); g.roundRect(186, 400, 140, 46, 20); sf(g, c || '#c8303c', 8); g.beginPath(); g.moveTo(290, 430); g.lineTo(320, 560); g.lineTo(282, 556); g.lineTo(268, 440); g.closePath(); sf(g, c || '#c8303c', 7); }
+  if (k === 'bowtie') { for (const s of [-1, 1]) { g.beginPath(); g.moveTo(256, 425); g.lineTo(256 + s * 46, 405); g.lineTo(256 + s * 46, 447); g.closePath(); sf(g, c || '#c8303c', 7); } g.beginPath(); g.arc(256, 426, 11, 0, 7); sf(g, c || '#c8303c', 6); }
+  if (k === 'badge' || k === 'medal') { const y = k === 'medal' ? 520 : 500, x = k === 'medal' ? 222 : 300; if (k === 'medal') { g.beginPath(); g.rect(x - 14, y - 50, 28, 40); sf(g, '#2b5aa8', 5); } g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 12 : 28; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.closePath(); sf(g, c || '#e8b93a', 6); }
+}
+function signatureHead(g, look, turn) {
+  const c = look.signatureColor, k = look.signature, cx = CX + turn * R * 0.32;
+  if (k === 'eyepatch') { ln(g, [[cx - R * 0.95, CY - 60], [cx + R * 0.9, CY + 30]], 8); g.beginPath(); g.ellipse(cx + R * 0.32, CY + 16, 38, 32, 0, 0, 7); sf(g, '#1b1b22', 6); }
+  if (k === 'bandage') { g.save(); g.translate(cx - R * 0.45, CY - R * 0.55); g.rotate(-0.5); g.beginPath(); g.roundRect(-46, -16, 92, 32, 8); sf(g, c || '#f2d7b0', 6); ln(g, [[-10, -16], [-10, 16]], 4, '#c9a27a'); ln(g, [[10, -16], [10, 16]], 4, '#c9a27a'); g.restore(); }
+  if (k === 'scar') { ln(g, [[cx - R * 0.55, CY - 40], [cx - R * 0.35, CY + 40]], 7, '#b0524a'); for (let i = 0; i < 3; i++) ln(g, [[cx - R * 0.55 - 12 + i * 4, CY - 22 + i * 26], [cx - R * 0.35 + 12 + i * 4, CY - 30 + i * 26]], 5, '#b0524a'); }
+  if (k === 'earring') { g.beginPath(); g.arc(CX - R * 0.98, CY + 50, 12, 0, 7); sf(g, c || '#e8b93a', 5); }
+  if (k === 'gold_tooth') { g.beginPath(); g.rect(cx + 8, CY + 80, 16, 16); sf(g, c || '#e8b93a', 4); }
+}
+
 export function paint(g, look, st, t = 0, sway = 0) {
   g.clearRect(0, 0, W, 1024);
   const skin = look.skin || '#fbfaf6';
@@ -136,6 +153,7 @@ export function paint(g, look, st, t = 0, sway = 0) {
   if (st.sideDir) { drawArm(g, pL0, skin, shade(sleeve.startsWith('#') ? sleeve : '#888888', 0.7), st.fistL); g.save(); g.translate(256, 0); g.scale(0.84, 1); g.translate(-256, 0); }
   outfit(g, look.outfit || 'shirt', look, skin);
   if (st.sideDir) g.restore();
+  signatureBody(g, look);
   // soft side shading on the torso
   g.save(); g.beginPath(); g.roundRect(168, 395, 176, 330, 70); g.clip(); const sg = g.createLinearGradient(200, 0, 344, 0); sg.addColorStop(0, 'rgba(0,0,0,0)'); sg.addColorStop(0.6, 'rgba(0,0,0,0)'); sg.addColorStop(1, 'rgba(20,10,40,0.22)'); g.fillStyle = sg; g.fillRect(160, 390, 200, 340); g.restore();
   const pL = armPoints(-1, st, M), pR = armPoints(1, st, M);
@@ -161,6 +179,7 @@ export function paint(g, look, st, t = 0, sway = 0) {
   if (look.facial) { g.save(); g.translate((hd.turn || 0) * R * 0.32, 0); facialHair(g, look.facial, look.facialColor || look.hairColor); g.restore(); }
   if (look.glasses) { const cx = CX + (hd.turn || 0) * R * 0.32; for (const s of [-1, 1]) { g.beginPath(); g.arc(cx + s * R * 0.32, CY + 18, R * 0.2, 0, 7); g.strokeStyle = INK; g.lineWidth = 8; g.stroke(); } ln(g, [[cx - R * 0.12, CY + 14], [cx + R * 0.12, CY + 14]], 7); }
   if (look.hat && look.hat !== 'none') { g.save(); g.translate((hd.turn || 0) * R * 0.08, 0); hat(g, look.hat, look); g.restore(); }
+  signatureHead(g, look, hd.turn || 0);
   emote(g, st.face?.emote, t);
   g.restore();
   if (st.binoculars) for (const dx of [-26, 26]) { g.beginPath(); g.roundRect(256 + dx - 22, 232, 44, 64, 10); sf(g, '#2b2b2b', 7); }
@@ -333,11 +352,14 @@ export const ACTIONS = {
   pose: idle,
 };
 export const ACTION_NAMES = Object.keys(ACTIONS);
+// look.build: a different silhouette per person (thin / wide / short / tall), so a cast reads at a glance
+const BUILDS = { normal: { sx: 1, sy: 1 }, thin: { sx: 0.86, sy: 1.04 }, wide: { sx: 1.2, sy: 0.98 }, short: { sx: 1.02, sy: 0.84 }, tall: { sx: 0.95, sy: 1.12 } };
 const MOVERS = ['walk', 'run', 'march', 'sneak', 'carry', 'mimic', 'push_cart'];
 
 // ---------------- Actor ----------------
 export class Actor {
   constructor(look, a, height = 2.6, res = 1) {
+    const B = BUILDS[look.build] || BUILDS.normal; height *= B.sy; this.bx = B.sx;   // body build: card width and height
     this.look = look; this.a = a; this.seed = a.seed ?? 7; this.res = res;
     this.c = document.createElement('canvas'); this.c.width = W * res; this.c.height = 1024 * res;
     this.g = this.c.getContext('2d');
@@ -423,7 +445,7 @@ export class Actor {
     this.mesh.position.set(pos[0], pos[1] + (w.y || 0), pos[2]);
     let pop = 1; for (const ch of [...acts, ...(this.a.changes || [])]) if ((ch.expr || ch.emote) && τ >= ch.t && τ < ch.t + 0.25) pop = 1 + 0.07 * Math.sin((τ - ch.t) / 0.25 * Math.PI);
     const sc = this.a.scale || 1;
-    this.mesh.scale.set((this.a.flip ? -1 : 1) * sc * (w.sx || 1) * pop, sc * (w.sy || 1) * pop, sc);
+    this.mesh.scale.set((this.a.flip ? -1 : 1) * sc * (w.sx || 1) * pop * (this.bx || 1), sc * (w.sy || 1) * pop, sc);
     this.mesh.rotation.z = w.rotZ || 0;
     // facing: camera (default) or a fixed world yaw in degrees ("cardboard cut-out" look)
     const p = this.mesh.position, toCam = Math.atan2(camera.position.x - p.x, camera.position.z - p.z);

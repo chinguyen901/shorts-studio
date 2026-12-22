@@ -194,18 +194,20 @@ def studio_checks(p):
             rows.append({"group": f"cảnh {x['shot']}", "name": {"spike": "camera giật", "whip": "lia quá nhanh", "still": "camera đứng im"}.get(x["what"], x["what"]) + f" ({x['t']} s)", "passed": False})
     if frm:
         if frm.get("passed"): rows.append({"group": "khung hình", "name": "đầu, mặt, phụ đề, có người", "passed": True})
-        names = {"head-cut": "cắt đầu", "in-band": "mặt dưới phụ đề", "no-person": "không có người", "hidden": "mặt bị che", "tiny": "nhân vật quá nhỏ"}
+        names = {"head-cut": "cắt đầu", "in-band": "mặt dưới phụ đề", "no-person": "không có người", "hidden": "mặt bị che", "tiny": "nhân vật quá nhỏ", "sparse": "bối cảnh trống (dưới 5 đồ vật)", "dark": "cảnh quá tối", "flat": "cảnh phẳng, thiếu tương phản"}
         for x in frm.get("issues", []):
             rows.append({"group": f"cảnh {x['shot']}", "name": names.get(x["what"], x["what"]) + ("" if x["who"] == "-" else f" ({x['who']})"), "passed": False})
     names = {"slow-open": "mở đầu chậm (cảnh đầu nên < 1,2 s)", "even": "các cảnh dài đều nhau, không có nhịp", "long": "cảnh dài quá 5 s",
              "no-tight": "4 cảnh liền không có cận/chi tiết", "no-detail": "không có cảnh cận đồ vật, góc nhìn nhân vật hay qua vai",
-             "no-wide": "không có cảnh toàn", "repeat": "3 cảnh liền cùng nơi, cùng cỡ, cùng góc"}
-    for key, ok in (("pace", "nhịp cắt có nhanh có chậm, mở đầu nhanh"), ("variety", "góc máy đa dạng (cận, chi tiết, toàn)")):
+             "no-wide": "không có cảnh toàn", "repeat": "3 cảnh liền cùng nơi, cùng cỡ, cùng góc",
+             "lookalike": "hai nhân vật trông giống nhau", "no-signature": "nhân vật chính chưa có đặc điểm nhận diện (signature)",
+             "wall-text": "quá nhiều bảng chữ dán tường (đưa chữ lên TV, điện thoại, báo, hóa đơn…)"}
+    for key, ok in (("pace", "nhịp cắt có nhanh có chậm, mở đầu nhanh"), ("variety", "góc máy đa dạng (cận, chi tiết, toàn)"), ("design", "nhân vật dễ phân biệt, chữ nằm trên đồ vật")):
         x = c.get(key)
         if not x: continue
-        if x.get("passed"): rows.append({"group": "nhịp" if key == "pace" else "góc máy", "name": ok, "passed": True})
+        if x.get("passed"): rows.append({"group": {"pace": "nhịp", "variety": "góc máy", "design": "thiết kế"}[key], "name": ok, "passed": True})
         for y in x.get("fails", []):
-            rows.append({"group": "cả video" if y["shot"] == "-" else f"cảnh {y['shot']}", "name": names.get(y["what"], y["what"]) + (f" ({y['value']})" if y.get("value") is not None and y["what"] in ("slow-open", "long") else ""), "passed": False})
+            rows.append({"group": "cả video" if y["shot"] == "-" else f"cảnh {y['shot']}", "name": names.get(y["what"], y["what"]) + (f" ({y['value']})" if y.get("value") is not None and y["what"] in ("slow-open", "long", "lookalike", "wall-text") else ""), "passed": False})
     return {"passed": bool(c.get("passed")), "rows": rows[:40]}
 
 

@@ -342,7 +342,7 @@ const BASE_PROPS = {
   throne(o = {}) { const g = new THREE.Group(), gold = std('#d9a93a', { metalness: 0.8, roughness: 0.3 }), red = std(o.color || '#9c1f2e'); mesh(new THREE.BoxGeometry(1.6, 0.9, 1.6), gold, 0, 0.45, 0, g); mesh(new THREE.BoxGeometry(1.3, 0.2, 1.3), red, 0.05, 1.0, 0, g); mesh(new THREE.BoxGeometry(0.3, 3.2, 1.6), gold, -0.7, 1.6, 0, g); mesh(new THREE.BoxGeometry(0.1, 2.4, 1.2), red, -0.52, 1.9, 0, g); for (const z of [0.75, -0.75]) mesh(new THREE.BoxGeometry(1.4, 0.5, 0.15), gold, 0, 1.3, z, g); mesh(new THREE.SphereGeometry(0.2, 12, 8), gold, -0.7, 3.35, 0, g); return finish(g); },
   desk(o = {}) { const g = PROPS.table({ w: 2.4, d: 1.2, color: o.color || '#5a3b26' }); mesh(new THREE.BoxGeometry(0.5, 0.35, 0.4), std('#dedad2'), 0.2, 1.23, 0.3, g); mesh(cyl(0.05, 0.12, 0.6, 8), std('#2a2a2a'), -0.7, 1.35, -0.4, g); return g; },
   bookshelf(o = {}) { const g = new THREE.Group(), m = std('#5a3b26'), r = rng(o.seed || 3); mesh(new THREE.BoxGeometry(0.5, 3.2, 2.4), m, 0, 1.6, 0, g); for (let s = 0; s < 5; s++) for (let k = 0; k < 9; k++) mesh(new THREE.BoxGeometry(0.4, 0.45 + r() * 0.1, 0.18), std(['#8e2b2b', '#2b4f8e', '#c9a24a', '#3d6b3d', '#6b3d6b'][Math.floor(r() * 5)]), 0.08, 0.35 + s * 0.62, -1.0 + k * 0.24, g); return finish(g); },
-  lamp(o = {}) { const g = new THREE.Group(); mesh(cyl(0.1, 0.14, o.h || 6, 8), std('#2e3138', { metalness: 0.5 }), 0, (o.h || 6) / 2, 0, g); mesh(new THREE.SphereGeometry(0.35, 12, 8), std('#fff3c4', { emissive: '#ffd77a', emissiveIntensity: o.on ? 2.5 : 0.3 }), 0, (o.h || 6) + 0.2, 0, g); if (o.on) { const l = new THREE.PointLight('#ffcf7a', 12, 14, 1.6); l.position.y = (o.h || 6); g.add(l); } return finish(g); },
+  lamp(o = {}) { const g = new THREE.Group(); mesh(cyl(0.1, 0.14, o.h || 6, 8), std('#2e3138', { metalness: 0.5 }), 0, (o.h || 6) / 2, 0, g); mesh(new THREE.SphereGeometry(0.35, 12, 8), std('#fff3c4', { emissive: '#ffd77a', emissiveIntensity: o.on ? 2.5 : 0.3 }), 0, (o.h || 6) + 0.2, 0, g); if (o.on) { const l = new THREE.PointLight('#ffcf7a', o.power ?? 30, 16, 1.4); l.position.y = (o.h || 6); g.add(l); g.add(lightPool(o.pool ?? 3.4)); } return finish(g); },
   crater(o = {}) { const g = new THREE.Group(), s = o.size || 3; const t = new THREE.Mesh(new THREE.TorusGeometry(s, s * 0.3, 8, 20), std('#5e4b39', { roughness: 1 })); t.rotation.x = Math.PI / 2; t.scale.z = 0.35; g.add(t); const d = new THREE.Mesh(new THREE.CircleGeometry(s, 20), std('#3e3229', { roughness: 1 })); d.rotation.x = -Math.PI / 2; d.position.y = 0.03; g.add(d); return finish(g); },
   ruin(o = {}) { const g = new THREE.Group(), r = rng(o.seed || 8), m = std(o.color || '#a89c8a', { roughness: 1, flatShading: true }); mesh(new THREE.BoxGeometry(0.6, 5, 8), m, 0, 2.5, 0, g); mesh(new THREE.BoxGeometry(6, 3, 0.6), m, -3, 1.5, -4, g); for (let k = 0; k < 10; k++) mesh(new THREE.BoxGeometry(0.4 + r(), 0.3 + r() * 0.5, 0.4 + r()), m, (r() - 0.5) * 6, 0.2, (r() - 0.5) * 7, g); return finish(g); },
 
@@ -442,7 +442,15 @@ const BASE_PROPS = {
 // story-specific props can be added from a project's custom.js:  registerProp('name', (opts) => group)
 // PROPS[type](opts): if a real downloaded model of that kind exists (manifest "kind": type), use it,
 // else build the procedural prop. opts.procedural forces the built-in version.
-const NO_SWAP = new Set(['trolley', 'money_stack', 'cash_bag', 'box', 'car', 'taxi', 'model', 'cloud', 'house', 'tower', 'puddle', 'manhole', 'crater', 'sign', 'board', 'banner', 'flag', 'street_sign', 'awning_sign']);
+const NO_SWAP = new Set(['tv', 'phone_screen', 'newspaper', 'counter', 'receipt', 'banknote', 'document', 'trolley', 'money_stack', 'cash_bag', 'box', 'car', 'taxi', 'model', 'cloud', 'house', 'tower', 'puddle', 'manhole', 'crater', 'sign', 'board', 'banner', 'flag', 'street_sign', 'awning_sign']);
+// warm pool of light on the ground under a lamp: makes night streets readable
+let _poolTex;
+function lightPool(r = 3.4, color = '#ffcf7a') {
+  if (!_poolTex) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); const gr = x.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); _poolTex = new THREE.CanvasTexture(c); }
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map: _poolTex, color, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  m.rotation.x = -Math.PI / 2; m.position.y = 0.03; m.renderOrder = 2; return m;
+}
+
 export const PROPS = new Proxy(BASE_PROPS, {
   get(t, k) {
     const f = t[k]; if (typeof f !== 'function' || NO_SWAP.has(k)) return f;

@@ -1,33 +1,622 @@
 {
-  "size": [1080, 1920], "fps": 30, "tail": 0,
-  "cast": {
-    "cop": {"hat": "police", "outfit": "police_vest"},
-    "gi": {"hat": "helmet_ww2", "outfit": "uniform_ww2"},
-    "senator": {"hat": "laurel", "outfit": "toga", "hair": "short", "hairColor": "#8a8a8a"},
-    "knight": {"hat": "knight", "outfit": "armor", "accent": "#9c1f2e", "cape": "#9c1f2e"},
-    "pharaoh": {"hat": "pharaoh", "outfit": "robe", "color": "#f4efe4", "accent": "#e0b44c", "skin": "#f3e3c8"},
-    "zeus": {"hat": "none", "hair": "long", "hairColor": "#e8e8e8", "facial": "longbeard", "facialColor": "#e8e8e8", "outfit": "chiton", "accent": "#e0b44c", "item": "lightning"},
-    "boss": {"hat": "none", "hair": "short", "hairColor": "#2b2420", "outfit": "suit"},
-    "viking": {"hat": "viking", "outfit": "tunic", "facial": "beard", "facialColor": "#c9762a", "hairColor": "#c9762a", "hair": "long", "item": "shield", "accent": "#2b5aa8"}
+ "size": [
+  1080,
+  1920
+ ],
+ "fps": 30,
+ "tail": 0,
+ "cast": {
+  "cop": {
+   "hat": "police",
+   "outfit": "police_vest"
   },
-  "worlds": {
-    "city": {"theme": "urban", "sky": "golden"},
-    "front": {"theme": "countryside", "sky": "overcast", "battle": true, "fx": [{"type": "smoke", "at": [30, 0, -20], "size": 3}, {"type": "fire", "at": [24, 0, -18], "size": 1.5}]},
-    "rome": {"theme": "ancient", "culture": "roman", "sky": "noon"},
-    "castle": {"theme": "medieval", "sky": "dusk"},
-    "egypt": {"theme": "desert", "sky": "desert"},
-    "olympus": {"theme": "olympus", "sky": "heaven", "weather": "sparkle"},
-    "office": {"theme": "interior", "room": "office"},
-    "fjord": {"theme": "sea", "sky": "storm", "weather": "rain", "fx": [{"type": "lightning", "at": [40, -150], "time": 0.0}]}
+  "gi": {
+   "hat": "helmet_ww2",
+   "outfit": "uniform_ww2"
   },
-  "shots": [
-    {"id": "A", "world": "city", "dur": 1, "camera": {"from": [2, 1.2, 12], "look": [7.4, 2.2, 18]}, "actors": [{"who": "cop", "at": [7.4, 0.25, 18], "expr": "smug", "pose": "point"}]},
-    {"id": "B", "world": "front", "dur": 1, "camera": {"from": [-8, 1.8, 6], "look": [2, 1.8, 0]}, "actors": [{"who": "gi", "at": [0, -2], "expr": "determined", "pose": "salute"}], "props": [{"type": "tank", "at": [5, 4], "rot": 200}, {"type": "sandbags", "at": [-2, 3], "length": 4}]},
-    {"id": "C", "world": "rome", "dur": 1, "camera": {"from": [-18, 1.6, 9], "look": [-40, 5, 0]}, "actors": [{"who": "senator", "at": [-30, -1], "expr": "smug", "pose": "hips"}]},
-    {"id": "D", "world": "castle", "dur": 1, "camera": {"from": [-40, 2.2, 14], "look": [-70, 8, 0]}, "actors": [{"who": "knight", "at": [-60, 2], "expr": "determined", "pose": "hold", "look": {"item": "sword"}}]},
-    {"id": "E", "world": "egypt", "dur": 1, "camera": {"from": [40, 3, 30], "look": [-60, 15, -80]}, "actors": [{"who": "pharaoh", "at": [30, 22], "expr": "smug", "pose": "point_side"}]},
-    {"id": "F", "world": "olympus", "dur": 1, "camera": {"from": [12, 2.5, 10], "look": [-12, 4, 0]}, "actors": [{"who": "zeus", "at": [-4, 0], "expr": "angry", "pose": "raise", "height": 3.2}]},
-    {"id": "G", "world": "office", "dur": 1, "camera": {"from": [4.5, 1.8, 4.5], "look": [-2, 1.6, 0]}, "actors": [{"who": "boss", "at": [-3.4, 0], "expr": "shocked", "pose": "facepalm"}]},
-    {"id": "H", "world": "fjord", "dur": 1, "camera": {"from": [18, 6, 18], "look": [0, 4, 0]}, "props": [{"type": "ship", "at": [0, 0], "oars": true, "rot": 30, "sail": "#b8352a"}], "actors": [{"who": "viking", "at": [0, 2.0, 0], "expr": "laugh", "pose": "hold"}]}
-  ]
+  "senator": {
+   "hat": "laurel",
+   "outfit": "toga",
+   "hair": "short",
+   "hairColor": "#8a8a8a"
+  },
+  "knight": {
+   "hat": "knight",
+   "outfit": "armor",
+   "accent": "#9c1f2e",
+   "cape": "#9c1f2e"
+  },
+  "pharaoh": {
+   "hat": "pharaoh",
+   "outfit": "robe",
+   "color": "#f4efe4",
+   "accent": "#e0b44c",
+   "skin": "#f3e3c8"
+  },
+  "zeus": {
+   "hat": "none",
+   "hair": "long",
+   "hairColor": "#e8e8e8",
+   "facial": "longbeard",
+   "facialColor": "#e8e8e8",
+   "outfit": "chiton",
+   "accent": "#e0b44c",
+   "item": "lightning"
+  },
+  "boss": {
+   "hat": "none",
+   "hair": "short",
+   "hairColor": "#2b2420",
+   "outfit": "suit"
+  },
+  "viking": {
+   "hat": "viking",
+   "outfit": "tunic",
+   "facial": "beard",
+   "facialColor": "#c9762a",
+   "hairColor": "#c9762a",
+   "hair": "long",
+   "item": "shield",
+   "accent": "#2b5aa8"
+  }
+ },
+ "worlds": {
+  "city": {
+   "theme": "urban",
+   "sky": "golden"
+  },
+  "front": {
+   "theme": "countryside",
+   "sky": "overcast",
+   "battle": true,
+   "fx": [
+    {
+     "type": "smoke",
+     "at": [
+      30,
+      0,
+      -20
+     ],
+     "size": 3
+    },
+    {
+     "type": "fire",
+     "at": [
+      24,
+      0,
+      -18
+     ],
+     "size": 1.5
+    }
+   ]
+  },
+  "rome": {
+   "theme": "ancient",
+   "culture": "roman",
+   "sky": "noon"
+  },
+  "castle": {
+   "theme": "medieval",
+   "sky": "dusk"
+  },
+  "egypt": {
+   "theme": "desert",
+   "sky": "desert"
+  },
+  "olympus": {
+   "theme": "olympus",
+   "sky": "heaven",
+   "weather": "sparkle"
+  },
+  "office": {
+   "theme": "interior",
+   "room": "office"
+  },
+  "fjord": {
+   "theme": "sea",
+   "sky": "storm",
+   "weather": "rain",
+   "fx": [
+    {
+     "type": "lightning",
+     "at": [
+      40,
+      -150
+     ],
+     "time": 0.0
+    }
+   ]
+  },
+  "bank": {
+   "theme": "interior",
+   "room": "bank",
+   "name": "CITY BANK"
+  },
+  "vault": {
+   "theme": "interior",
+   "room": "vault"
+  },
+  "counting": {
+   "theme": "interior",
+   "room": "counting",
+   "to": 1250000
+  },
+  "police": {
+   "theme": "interior",
+   "room": "police",
+   "caseName": "CASE 42"
+  },
+  "newsroom": {
+   "theme": "interior",
+   "room": "newsroom",
+   "headline": [
+    "BREAKING"
+   ],
+   "ticker": "Theme reel · Story rooms · "
+  },
+  "home": {
+   "theme": "interior",
+   "room": "home",
+   "night": true,
+   "tvText": [
+    "LATE NEWS"
+   ]
+  },
+  "citynight": {
+   "theme": "urban",
+   "sky": "night_lit",
+   "traffic": false,
+   "wet": true,
+   "clear": [
+    [
+     -3,
+     -6,
+     6,
+     6
+    ]
+   ],
+   "props": [
+    {
+     "type": "lamp",
+     "at": [
+      5.5,
+      0.25,
+      -2
+     ],
+     "h": 5.5,
+     "on": true
+    },
+    {
+     "type": "lamp",
+     "at": [
+      -3.5,
+      0.25,
+      3
+     ],
+     "h": 5.5,
+     "on": true
+    }
+   ]
+  }
+ },
+ "shots": [
+  {
+   "id": "A",
+   "world": "city",
+   "dur": 1,
+   "camera": {
+    "from": [
+     2,
+     1.2,
+     12
+    ],
+    "look": [
+     7.4,
+     2.2,
+     18
+    ]
+   },
+   "actors": [
+    {
+     "who": "cop",
+     "at": [
+      7.4,
+      0.25,
+      18
+     ],
+     "expr": "smug",
+     "pose": "point"
+    }
+   ]
+  },
+  {
+   "id": "B",
+   "world": "front",
+   "dur": 1,
+   "camera": {
+    "from": [
+     -8,
+     1.8,
+     6
+    ],
+    "look": [
+     2,
+     1.8,
+     0
+    ]
+   },
+   "actors": [
+    {
+     "who": "gi",
+     "at": [
+      0,
+      -2
+     ],
+     "expr": "determined",
+     "pose": "salute"
+    }
+   ],
+   "props": [
+    {
+     "type": "tank",
+     "at": [
+      5,
+      4
+     ],
+     "rot": 200
+    },
+    {
+     "type": "sandbags",
+     "at": [
+      -2,
+      3
+     ],
+     "length": 4
+    }
+   ]
+  },
+  {
+   "id": "C",
+   "world": "rome",
+   "dur": 1,
+   "camera": {
+    "from": [
+     -18,
+     1.6,
+     9
+    ],
+    "look": [
+     -40,
+     5,
+     0
+    ]
+   },
+   "actors": [
+    {
+     "who": "senator",
+     "at": [
+      -30,
+      -1
+     ],
+     "expr": "smug",
+     "pose": "hips"
+    }
+   ]
+  },
+  {
+   "id": "D",
+   "world": "castle",
+   "dur": 1,
+   "camera": {
+    "from": [
+     -40,
+     2.2,
+     14
+    ],
+    "look": [
+     -70,
+     8,
+     0
+    ]
+   },
+   "actors": [
+    {
+     "who": "knight",
+     "at": [
+      -60,
+      2
+     ],
+     "expr": "determined",
+     "pose": "hold",
+     "look": {
+      "item": "sword"
+     }
+    }
+   ]
+  },
+  {
+   "id": "E",
+   "world": "egypt",
+   "dur": 1,
+   "camera": {
+    "from": [
+     40,
+     3,
+     30
+    ],
+    "look": [
+     -60,
+     15,
+     -80
+    ]
+   },
+   "actors": [
+    {
+     "who": "pharaoh",
+     "at": [
+      30,
+      22
+     ],
+     "expr": "smug",
+     "pose": "point_side"
+    }
+   ]
+  },
+  {
+   "id": "F",
+   "world": "olympus",
+   "dur": 1,
+   "camera": {
+    "from": [
+     12,
+     2.5,
+     10
+    ],
+    "look": [
+     -12,
+     4,
+     0
+    ]
+   },
+   "actors": [
+    {
+     "who": "zeus",
+     "at": [
+      -4,
+      0
+     ],
+     "expr": "angry",
+     "pose": "raise",
+     "height": 3.2
+    }
+   ]
+  },
+  {
+   "id": "G",
+   "world": "office",
+   "dur": 1,
+   "camera": {
+    "from": [
+     4.5,
+     1.8,
+     4.5
+    ],
+    "look": [
+     -2,
+     1.6,
+     0
+    ]
+   },
+   "actors": [
+    {
+     "who": "boss",
+     "at": [
+      -3.4,
+      0
+     ],
+     "expr": "shocked",
+     "pose": "facepalm"
+    }
+   ]
+  },
+  {
+   "id": "H",
+   "world": "fjord",
+   "dur": 1,
+   "camera": {
+    "from": [
+     18,
+     6,
+     18
+    ],
+    "look": [
+     0,
+     4,
+     0
+    ]
+   },
+   "props": [
+    {
+     "type": "ship",
+     "at": [
+      0,
+      0
+     ],
+     "oars": true,
+     "rot": 30,
+     "sail": "#b8352a"
+    }
+   ],
+   "actors": [
+    {
+     "who": "viking",
+     "at": [
+      0,
+      2.0,
+      0
+     ],
+     "expr": "laugh",
+     "pose": "hold"
+    }
+   ]
+  },
+  {
+   "id": "I",
+   "world": "bank",
+   "dur": 1,
+   "camera": {
+    "frame": {
+     "who": "boss",
+     "size": "medium",
+     "angle": "eye",
+     "yaw": 0.3,
+     "move": "drift"
+    }
+   },
+   "actors": [
+    {
+     "who": "boss",
+     "at": "teller",
+     "expr": "happy",
+     "pose": "point"
+    }
+   ]
+  },
+  {
+   "id": "J",
+   "world": "vault",
+   "dur": 1,
+   "camera": {
+    "frame": {
+     "who": "cop",
+     "size": "full",
+     "angle": "eye",
+     "yaw": 0.3,
+     "move": "drift"
+    }
+   },
+   "actors": [
+    {
+     "who": "cop",
+     "at": "center",
+     "expr": "happy",
+     "pose": "point"
+    }
+   ]
+  },
+  {
+   "id": "K",
+   "world": "counting",
+   "dur": 1,
+   "camera": {
+    "frame": {
+     "who": "boss",
+     "size": "full",
+     "angle": "eye",
+     "yaw": 0.3,
+     "move": "drift"
+    }
+   },
+   "actors": [
+    {
+     "who": "boss",
+     "at": "table1",
+     "expr": "happy",
+     "pose": "point"
+    }
+   ]
+  },
+  {
+   "id": "L",
+   "world": "police",
+   "dur": 1,
+   "camera": {
+    "frame": {
+     "who": "cop",
+     "size": "full",
+     "angle": "eye",
+     "yaw": 0.3,
+     "move": "drift"
+    }
+   },
+   "actors": [
+    {
+     "who": "cop",
+     "at": "desk",
+     "expr": "happy",
+     "pose": "point"
+    }
+   ]
+  },
+  {
+   "id": "M",
+   "world": "newsroom",
+   "dur": 1,
+   "camera": {
+    "frame": {
+     "who": "boss",
+     "size": "medium",
+     "angle": "eye",
+     "yaw": 0.3,
+     "move": "drift"
+    }
+   },
+   "actors": [
+    {
+     "who": "boss",
+     "at": "anchor",
+     "expr": "happy",
+     "pose": "point"
+    }
+   ]
+  },
+  {
+   "id": "N",
+   "world": "home",
+   "dur": 1,
+   "camera": {
+    "frame": {
+     "who": "cop",
+     "size": "full",
+     "angle": "eye",
+     "yaw": 0.3,
+     "move": "drift"
+    }
+   },
+   "actors": [
+    {
+     "who": "cop",
+     "at": "sofa",
+     "expr": "happy",
+     "pose": "point"
+    }
+   ]
+  },
+  {
+   "id": "O",
+   "world": "citynight",
+   "dur": 1,
+   "camera": {
+    "frame": {
+     "who": "cop",
+     "size": "full",
+     "angle": "eye",
+     "yaw": 0.3,
+     "move": "drift"
+    }
+   },
+   "actors": [
+    {
+     "who": "cop",
+     "at": [
+      1,
+      0,
+      0
+     ],
+     "expr": "happy",
+     "pose": "point"
+    }
+   ]
+  }
+ ]
 }

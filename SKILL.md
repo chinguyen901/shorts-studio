@@ -119,8 +119,16 @@ area/detail/fix in Vietnamese).
   or a lonely figure, top to map a place.
 - **New place or angle at every cut**; never three shots in a row with the same world, size and angle (`repeat`).
 - **Groups stand close:** pairs about 0.75 m apart, staggered in depth; three about 0.7 m apart.
-- **The story beat is a thing on screen:** a board (`PRINT NEW MONEY`), a sign, a prop that changes colour across
-  shots (brown £10 → green). Props sit in hands (`item`, `carry`, `hold`).
+- **The story beat is a thing on screen, and words live on real things:** a TV headline (`tv`), a phone screen
+  (`phone_screen`), a newspaper, a running LED total (`counter`), a receipt, a stamped `document`, a generic
+  `banknote` that changes colour across shots (brown £10 → green), a sign someone holds up (`hold_up`). At most
+  2 wall `board`s per video (`wall-text`). Props sit in hands (`item`, `carry`, `hold`).
+- **Dense sets:** at least 5 objects in view in every shot that is not a detail (`sparse`). Use the story rooms
+  (`bank`, `vault`, `counting`, `police`, `newsroom`, `home`) and dress empty corners with world `props`.
+- **A cast you can tell apart:** each role differs in silhouette (`build`: thin, wide, short, tall), hat, outfit
+  and colour (`lookalike`), and carries one `signature` all video (scarf, eyepatch, gold tooth, bow tie…;
+  `no-signature`).
+- **Night must read:** `"sky": "night_lit"` plus `lamp` {on} props near the action; the board flags `dark` and `flat`.
 - **Faces clear:** nothing solid between the lens and a face (`hidden`), no face in the caption band 64-77 % (`in-band`).
 - **Light:** `"sun": "behind"` on a shot or world puts the sun beyond the subject (shadows run toward the lens, rim on
   the figures); `"sun": "front"` lights signs and smoke. Grades `day`, `interior`, `night_lit` (measured values).
@@ -149,7 +157,7 @@ The two should agree: a tense section gets a suspense tone, the comic ending a p
 
 | Story setting | theme | useful options | sky |
 |---|---|---|---|
-| modern city, traffic, police, business | `urban` | `traffic:false`, `clear`, `parked`, `pedestrians:N`, `wet`, `carModels` | golden, noon, night |
+| modern city, traffic, police, business | `urban` | `traffic:false`, `clear`, `parked`, `pedestrians:N`, `wet`, `carModels` | golden, noon, night_lit |
 | farms, villages, WW2 fronts, rural history | `countryside` | `battle:true` (mud, craters, ruins, wire) | golden, overcast, storm |
 | WW1 / WW2 front line, trench life | `trenches` | `snow:true`, `gap` (distance to the enemy line, 46), `clear:[[x,z,r]]` | storm, night, dawn |
 | ancient Greece / Rome, philosophers, senate | `ancient` | `culture:"greek"|"roman"`, `sea:false` | noon, golden |
@@ -163,6 +171,7 @@ The two should agree: a tense section gets a suspense tone, the comic ending a p
 | Wild West, gold rush, frontier towns | `frontier` | – | desert, dusk |
 | gods, myths, heaven, legends | `olympus` | weather `sparkle` | heaven, storm |
 | pirates, navies, vikings, explorers | `sea` | props `ship` (`oars`, `sail`) | storm, golden |
+| banks, heists, police, news, homes | `interior` | `room:"bank|vault|counting|police|newsroom|home"` (dense story rooms with text on screens; see catalog) | – |
 | offices, throne rooms, war rooms, taverns, labs, schools, prisons | `interior` | `room:"office|throne|bunker|tavern|lab|classroom|cell"` | – |
 
 Mix worlds freely inside one video (e.g. `trenches` at night → `trenches` with `snow:true` at dawn).

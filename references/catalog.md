@@ -1,7 +1,8 @@
 # Catalog
 
 ## Skies (`worlds.*.sky`)
-golden (warm low sun, purple shadows – default) · noon · dusk · dawn · night (stars) · overcast · storm · heaven (golden glow) · desert.
+golden (warm low sun, purple shadows – default) · noon · dusk · dawn · night (stars) · **night_lit** (readable night: bright moon, cool rim light from behind, picks the `night_lit` grade by itself; use it for every night street) · overcast · storm · heaven (golden glow) · desert.
+At night put `lamp` {on: true} props near the action: each throws a warm pool of light on the ground (`power`, `pool` radius).
 Interiors have their own lights.
 
 ## Themes and anchors
@@ -21,6 +22,12 @@ Interiors have their own lights.
 | east_asia | courtyard, temple (pagoda), gate (torii), village |
 | frontier | main_street (road along z), saloon, sheriff, edge_of_town |
 | interior (office: green walls, venetian blinds with sun slicing through, red office chair) | chair, desk, behind_desk, window, door |
+| interior (bank) {name, signBg, wall}: teller counter with glass screens, queue rope, clock, name sign; the middle window (x 0, counter top y 1.16, z −1.95) is kept clear for detail shots of notes and papers | teller, counter, customer, queue, door, hall |
+| interior (vault) {doorOpen}: round steel door, shelves of cash, deposit boxes, trolleys | door, shelves_left, shelves_right, center, trolley, exit |
+| interior (counting) {label, from, to, dur}: tables of cash, a running LED total on the wall | table1, table2, wall_total, shelves, door |
+| interior (police) {caseName, night, siren}: desks, an evidence board with red string, cabinets | desk, desk2, board, cabinets, door, window |
+| interior (newsroom) {name, accent, headline[], ticker}: anchor desk and a wall of news TVs | anchor, desk, tvwall, studio_floor, cameras |
+| interior (home) {tvText[], ticker, paper, night, sofa}: sofa, TV, coffee table, kitchen | sofa, tv, coffee_table, kitchen, fridge, window |
 | interior (throne) | throne, hall, entrance |
 | interior (bunker) | map_table, beside_table, wall |
 | interior (tavern) | bar, tables, fireplace |
@@ -52,6 +59,12 @@ Anchors can be written `"@sidewalk"` or just `"sidewalk"`, with an offset `"@sid
 - statues: `statue` {gold}
 - money and goods (people act with them): `trolley` {length, width, height, load 0..1, cash} (wire cash cage on castors, handle at −x), `money_stack` {count, color[]} (bundles of plain coloured notes with paper bands), `cash_bag` {size, label "£", color}, `box` {size, tall, label}. Give a prop an `"id"` to frame it with `camera.frame.prop`.
 
+- **text on things** (put words here, not on wall boards; all face +x, `rot` to turn them, `flat: true` lays them face up on a table):
+  `tv` {text, sub, ticker (scrolls), label, bg, accent, wall, height, size}; `phone_screen` {app: chat|bank|news|call, lines[], title, value, time, size} (4x real size, made for detail shots);
+  `newspaper` {name, text[], sub, size}; `counter` {from, to, t0, dur, prefix "£", suffix, decimals, label, color, wall, height} (an LED number that runs);
+  `receipt` {title, lines: [["item", "£2"]], total}; `banknote` {value, color, cur, label, serial} (always a plain generic design, never a real note);
+  `document` {title, lines[], stamp "VOID", stampColor, wall, height}
+
 ## Characters (`cast` looks)
 `{ skin, hair, hairColor, facial, facialColor, hat, outfit, color, accent, sleeve, cape, item, itemText, glasses, lashes, blush, thickBrows, shoe, legColor }`
 - hair (moves with the body — sways when they turn, jump or run): short, messy, spiky, curly, afro, bob, long, ponytail, bun, sidetufts (balding), mohawk, stubble, bald, none
@@ -62,6 +75,9 @@ Anchors can be written `"@sidewalk"` or just `"sidewalk"`, with an offset `"@sid
 - expr: neutral, bored, happy, proud, laugh, excited, smug, sly, wink, thinking, scared, shocked, worried, nervous, annoyed, angry, furious, shouting, sad, crying, confused, determined, sleepy, evil, disgusted, love, dead
   (eyes have whites, pupils with a highlight, eyelids that droop or slant; brows and mouth shapes come with each expression)
 - pose (resting arms an action starts from): stand, point, point_side, point_down, hips, crossed, shrug, raise, lift, hold, wave, salute, binoculars, facepalm, think, fist, push, clap, belly, cover, behind_head, mic, sit
+- build (silhouette): normal, thin, wide, short, tall. No two roles share hat + outfit + build + colour.
+- signature (one mark the viewer remembers all video; `signatureColor`): on the body scarf, bowtie, badge, medal; on the head eyepatch, bandage, scar, earring, gold_tooth.
+  Every named role gets one (the `design` check flags `no-signature`).
 - emote (above the head): "!", "?", "!?", sweat, anger, heart, zzz, sparkle, shock, music, idea
 
 ## Actions (`actions[].do`) — every visible character should be doing one

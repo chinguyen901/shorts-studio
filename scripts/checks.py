@@ -22,6 +22,12 @@ as seen - close / medium / full / wide, or the declared detail / pov / ots):
   no-detail   - no detail / pov / over-the-shoulder shot in the whole video
   no-wide     - no wide (establishing) shot
   repeat      - 3 shots in a row in the same world with the same size and angle
+
+Design, from spec.json:
+  lookalike   - two cast members with the same hat, outfit and build and a close outfit colour (or the same hair)
+  no-signature- nobody in the cast has a "signature" detail (the hero should)
+  wall-text   - more than 2 different wall boards/banners: put the words on things (tv, phone_screen, newspaper,
+                counter, receipt, document, banknote, hold_up)
 """
 import json, math, pathlib, sys
 
@@ -135,12 +141,41 @@ def pace_variety(proj):
             {"passed": not var, "fails": var, "sizes": sizes})
 
 
+def _rgb(h):
+    h = (h or "#888888").lstrip("#")
+    return [int(h[i:i + 2], 16) for i in (0, 2, 4)] if len(h) == 6 else [136, 136, 136]
+
+
+def design_checks(spec):
+    cast = {k: v for k, v in (spec.get("cast") or {}).items() if isinstance(v, dict)}
+    fails, ids = [], list(cast)
+    for i, a in enumerate(ids):
+        for b in ids[i + 1:]:
+            A, B = cast[a], cast[b]
+            same = lambda k, d=None: (A.get(k) or d) == (B.get(k) or d)
+            if same("hat", "none") and same("outfit", "shirt") and same("build", "normal") and same("facial", "none") and same("glasses", False):
+                close = math.dist(_rgb(A.get("color")), _rgb(B.get("color"))) < 70
+                if close or (same("hair", "short") and same("hairColor")):
+                    fails.append({"shot": "-", "what": "lookalike", "value": f"{a}/{b}"})
+    if len(cast) >= 2 and not any(c.get("signature") for c in cast.values()):
+        fails.append({"shot": "-", "what": "no-signature"})
+    boards = set()
+    for p in [*((spec.get("worlds") or {}).values()), *spec.get("shots", [])]:
+        for pr in (p.get("props") or []):
+            if pr.get("type") in ("board", "banner") and pr.get("text"):
+                boards.add(json.dumps(pr.get("text")))
+    if len(boards) > 2:
+        fails.append({"shot": "-", "what": "wall-text", "value": len(boards)})
+    return {"passed": not fails, "fails": fails}
+
+
 def run(proj):
     proj = pathlib.Path(proj)
     spec = json.loads((proj / "spec.json").read_text(encoding="utf-8-sig"))
     cam, frm = camera_checks(proj, spec), framing_checks(proj)
     pace, var = pace_variety(proj)
-    res = {"passed": all(x is None or x["passed"] for x in (cam, frm, pace, var)), "camera": cam, "framing": frm, "pace": pace, "variety": var}
+    des = design_checks(spec)
+    res = {"passed": all(x is None or x["passed"] for x in (cam, frm, pace, var, des)), "camera": cam, "framing": frm, "pace": pace, "variety": var, "design": des}
     (proj / "build").mkdir(exist_ok=True)
     (proj / "build" / "checks.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
     if cam:
@@ -153,7 +188,7 @@ def run(proj):
         print(f"framing: {'PASS' if frm['passed'] else 'FAIL'}")
         for x in frm["issues"]:
             print(f"  shot {x['shot']} t {x['t']}: {x['who']} {x['what']}")
-    for name, x in (("pace", pace), ("variety", var)):
+    for name, x in (("pace", pace), ("variety", var), ("design", des)):
         if x:
             print(f"{name}: {'PASS' if x['passed'] else 'FAIL'}" + (f"  sizes {x['sizes']}" if name == "variety" else ""))
             for y in x["fails"]:
