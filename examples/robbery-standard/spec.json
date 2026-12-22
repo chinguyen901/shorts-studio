@@ -1,0 +1,2936 @@
+{
+ "title": "The Robbery That Became Scrap Paper",
+ "size": [
+  1080,
+  1920
+ ],
+ "fps": 30,
+ "tail": 1.2,
+ "output": "final",
+ "voice": {
+  "provider": "chatterbox",
+  "exaggeration": 0.6,
+  "cfg_weight": 0.45,
+  "temperature": 0.8,
+  "seed": 7,
+  "chatterbox_speed": 1.04,
+  "kokoro_voice": "am_puck",
+  "speed": 1.1
+ },
+ "music": {
+  "mood": "playful"
+ },
+ "captions": {
+  "font": "Poppins",
+  "size": 150,
+  "y": 0.7,
+  "max_words": 2,
+  "highlight": {
+   "words": [
+    "twenty-six",
+    "useless.",
+    "million",
+    "brand-new",
+    "green.",
+    "blue.",
+    "paper.",
+    "locks"
+   ],
+   "color": "&H0035C8F5"
+  }
+ },
+ "script": "[[A]] A gang walks off with twenty-six and a half million pounds\u2026 [[B]] and the bank just prints new money to make most of it useless. [[C]] Belfast, December 2004. [[D]] A gang turns up at the homes of two Northern Bank workers [[E]] and holds their families, so the workers will do as they're told. [[F]] The two workers load the cash themselves, trolley after trolley. [[G]] Out it goes, to a white van. [[H]] The van leaves\u2026 and comes back for a second load. [[I]] Total: twenty-six and a half million pounds. [[J]] Over sixteen million of it is brand-new Northern Bank notes. [[K]] The gang must be laughing. [[L]] But the bank can't chase the robbers. So it chases the paper. [[M]] It recalls almost all of its notes, [[N]] and reissues them with new colours, a new logo and new serial numbers. [[O]] The brown ten becomes green. [[P]] The purple twenty becomes blue. [[Q]] You see, it's like changing the locks after someone steals your keys. [[R]] From March 14th, 2005, the new notes roll out. [[S]] And the gang's brand-new fortune\u2026 [[T]] is now very expensive scrap paper.",
+ "cast": {
+  "g1": {
+   "hat": "beanie",
+   "outfit": "hoodie",
+   "color": "#2d2f36",
+   "hair": "stubble",
+   "hairColor": "#3a2a22",
+   "item": "money"
+  },
+  "g2": {
+   "hat": "beanie",
+   "outfit": "jacket",
+   "color": "#3a3a44",
+   "facial": "mustache",
+   "facialColor": "#2b2420",
+   "hair": "short"
+  },
+  "g3": {
+   "hat": "flatcap",
+   "outfit": "hoodie",
+   "color": "#4a3b5c",
+   "hair": "messy",
+   "hairColor": "#6b4a2d"
+  },
+  "worker1": {
+   "hair": "short",
+   "hairColor": "#3a2a22",
+   "outfit": "suit",
+   "color": "#4b5563",
+   "accent": "#c8303c",
+   "glasses": true
+  },
+  "worker2": {
+   "hair": "sidetufts",
+   "hairColor": "#5a4a3a",
+   "outfit": "shirt",
+   "color": "#dfe6ee",
+   "accent": "#2b5aa8"
+  },
+  "boss": {
+   "hair": "short",
+   "hairColor": "#9a9a9a",
+   "outfit": "suit",
+   "color": "#1f2a44",
+   "accent": "#2b8a5a",
+   "facial": "mustache",
+   "facialColor": "#9a9a9a",
+   "glasses": true
+  }
+ },
+ "worlds": {
+  "night": {
+   "theme": "urban",
+   "sky": "night",
+   "seed": 11,
+   "traffic": false,
+   "wet": true,
+   "parked": false,
+   "clear": [
+    [
+     -3,
+     -16,
+     9,
+     12
+    ]
+   ],
+   "props": [
+    {
+     "type": "lamp",
+     "at": [
+      7.2,
+      0.25,
+      -4
+     ],
+     "h": 5.5,
+     "on": true,
+     "procedural": true
+    },
+    {
+     "type": "lamp",
+     "at": [
+      7.2,
+      0.25,
+      6
+     ],
+     "h": 5.5,
+     "on": true,
+     "procedural": true
+    },
+    {
+     "type": "lamp",
+     "at": [
+      -6.5,
+      0.25,
+      1
+     ],
+     "h": 5.5,
+     "on": true,
+     "procedural": true
+    }
+   ],
+   "exposure": 1.25,
+   "grade": {
+    "preset": "night",
+    "vignette": 0.35
+   }
+  },
+  "day": {
+   "theme": "urban",
+   "sky": "golden",
+   "seed": 11,
+   "traffic": false,
+   "parked": false,
+   "pedestrians": 6,
+   "clear": [
+    [
+     -3,
+     -16,
+     9,
+     12
+    ]
+   ],
+   "exposure": 1.1,
+   "grade": {
+    "preset": "warm"
+   }
+  },
+  "vault": {
+   "theme": "interior",
+   "room": "office",
+   "wall": "#56606c",
+   "blinds": 0.25,
+   "sunIntensity": 10,
+   "props": [
+    {
+     "type": "cash_crate",
+     "at": [
+      -3.9,
+      0,
+      -4.3
+     ]
+    },
+    {
+     "type": "cash_crate",
+     "at": [
+      -3.1,
+      0,
+      -4.3
+     ]
+    },
+    {
+     "type": "cash_crate",
+     "at": [
+      -3.5,
+      0.5,
+      -4.3
+     ]
+    },
+    {
+     "type": "cash_crate",
+     "at": [
+      -4.6,
+      0,
+      -4.3
+     ]
+    },
+    {
+     "type": "cash_crate",
+     "at": [
+      -2.3,
+      0,
+      -4.3
+     ]
+    },
+    {
+     "type": "cash_crate",
+     "at": [
+      -2.7,
+      0.5,
+      -4.3
+     ]
+    }
+   ]
+  },
+  "hq": {
+   "theme": "interior",
+   "room": "office"
+  }
+ },
+ "shots": [
+  {
+   "id": "A",
+   "world": "night",
+   "camera": {
+    "from": [
+     -5.8,
+     1.0,
+     9.6
+    ],
+    "to": [
+     -3.8,
+     1.15,
+     8.4
+    ],
+    "look_from": [
+     -1.6,
+     1.6,
+     4.6
+    ],
+    "look_to": [
+     1.6,
+     1.8,
+     3.4
+    ],
+    "fov": 48,
+    "ease": "linear"
+   },
+   "motionBlur": 3,
+   "props": [
+    {
+     "type": "white_van",
+     "at": [
+      4.4,
+      0,
+      0
+     ],
+     "rot": 90,
+     "lights": true
+    },
+    {
+     "type": "cash_crate",
+     "at": [
+      3.3,
+      0,
+      3.8
+     ]
+    },
+    {
+     "type": "cash_crate",
+     "at": [
+      -3.4,
+      0.72,
+      6.0
+     ],
+     "keys": [
+      {
+       "t": 0,
+       "at": [
+        -3.4,
+        0.72,
+        6.0
+       ]
+      },
+      {
+       "t": 2.2,
+       "at": [
+        -0.2,
+        0.72,
+        5.2
+       ]
+      }
+     ]
+    }
+   ],
+   "actors": [
+    {
+     "who": "g1",
+     "at": [
+      -0.6,
+      0,
+      3.6
+     ],
+     "actions": [
+      {
+       "t": 0,
+       "do": "run",
+       "to": [
+        2.6,
+        0,
+        2.8
+       ],
+       "dur": 1.8,
+       "expr": "excited"
+      },
+      {
+       "t": 1.8,
+       "do": "cheer",
+       "expr": "laugh"
+      }
+     ]
+    },
+    {
+     "who": "g2",
+     "at": [
+      -3.4,
+      0,
+      5.6
+     ],
+     "actions": [
+      {
+       "t": 0,
+       "do": "carry",
+       "to": [
+        -0.2,
+        0,
+        4.8
+       ],
+       "dur": 2.2,
+       "expr": "happy"
+      },
+      {
+       "t": 2.2,
+       "do": "laugh"
+      }
+     ]
+    }
+   ],
+   "shake": [
+    {
+     "t": 1.8,
+     "amp": 0.2,
+     "dur": 0.4
+    }
+   ],
+   "sfx": [
+    {
+     "type": "whoosh",
+     "t": 0.1,
+     "gain": 0.35
+    },
+    {
+     "type": "thud",
+     "t": 1.8,
+     "gain": 0.35
+    }
+   ]
+  },
+  {
+   "id": "B",
+   "world": "hq",
+   "transition": "whip",
+   "camera": {
+    "from": [
+     1.3,
+     1.5,
+     3.8
+    ],
+    "to": [
+     1.25,
+     1.5,
+     2.0
+    ],
+    "look": [
+     1.2,
+     2.2,
+     -2.6
+    ],
+    "fov": 50,
+    "ease": "out"
+   },
+   "props": [
+    {
+     "type": "board",
+     "at": [
+      1.2,
+      3.3,
+      -4.88
+     ],
+     "rot": -90,
+     "w": 3.2,
+     "h": 1.1,
+     "text": [
+      "PRINT NEW MONEY"
+     ],
+     "bg": "#2b8a5a",
+     "fg": "#ffffff",
+     "fontSize": 110
+    }
+   ],
+   "actors": [
+    {
+     "who": "boss",
+     "at": [
+      1.2,
+      0,
+      -2.7
+     ],
+     "look": {
+      "item": "hammer"
+     },
+     "actions": [
+      {
+       "t": 0,
+       "do": "hammer",
+       "expr": "smug"
+      },
+      {
+       "t": 1.6,
+       "do": "nod",
+       "expr": "wink"
+      },
+      {
+       "t": 2.2,
+       "do": "hammer",
+       "expr": "proud"
+      }
+     ]
+    }
+   ],
+   "shake": [
+    {
+     "t": 0.3,
+     "amp": 0.25,
+     "dur": 0.35
+    },
+    {
+     "t": 2.3,
+     "amp": 0.25,
+     "dur": 0.35
+    }
+   ],
+   "sfx": [
+    {
+     "type": "clang",
+     "t": 0.3,
+     "gain": 0.35
+    },
+    {
+     "type": "ding",
+     "t": 1.6,
+     "gain": 0.4
+    },
+    {
+     "type": "clang",
+     "t": 2.3,
+     "gain": 0.35
+    }
+   ]
+  },
+  {
+   "id": "C",
+   "world": "night",
+   "camera": {
+    "from": [
+     0,
+     26,
+     48
+    ],
+    "to": [
+     0.5,
+     11,
+     24
+    ],
+    "look_from": [
+     3,
+     0,
+     6
+    ],
+    "look_to": [
+     3.5,
+     1.5,
+     1
+    ],
+    "fov": 50,
+    "ease": "out"
+   },
+   "motionBlur": 3,
+   "props": [
+    {
+     "type": "white_van",
+     "at": [
+      4.4,
+      0,
+      26
+     ],
+     "rot": 90,
+     "lights": true,
+     "keys": [
+      {
+       "t": 0,
+       "at": [
+        4.4,
+        0,
+        26
+       ]
+      },
+      {
+       "t": 1.7,
+       "at": [
+        4.4,
+        0,
+        0
+       ],
+       "ease": "out"
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    {
+     "type": "whoosh",
+     "t": 0.2,
+     "gain": 0.4
+    }
+   ]
+  },
+  {
+   "id": "D",
+   "world": "night",
+   "camera": {
+    "from": [
+     0.8,
+     0.75,
+     -1.2
+    ],
+    "to": [
+     0.8,
+     0.85,
+     0.6
+    ],
+    "look_from": [
+     0.8,
+     1.6,
+     -9
+    ],
+    "look_to": [
+     0.8,
+     1.8,
+     -6
+    ],
+    "fov": 50,
+    "ease": "linear"
+   },
+   "motionBlur": 3,
+   "props": [
+    {
+     "type": "white_van",
+     "at": [
+      4.4,
+      0,
+      0
+     ],
+     "rot": 90
+    }
+   ],
+   "actors": [
+    {
+     "who": "g1",
+     "at": [
+      0.6,
+      0,
+      -14
+     ],
+     "look": {
+      "item": null
+     },
+     "actions": [
+      {
+       "t": 0,
+       "do": "run",
+       "to": [
+        0.7,
+        0,
+        -5.6
+       ],
+       "dur": 2.8,
+       "expr": "sly"
+      }
+     ]
+    },
+    {
+     "who": "g2",
+     "at": [
+      2.0,
+      0,
+      -15
+     ],
+     "actions": [
+      {
+       "t": 0,
+       "do": "run",
+       "to": [
+        1.9,
+        0,
+        -6.8
+       ],
+       "dur": 2.8,
+       "expr": "determined"
+      }
+     ]
+    },
+    {
+     "who": "g3",
+     "at": [
+      -0.6,
+      0,
+      -15.6
+     ],
+     "actions": [
+      {
+       "t": 0,
+       "do": "run",
+       "to": [
+        -0.5,
+        0,
+        -7.4
+       ],
+       "dur": 2.8,
+       "expr": "evil"
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    {
+     "type": "whoosh",
+     "t": 0.1,
+     "gain": 0.3
+    },
+    {
+     "type": "heartbeat",
+     "t": 0.6,
+     "gain": 0.35
+    }
+   ]
+  },
+  {
+   "id": "E",
+   "world": "vault",
+   "transition": "zoom",
+   "camera": {
+    "frame": {
+     "who": "worker1",
+     "size": "close",
+     "angle": "eye",
+     "yaw": 0.3,
+     "move": "push"
+    }
+   },
+   "actors": [
+    {
+     "who": "worker1",
+     "at": [
+      3.2,
+      0,
+      -3.0
+     ],
+     "look": {
+      "item": "phone"
+     },
+     "actions": [
+      {
+       "t": 0,
+       "do": "phone",
+       "expr": "worried"
+      },
+      {
+       "t": 1.4,
+       "do": "tremble",
+       "expr": "nervous",
+       "emote": "sweat"
+      },
+      {
+       "t": 2.6,
+       "do": "nod",
+       "expr": "worried"
+      }
+     ]
+    }
+   ],
+   "shake": [
+    {
+     "t": 1.4,
+     "amp": 0.15,
+     "dur": 0.8
+    }
+   ],
+   "sfx": [
+    {
+     "type": "heartbeat",
+     "t": 0.2,
+     "gain": 0.45
+    },
+    {
+     "type": "tick",
+     "t": 1.6,
+     "gain": 0.3
+    }
+   ]
+  },
+  {
+   "id": "F",
+   "world": "vault",
+   "camera": {
+    "from": [
+     -3.0,
+     1.35,
+     3.6
+    ],
+    "to": [
+     -3.1,
+     1.4,
+     4.6
+    ],
+    "look_from": [
+     -3.3,
+     1.7,
+     -2.6
+    ],
+    "look_to": [
+     -3.3,
+     1.7,
+     -0.6
+    ],
+    "fov": 52,
+    "ease": "linear"
+   },
+   "motionBlur": 3,
+   "props": [
+    {
+     "type": "cash_crate",
+     "at": [
+      -3.9,
+      0.72,
+      -3.2
+     ],
+     "keys": [
+      {
+       "t": 0,
+       "at": [
+        -3.9,
+        0.72,
+        -3.2
+       ]
+      },
+      {
+       "t": 2.4,
+       "at": [
+        -3.9,
+        0.72,
+        0.8
+       ]
+      }
+     ]
+    },
+    {
+     "type": "cash_crate",
+     "at": [
+      -2.6,
+      0.72,
+      -3.7
+     ],
+     "keys": [
+      {
+       "t": 0.2,
+       "at": [
+        -2.6,
+        0.72,
+        -3.7
+       ]
+      },
+      {
+       "t": 2.6,
+       "at": [
+        -2.6,
+        0.72,
+        0.3
+       ]
+      }
+     ]
+    }
+   ],
+   "actors": [
+    {
+     "who": "worker1",
+     "at": [
+      -3.9,
+      0,
+      -3.6
+     ],
+     "actions": [
+      {
+       "t": 0,
+       "do": "carry",
+       "to": [
+        -3.9,
+        0,
+        0.4
+       ],
+       "dur": 2.4,
+       "expr": "worried",
+       "emote": "sweat"
+      }
+     ]
+    },
+    {
+     "who": "worker2",
+     "at": [
+      -2.6,
+      0,
+      -4.1
+     ],
+     "actions": [
+      {
+       "t": 0.2,
+       "do": "carry",
+       "to": [
+        -2.6,
+        0,
+        -0.1
+       ],
+       "dur": 2.4,
+       "expr": "nervous"
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    {
+     "type": "tick",
+     "t": 0.0,
+     "gain": 0.3
+    },
+    {
+     "type": "thud",
+     "t": 0.2,
+     "gain": 0.3
+    },
+    {
+     "type": "tick",
+     "t": 1.0,
+     "gain": 0.3
+    },
+    {
+     "type": "tick",
+     "t": 2.0,
+     "gain": 0.3
+    }
+   ]
+  },
+  {
+   "id": "G",
+   "world": "night",
+   "transition": "whip",
+   "camera": {
+    "from": [
+     -5.4,
+     1.3,
+     8.2
+    ],
+    "to": [
+     -2.0,
+     1.35,
+     6.6
+    ],
+    "look_from": [
+     -2.2,
+     1.7,
+     4.2
+    ],
+    "look_to": [
+     1.4,
+     1.7,
+     2.5
+    ],
+    "fov": 50,
+    "ease": "linear"
+   },
+   "motionBlur": 3,
+   "props": [
+    {
+     "type": "white_van",
+     "at": [
+      4.4,
+      0,
+      0
+     ],
+     "rot": 90,
+     "lights": true
+    },
+    {
+     "type": "cash_crate",
+     "at": [
+      -2.85,
+      0.72,
+      4.85
+     ],
+     "keys": [
+      {
+       "t": 0,
+       "at": [
+        -2.85,
+        0.72,
+        4.85
+       ]
+      },
+      {
+       "t": 1.6,
+       "at": [
+        1.25,
+        0.72,
+        2.75
+       ]
+      }
+     ]
+    }
+   ],
+   "actors": [
+    {
+     "who": "worker1",
+     "at": [
+      -2.5,
+      0,
+      4.5
+     ],
+     "actions": [
+      {
+       "t": 0,
+       "do": "carry",
+       "to": [
+        1.6,
+        0,
+        2.4
+       ],
+       "dur": 1.6,
+       "expr": "worried"
+      }
+     ]
+    },
+    {
+     "who": "g2",
+     "at": [
+      2.9,
+      0,
+      3.8
+     ],
+     "actions": [
+      {
+       "t": 0,
+       "do": "wave",
+       "expr": "shouting"
+      },
+      {
+       "t": 0.8,
+       "do": "point",
+       "side": true,
+       "expr": "smug"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H",
+   "world": "night",
+   "camera": {
+    "from": [
+     1.4,
+     0.6,
+     9.0
+    ],
+    "to": [
+     1.8,
+     0.7,
+     7.6
+    ],
+    "look": [
+     4.2,
+     1.1,
+     -6
+    ],
+    "fov": 52
+   },
+   "motionBlur": 4,
+   "props": [
+    {
+     "type": "white_van",
+     "at": [
+      4.4,
+      0,
+      0
+     ],
+     "rot": 90,
+     "lights": true,
+     "keys": [
+      {
+       "t": 0.1,
+       "at": [
+        4.4,
+        0,
+        0
+       ]
+      },
+      {
+       "t": 0.8,
+       "at": [
+        4.4,
+        0,
+        -40
+       ],
+       "ease": "in"
+      },
+      {
+       "t": 0.9,
+       "at": [
+        4.4,
+        0,
+        -40
+       ]
+      },
+      {
+       "t": 1.9,
+       "at": [
+        4.4,
+        0,
+        0
+       ],
+       "ease": "out"
+      }
+     ]
+    }
+   ],
+   "actors": [
+    {
+     "who": "g1",
+     "at": [
+      0.6,
+      0,
+      4.4
+     ],
+     "look": {
+      "item": null
+     },
+     "actions": [
+      {
+       "t": 0,
+       "do": "wave",
+       "expr": "happy"
+      },
+      {
+       "t": 0.8,
+       "do": "idle",
+       "expr": "bored",
+       "emote": "zzz"
+      },
+      {
+       "t": 1.6,
+       "do": "cheer",
+       "expr": "excited"
+      }
+     ]
+    }
+   ],
+   "shake": [
+    {
+     "t": 0.1,
+     "amp": 0.35,
+     "dur": 0.5
+    },
+    {
+     "t": 1.9,
+     "amp": 0.3,
+     "dur": 0.4
+    }
+   ],
+   "sfx": [
+    {
+     "type": "whoosh",
+     "t": 0.2,
+     "gain": 0.45
+    },
+    {
+     "type": "horn",
+     "t": 1.0,
+     "gain": 0.25
+    },
+    {
+     "type": "whoosh",
+     "t": 1.2,
+     "gain": 0.4
+    },
+    {
+     "type": "thud",
+     "t": 1.9,
+     "gain": 0.35
+    }
+   ]
+  },
+  {
+   "id": "I",
+   "world": "night",
+   "transition": "flash",
+   "camera": {
+    "from": [
+     -7.5,
+     2.0,
+     6.5
+    ],
+    "to": [
+     -5.6,
+     2.5,
+     3.8
+    ],
+    "look": [
+     3.0,
+     3.0,
+     0.6
+    ],
+    "fov": 52
+   },
+   "props": [
+    {
+     "type": "white_van",
+     "at": [
+      4.4,
+      0,
+      0
+     ],
+     "rot": 90
+    },
+    {
+     "type": "board",
+     "at": [
+      4.0,
+      5.4,
+      0
+     ],
+     "rot": 180,
+     "w": 5.2,
+     "h": 1.5,
+     "text": [
+      "\u00a326,500,000"
+     ],
+     "bg": "#f2c230",
+     "fg": "#1d1d22",
+     "fontSize": 170
+    },
+    {
+     "type": "cash_crate",
+     "at": [
+      2.6,
+      0,
+      -1.2
+     ]
+    },
+    {
+     "type": "cash_crate",
+     "at": [
+      2.6,
+      0,
+      -0.4
+     ]
+    },
+    {
+     "type": "cash_crate",
+     "at": [
+      2.6,
+      0.5,
+      -0.8
+     ]
+    },
+    {
+     "type": "cash_crate",
+     "at": [
+      2.6,
+      0,
+      2.2
+     ]
+    },
+    {
+     "type": "cash_crate",
+     "at": [
+      2.6,
+      0.5,
+      2.2
+     ]
+    },
+    {
+     "type": "note",
+     "color": "#9a6a3a",
+     "at": [
+      2.6,
+      1.0,
+      0.8
+     ],
+     "keys": [
+      {
+       "t": 0,
+       "at": [
+        2.6,
+        1.0,
+        0.8
+       ],
+       "rot": 0
+      },
+      {
+       "t": 0.7,
+       "at": [
+        1.8,
+        4.2,
+        -1.0
+       ],
+       "rot": 300
+      },
+      {
+       "t": 1.5,
+       "at": [
+        1.4,
+        3.0,
+        -1.6
+       ],
+       "rot": 620
+      },
+      {
+       "t": 2.4,
+       "at": [
+        1.2,
+        1.4,
+        -1.9
+       ],
+       "rot": 900
+      }
+     ]
+    },
+    {
+     "type": "note",
+     "color": "#7a4fa0",
+     "at": [
+      2.6,
+      1.0,
+      0.8
+     ],
+     "keys": [
+      {
+       "t": 0,
+       "at": [
+        2.6,
+        1.0,
+        0.8
+       ],
+       "rot": 40
+      },
+      {
+       "t": 0.7,
+       "at": [
+        1.2,
+        4.8,
+        0.4
+       ],
+       "rot": 260
+      },
+      {
+       "t": 1.5,
+       "at": [
+        0.6,
+        3.6,
+        0.2
+       ],
+       "rot": 560
+      },
+      {
+       "t": 2.4,
+       "at": [
+        0.3,
+        2.0,
+        0.0
+       ],
+       "rot": 820
+      }
+     ]
+    },
+    {
+     "type": "note",
+     "color": "#9a6a3a",
+     "at": [
+      2.6,
+      1.0,
+      0.8
+     ],
+     "keys": [
+      {
+       "t": 0,
+       "at": [
+        2.6,
+        1.0,
+        0.8
+       ],
+       "rot": 90
+      },
+      {
+       "t": 0.7,
+       "at": [
+        2.0,
+        5.2,
+        1.8
+       ],
+       "rot": 380
+      },
+      {
+       "t": 1.5,
+       "at": [
+        1.5,
+        4.0,
+        2.4
+       ],
+       "rot": 700
+      },
+      {
+       "t": 2.4,
+       "at": [
+        1.2,
+        2.4,
+        2.8
+       ],
+       "rot": 1000
+      }
+     ]
+    },
+    {
+     "type": "note",
+     "color": "#7a4fa0",
+     "at": [
+      2.6,
+      1.0,
+      0.8
+     ],
+     "keys": [
+      {
+       "t": 0,
+       "at": [
+        2.6,
+        1.0,
+        0.8
+       ],
+       "rot": 10
+      },
+      {
+       "t": 0.7,
+       "at": [
+        0.8,
+        3.8,
+        1.2
+       ],
+       "rot": 280
+      },
+      {
+       "t": 1.5,
+       "at": [
+        0.0,
+        2.8,
+        1.6
+       ],
+       "rot": 540
+      },
+      {
+       "t": 2.4,
+       "at": [
+        -0.4,
+        1.2,
+        1.8
+       ],
+       "rot": 780
+      }
+     ]
+    },
+    {
+     "type": "note",
+     "color": "#2e9e4f",
+     "at": [
+      2.6,
+      1.0,
+      0.8
+     ],
+     "keys": [
+      {
+       "t": 0,
+       "at": [
+        2.6,
+        1.0,
+        0.8
+       ],
+       "rot": 60
+      },
+      {
+       "t": 0.7,
+       "at": [
+        1.5,
+        4.5,
+        -0.2
+       ],
+       "rot": 340
+      },
+      {
+       "t": 1.5,
+       "at": [
+        1.0,
+        3.4,
+        -0.6
+       ],
+       "rot": 650
+      },
+      {
+       "t": 2.4,
+       "at": [
+        0.8,
+        1.8,
+        -0.8
+       ],
+       "rot": 940
+      }
+     ]
+    },
+    {
+     "type": "note",
+     "color": "#9a6a3a",
+     "at": [
+      2.6,
+      1.0,
+      0.8
+     ],
+     "keys": [
+      {
+       "t": 0,
+       "at": [
+        2.6,
+        1.0,
+        0.8
+       ],
+       "rot": 120
+      },
+      {
+       "t": 0.7,
+       "at": [
+        2.2,
+        3.9,
+        2.6
+       ],
+       "rot": 420
+      },
+      {
+       "t": 1.5,
+       "at": [
+        1.8,
+        2.9,
+        3.2
+       ],
+       "rot": 720
+      },
+      {
+       "t": 2.4,
+       "at": [
+        1.6,
+        1.3,
+        3.5
+       ],
+       "rot": 1020
+      }
+     ]
+    },
+    {
+     "type": "note",
+     "color": "#7a4fa0",
+     "at": [
+      2.6,
+      1.0,
+      0.8
+     ],
+     "keys": [
+      {
+       "t": 0,
+       "at": [
+        2.6,
+        1.0,
+        0.8
+       ],
+       "rot": 200
+      },
+      {
+       "t": 0.7,
+       "at": [
+        0.4,
+        4.4,
+        -0.6
+       ],
+       "rot": 480
+      },
+      {
+       "t": 1.5,
+       "at": [
+        -0.3,
+        3.3,
+        -0.9
+       ],
+       "rot": 760
+      },
+      {
+       "t": 2.4,
+       "at": [
+        -0.7,
+        1.7,
+        -1.1
+       ],
+       "rot": 1040
+      }
+     ]
+    },
+    {
+     "type": "note",
+     "color": "#9a6a3a",
+     "at": [
+      2.6,
+      1.0,
+      0.8
+     ],
+     "keys": [
+      {
+       "t": 0,
+       "at": [
+        2.6,
+        1.0,
+        0.8
+       ],
+       "rot": 150
+      },
+      {
+       "t": 0.7,
+       "at": [
+        1.0,
+        5.4,
+        0.9
+       ],
+       "rot": 400
+      },
+      {
+       "t": 1.5,
+       "at": [
+        0.5,
+        4.4,
+        1.0
+       ],
+       "rot": 690
+      },
+      {
+       "t": 2.4,
+       "at": [
+        0.2,
+        2.9,
+        1.1
+       ],
+       "rot": 960
+      }
+     ]
+    }
+   ],
+   "actors": [
+    {
+     "who": "g1",
+     "at": [
+      1.2,
+      0,
+      -0.4
+     ],
+     "actions": [
+      {
+       "t": 0,
+       "do": "jump",
+       "height": 0.6,
+       "expr": "excited"
+      },
+      {
+       "t": 1.0,
+       "do": "cheer"
+      }
+     ]
+    },
+    {
+     "who": "g2",
+     "at": [
+      1.6,
+      0,
+      2.2
+     ],
+     "actions": [
+      {
+       "t": 0.2,
+       "do": "cheer",
+       "expr": "happy"
+      },
+      {
+       "t": 1.4,
+       "do": "dance"
+      }
+     ]
+    },
+    {
+     "who": "g3",
+     "at": [
+      1.6,
+      0,
+      0.9
+     ],
+     "actions": [
+      {
+       "t": 0.1,
+       "do": "clap",
+       "expr": "excited"
+      },
+      {
+       "t": 1.3,
+       "do": "jump",
+       "height": 0.5
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    {
+     "type": "ding",
+     "t": 0.1,
+     "gain": 0.45
+    }
+   ]
+  },
+  {
+   "id": "J",
+   "world": "night",
+   "camera": {
+    "from": [
+     -2.4,
+     1.3,
+     4.6
+    ],
+    "to": [
+     -1.2,
+     1.35,
+     3.2
+    ],
+    "look": [
+     1.9,
+     1.95,
+     1.4
+    ],
+    "fov": 48,
+    "ease": "out"
+   },
+   "props": [
+    {
+     "type": "white_van",
+     "at": [
+      4.4,
+      0,
+      0
+     ],
+     "rot": 90
+    },
+    {
+     "type": "cash_crate",
+     "at": [
+      2.8,
+      0,
+      2.6
+     ]
+    },
+    {
+     "type": "cash_crate",
+     "at": [
+      2.8,
+      0.5,
+      2.6
+     ]
+    }
+   ],
+   "actors": [
+    {
+     "who": "g1",
+     "at": [
+      1.9,
+      0,
+      1.4
+     ],
+     "actions": [
+      {
+       "t": 0,
+       "do": "lift",
+       "expr": "love",
+       "emote": "sparkle"
+      },
+      {
+       "t": 1.4,
+       "do": "hold",
+       "expr": "sly"
+      },
+      {
+       "t": 2.4,
+       "do": "laugh"
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    {
+     "type": "shing",
+     "t": 0.2,
+     "gain": 0.35
+    }
+   ]
+  },
+  {
+   "id": "K",
+   "world": "night",
+   "camera": {
+    "frame": {
+     "who": [
+      "g2",
+      "g3"
+     ],
+     "size": "medium",
+     "angle": "low",
+     "yaw": -0.4,
+     "move": "arc"
+    }
+   },
+   "props": [
+    {
+     "type": "white_van",
+     "at": [
+      4.4,
+      0,
+      0
+     ],
+     "rot": 90
+    }
+   ],
+   "actors": [
+    {
+     "who": "g2",
+     "at": [
+      1.4,
+      0,
+      2.4
+     ],
+     "actions": [
+      {
+       "t": 0,
+       "do": "laugh",
+       "expr": "laugh"
+      },
+      {
+       "t": 1.0,
+       "do": "point",
+       "expr": "smug"
+      }
+     ]
+    },
+    {
+     "who": "g3",
+     "at": [
+      2.6,
+      0,
+      0.6
+     ],
+     "actions": [
+      {
+       "t": 0,
+       "do": "clap",
+       "expr": "laugh"
+      },
+      {
+       "t": 1.1,
+       "do": "laugh"
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    {
+     "type": "crowd",
+     "t": 0.0,
+     "gain": 0.25
+    }
+   ]
+  },
+  {
+   "id": "L",
+   "world": "hq",
+   "camera": {
+    "frame": {
+     "who": "boss",
+     "size": "medium",
+     "angle": "high",
+     "yaw": 0.6,
+     "x": 0.55,
+     "move": "push"
+    }
+   },
+   "actors": [
+    {
+     "who": "boss",
+     "at": [
+      -4.0,
+      0,
+      -0.2
+     ],
+     "actions": [
+      {
+       "t": 0,
+       "do": "think",
+       "expr": "thinking"
+      },
+      {
+       "t": 1.6,
+       "do": "point",
+       "expr": "determined",
+       "emote": "idea"
+      },
+      {
+       "t": 2.8,
+       "do": "fist_shake",
+       "expr": "sly"
+      }
+     ]
+    }
+   ],
+   "shake": [
+    {
+     "t": 1.6,
+     "amp": 0.2,
+     "dur": 0.4
+    }
+   ],
+   "sfx": [
+    {
+     "type": "ding",
+     "t": 1.6,
+     "gain": 0.45
+    }
+   ]
+  },
+  {
+   "id": "M",
+   "world": "hq",
+   "camera": {
+    "from": [
+     -3.7,
+     1.6,
+     2.8
+    ],
+    "to": [
+     -3.5,
+     1.65,
+     2.1
+    ],
+    "look": [
+     -2.2,
+     2.4,
+     -3.5
+    ],
+    "fov": 50
+   },
+   "props": [
+    {
+     "type": "board",
+     "at": [
+      -1.9,
+      3.2,
+      -4.88
+     ],
+     "rot": -90,
+     "w": 3.4,
+     "h": 1.3,
+     "text": [
+      "RECALL",
+      "OUR NOTES"
+     ],
+     "bg": "#c8303c",
+     "fg": "#ffffff",
+     "fontSize": 120
+    }
+   ],
+   "actors": [
+    {
+     "who": "boss",
+     "at": [
+      -2.6,
+      0,
+      -3.0
+     ],
+     "actions": [
+      {
+       "t": 0,
+       "do": "point",
+       "expr": "determined"
+      },
+      {
+       "t": 1.2,
+       "do": "stop_sign",
+       "expr": "smug"
+      }
+     ]
+    }
+   ],
+   "transition": "zoom",
+   "shake": [
+    {
+     "t": 1.2,
+     "amp": 0.25,
+     "dur": 0.4
+    }
+   ],
+   "sfx": [
+    {
+     "type": "bell",
+     "t": 0.2,
+     "gain": 0.35
+    },
+    {
+     "type": "thud",
+     "t": 1.2,
+     "gain": 0.35
+    }
+   ]
+  },
+  {
+   "id": "N",
+   "world": "hq",
+   "camera": {
+    "from": "continue",
+    "to": [
+     -3.3,
+     1.7,
+     1.5
+    ],
+    "look": [
+     -1.9,
+     2.5,
+     -3.5
+    ],
+    "fov": 50
+   },
+   "props": [
+    {
+     "type": "board",
+     "at": [
+      -1.9,
+      3.0,
+      -4.88
+     ],
+     "rot": -90,
+     "w": 3.6,
+     "h": 1.8,
+     "text": [
+      "NEW COLOURS",
+      "NEW LOGO",
+      "NEW SERIALS"
+     ],
+     "bg": "#1f2a44",
+     "fg": "#f2c230",
+     "fontSize": 110
+    }
+   ],
+   "actors": [
+    {
+     "who": "boss",
+     "at": [
+      -2.3,
+      0,
+      -2.8
+     ],
+     "look": {
+      "item": "clipboard"
+     },
+     "actions": [
+      {
+       "t": 0,
+       "do": "write",
+       "expr": "proud"
+      },
+      {
+       "t": 1.5,
+       "do": "point",
+       "side": true,
+       "expr": "smug"
+      },
+      {
+       "t": 2.6,
+       "do": "nod"
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    {
+     "type": "click",
+     "t": 0.3,
+     "gain": 0.3
+    },
+    {
+     "type": "click",
+     "t": 1.0,
+     "gain": 0.3
+    },
+    {
+     "type": "click",
+     "t": 1.7,
+     "gain": 0.3
+    }
+   ]
+  },
+  {
+   "id": "O",
+   "world": "hq",
+   "transition": "push",
+   "camera": {
+    "from": [
+     -0.9,
+     1.8,
+     4.2
+    ],
+    "to": [
+     -0.9,
+     1.85,
+     3.6
+    ],
+    "look": [
+     -0.9,
+     2.5,
+     -4
+    ],
+    "fov": 50
+   },
+   "props": [
+    {
+     "type": "board",
+     "at": [
+      -2.05,
+      3.1,
+      -4.88
+     ],
+     "rot": -90,
+     "w": 1.25,
+     "h": 0.8,
+     "text": [
+      "\u00a310"
+     ],
+     "bg": "#8a5a32",
+     "fg": "#ffffff",
+     "fontSize": 200
+    },
+    {
+     "type": "board",
+     "at": [
+      -0.9,
+      3.1,
+      -4.88
+     ],
+     "rot": -90,
+     "w": 0.6,
+     "h": 0.5,
+     "text": [
+      "\u2192"
+     ],
+     "bg": "#3f6b4a",
+     "fg": "#ffffff",
+     "fontSize": 200
+    },
+    {
+     "type": "board",
+     "at": [
+      0.25,
+      3.1,
+      -4.88
+     ],
+     "rot": -90,
+     "w": 1.25,
+     "h": 0.8,
+     "text": [
+      "\u00a310"
+     ],
+     "bg": "#2e9e4f",
+     "fg": "#ffffff",
+     "fontSize": 200
+    }
+   ],
+   "actors": [
+    {
+     "who": "boss",
+     "at": [
+      -0.9,
+      0,
+      -3.3
+     ],
+     "actions": [
+      {
+       "t": 0,
+       "do": "point",
+       "expr": "proud"
+      },
+      {
+       "t": 1.2,
+       "do": "clap",
+       "expr": "happy"
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    {
+     "type": "pop",
+     "t": 0.6,
+     "gain": 0.4
+    }
+   ]
+  },
+  {
+   "id": "P",
+   "world": "hq",
+   "transition": "push",
+   "camera": {
+    "from": [
+     -0.9,
+     1.8,
+     4.2
+    ],
+    "to": [
+     -0.9,
+     1.85,
+     3.6
+    ],
+    "look": [
+     -0.9,
+     2.5,
+     -4
+    ],
+    "fov": 50
+   },
+   "props": [
+    {
+     "type": "board",
+     "at": [
+      -2.05,
+      3.1,
+      -4.88
+     ],
+     "rot": -90,
+     "w": 1.25,
+     "h": 0.8,
+     "text": [
+      "\u00a320"
+     ],
+     "bg": "#6b3d8a",
+     "fg": "#ffffff",
+     "fontSize": 200
+    },
+    {
+     "type": "board",
+     "at": [
+      -0.9,
+      3.1,
+      -4.88
+     ],
+     "rot": -90,
+     "w": 0.6,
+     "h": 0.5,
+     "text": [
+      "\u2192"
+     ],
+     "bg": "#3f6b4a",
+     "fg": "#ffffff",
+     "fontSize": 200
+    },
+    {
+     "type": "board",
+     "at": [
+      0.25,
+      3.1,
+      -4.88
+     ],
+     "rot": -90,
+     "w": 1.25,
+     "h": 0.8,
+     "text": [
+      "\u00a320"
+     ],
+     "bg": "#2b5aa8",
+     "fg": "#ffffff",
+     "fontSize": 200
+    }
+   ],
+   "actors": [
+    {
+     "who": "boss",
+     "at": [
+      -0.9,
+      0,
+      -3.3
+     ],
+     "actions": [
+      {
+       "t": 0,
+       "do": "point",
+       "side": true,
+       "expr": "smug"
+      },
+      {
+       "t": 1.2,
+       "do": "cheer",
+       "expr": "excited"
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    {
+     "type": "pop",
+     "t": 0.6,
+     "gain": 0.4
+    }
+   ]
+  },
+  {
+   "id": "Q",
+   "world": "hq",
+   "camera": {
+    "from": [
+     1.6,
+     1.3,
+     1.8
+    ],
+    "to": [
+     1.3,
+     1.35,
+     1.3
+    ],
+    "look": [
+     -0.9,
+     2.0,
+     -2.4
+    ],
+    "fov": 48
+   },
+   "actors": [
+    {
+     "who": "boss",
+     "at": [
+      -0.9,
+      0,
+      -2.4
+     ],
+     "turn": 0.3,
+     "actions": [
+      {
+       "t": 0,
+       "do": "talk",
+       "expr": "sly"
+      },
+      {
+       "t": 1.3,
+       "do": "shrug",
+       "expr": "wink"
+      },
+      {
+       "t": 2.5,
+       "do": "talk",
+       "expr": "smug"
+      }
+     ],
+     "talk": true
+    }
+   ],
+   "sfx": [
+    {
+     "type": "click",
+     "t": 1.3,
+     "gain": 0.45
+    }
+   ]
+  },
+  {
+   "id": "R",
+   "world": "day",
+   "transition": "flash",
+   "camera": {
+    "from": [
+     0,
+     24,
+     46
+    ],
+    "to": [
+     0.5,
+     8,
+     20
+    ],
+    "look_from": [
+     3,
+     2,
+     0
+    ],
+    "look_to": [
+     3,
+     4.5,
+     0
+    ],
+    "fov": 50,
+    "ease": "out"
+   },
+   "sfx": [
+    {
+     "type": "swoosh_up",
+     "t": 0.1,
+     "gain": 0.4
+    },
+    {
+     "type": "ding",
+     "t": 1.2,
+     "gain": 0.4
+    }
+   ],
+   "props": [
+    {
+     "type": "white_van",
+     "at": [
+      4.4,
+      0,
+      0
+     ],
+     "rot": 90
+    },
+    {
+     "type": "board",
+     "at": [
+      2.8,
+      5.2,
+      -2.0
+     ],
+     "rot": -90,
+     "w": 5.6,
+     "h": 1.8,
+     "text": [
+      "NEW NOTES",
+      "14 MARCH 2005"
+     ],
+     "bg": "#2e9e4f",
+     "fg": "#ffffff",
+     "fontSize": 130
+    }
+   ]
+  },
+  {
+   "id": "S",
+   "world": "day",
+   "transition": "cut",
+   "camera": {
+    "from": [
+     -6.2,
+     1.4,
+     8.6
+    ],
+    "to": [
+     -2.8,
+     1.3,
+     4.6
+    ],
+    "look": [
+     1.8,
+     1.9,
+     1.6
+    ],
+    "fov": 48,
+    "ease": "out"
+   },
+   "motionBlur": 3,
+   "shake": [
+    {
+     "t": 0.5,
+     "amp": 0.3,
+     "dur": 0.5
+    }
+   ],
+   "props": [
+    {
+     "type": "white_van",
+     "at": [
+      4.4,
+      0,
+      0
+     ],
+     "rot": 90
+    },
+    {
+     "type": "cash_crate",
+     "at": [
+      2.9,
+      0,
+      3.0
+     ]
+    },
+    {
+     "type": "cash_crate",
+     "at": [
+      3.1,
+      0.5,
+      3.2
+     ]
+    }
+   ],
+   "actors": [
+    {
+     "who": "g1",
+     "at": [
+      1.8,
+      0,
+      1.6
+     ],
+     "actions": [
+      {
+       "t": 0,
+       "do": "hold",
+       "expr": "confused",
+       "emote": "?"
+      },
+      {
+       "t": 0.5,
+       "do": "hold",
+       "expr": "shocked",
+       "emote": "!?"
+      }
+     ]
+    },
+    {
+     "who": "g2",
+     "at": [
+      0.6,
+      0,
+      3.0
+     ],
+     "actions": [
+      {
+       "t": 0,
+       "do": "tremble",
+       "expr": "scared",
+       "emote": "shock"
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    {
+     "type": "womp",
+     "t": 1.1,
+     "gain": 0.4
+    }
+   ],
+   "sun": "behind"
+  },
+  {
+   "id": "T",
+   "world": "day",
+   "transition": "cut",
+   "camera": {
+    "from": [
+     -4.4,
+     1.3,
+     6.8
+    ],
+    "to": [
+     -3.6,
+     1.35,
+     5.8
+    ],
+    "look": [
+     1.6,
+     1.9,
+     1.4
+    ],
+    "fov": 52
+   },
+   "props": [
+    {
+     "type": "white_van",
+     "at": [
+      4.4,
+      0,
+      0
+     ],
+     "rot": 90
+    },
+    {
+     "type": "board",
+     "at": [
+      3.1,
+      5.0,
+      -0.15
+     ],
+     "rot": -145,
+     "w": 4.4,
+     "h": 1.5,
+     "text": [
+      "VERY EXPENSIVE",
+      "SCRAP PAPER"
+     ],
+     "bg": "#efe9dc",
+     "fg": "#c8303c",
+     "fontSize": 120
+    },
+    {
+     "type": "cash_crate",
+     "at": [
+      2.9,
+      0,
+      3.0
+     ]
+    },
+    {
+     "type": "cash_crate",
+     "at": [
+      3.1,
+      0.5,
+      3.2
+     ]
+    },
+    {
+     "type": "note",
+     "color": "#9a6a3a",
+     "at": [
+      2.6,
+      2.4,
+      -0.4
+     ],
+     "keys": [
+      {
+       "t": 1.2,
+       "at": [
+        2.6,
+        2.4,
+        -0.4
+       ],
+       "rot": 0
+      },
+      {
+       "t": 1.7,
+       "at": [
+        1.6,
+        4.6,
+        0.2
+       ],
+       "rot": 280
+      },
+      {
+       "t": 2.4,
+       "at": [
+        1.0,
+        3.6,
+        0.6
+       ],
+       "rot": 560
+      },
+      {
+       "t": 3.6,
+       "at": [
+        0.6,
+        0.1,
+        0.9
+       ],
+       "rot": 860
+      }
+     ]
+    },
+    {
+     "type": "note",
+     "color": "#7a4fa0",
+     "at": [
+      2.6,
+      2.4,
+      -0.4
+     ],
+     "keys": [
+      {
+       "t": 1.2,
+       "at": [
+        2.6,
+        2.4,
+        -0.4
+       ],
+       "rot": 60
+      },
+      {
+       "t": 1.7,
+       "at": [
+        2.0,
+        5.0,
+        -1.4
+       ],
+       "rot": 330
+      },
+      {
+       "t": 2.4,
+       "at": [
+        1.5,
+        4.0,
+        -1.9
+       ],
+       "rot": 620
+      },
+      {
+       "t": 3.6,
+       "at": [
+        1.2,
+        0.1,
+        -2.2
+       ],
+       "rot": 900
+      }
+     ]
+    },
+    {
+     "type": "note",
+     "color": "#9a6a3a",
+     "at": [
+      2.6,
+      2.4,
+      -0.4
+     ],
+     "keys": [
+      {
+       "t": 1.2,
+       "at": [
+        2.6,
+        2.4,
+        -0.4
+       ],
+       "rot": 120
+      },
+      {
+       "t": 1.7,
+       "at": [
+        1.2,
+        4.2,
+        -0.8
+       ],
+       "rot": 400
+      },
+      {
+       "t": 2.4,
+       "at": [
+        0.6,
+        3.2,
+        -1.0
+       ],
+       "rot": 680
+      },
+      {
+       "t": 3.6,
+       "at": [
+        0.2,
+        0.1,
+        -1.2
+       ],
+       "rot": 980
+      }
+     ]
+    },
+    {
+     "type": "note",
+     "color": "#7a4fa0",
+     "at": [
+      2.6,
+      2.4,
+      -0.4
+     ],
+     "keys": [
+      {
+       "t": 1.2,
+       "at": [
+        2.6,
+        2.4,
+        -0.4
+       ],
+       "rot": 200
+      },
+      {
+       "t": 1.7,
+       "at": [
+        1.8,
+        5.4,
+        1.0
+       ],
+       "rot": 460
+      },
+      {
+       "t": 2.4,
+       "at": [
+        1.3,
+        4.4,
+        1.6
+       ],
+       "rot": 740
+      },
+      {
+       "t": 3.6,
+       "at": [
+        1.0,
+        0.1,
+        2.0
+       ],
+       "rot": 1040
+      }
+     ]
+    },
+    {
+     "type": "note",
+     "color": "#9a6a3a",
+     "at": [
+      2.6,
+      2.4,
+      -0.4
+     ],
+     "keys": [
+      {
+       "t": 1.2,
+       "at": [
+        2.6,
+        2.4,
+        -0.4
+       ],
+       "rot": 30
+      },
+      {
+       "t": 1.7,
+       "at": [
+        0.8,
+        4.8,
+        0.0
+       ],
+       "rot": 300
+      },
+      {
+       "t": 2.4,
+       "at": [
+        0.1,
+        3.9,
+        0.1
+       ],
+       "rot": 590
+      },
+      {
+       "t": 3.6,
+       "at": [
+        -0.3,
+        0.1,
+        0.2
+       ],
+       "rot": 880
+      }
+     ]
+    },
+    {
+     "type": "note",
+     "color": "#7a4fa0",
+     "at": [
+      2.6,
+      2.4,
+      -0.4
+     ],
+     "keys": [
+      {
+       "t": 1.2,
+       "at": [
+        2.6,
+        2.4,
+        -0.4
+       ],
+       "rot": 90
+      },
+      {
+       "t": 1.7,
+       "at": [
+        1.4,
+        5.8,
+        -0.4
+       ],
+       "rot": 370
+      },
+      {
+       "t": 2.4,
+       "at": [
+        0.9,
+        4.9,
+        -0.5
+       ],
+       "rot": 660
+      },
+      {
+       "t": 3.6,
+       "at": [
+        0.6,
+        0.1,
+        -0.6
+       ],
+       "rot": 950
+      }
+     ]
+    }
+   ],
+   "actors": [
+    {
+     "who": "g1",
+     "at": [
+      1.8,
+      0,
+      1.4
+     ],
+     "actions": [
+      {
+       "t": 0,
+       "do": "facepalm",
+       "expr": "crying"
+      },
+      {
+       "t": 1.6,
+       "do": "tremble",
+       "expr": "sad"
+      }
+     ]
+    },
+    {
+     "who": "g2",
+     "at": [
+      2.4,
+      0,
+      2.6
+     ],
+     "actions": [
+      {
+       "t": 0.3,
+       "do": "faint",
+       "expr": "shocked"
+      }
+     ]
+    },
+    {
+     "who": "g3",
+     "at": [
+      2.6,
+      0,
+      -0.6
+     ],
+     "actions": [
+      {
+       "t": 0,
+       "do": "facepalm",
+       "expr": "annoyed"
+      },
+      {
+       "t": 1.0,
+       "do": "throw",
+       "expr": "furious",
+       "emote": "anger"
+      },
+      {
+       "t": 2.2,
+       "do": "fist_shake",
+       "expr": "furious"
+      }
+     ]
+    }
+   ],
+   "shake": [
+    {
+     "t": 0.9,
+     "amp": 0.3,
+     "dur": 0.4
+    }
+   ],
+   "sfx": [
+    {
+     "type": "womp",
+     "t": 0.2,
+     "gain": 0.55
+    },
+    {
+     "type": "thud",
+     "t": 0.9,
+     "gain": 0.35
+    },
+    {
+     "type": "swoosh_up",
+     "t": 1.2,
+     "gain": 0.35
+    }
+   ],
+   "sun": "front"
+  }
+ ]
+}

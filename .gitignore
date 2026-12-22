@@ -1,0 +1,28 @@
+# Installed by scripts/setup.ps1 / setup.sh (npm install)
+engine/node_modules/
+
+# Downloaded by scripts/get_assets.py (skies, photo surfaces, 3D models, fonts).
+# Only the manifest (what to load, credits) and your own extra packs are kept in git.
+engine/assets/*
+!engine/assets/manifest.json
+!engine/assets/packs.json
+
+# Per-machine settings (written by setup, or copied from channel.example.json)
+voice_paths.json
+channel.json
+
+# Videos, projects, reference clips and build output
+*.mp4
+*.mov
+*.wav
+*.zip
+videos/
+samples/
+build/
+out/
+
+# Python / OS noise
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Media Risk Skill</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23e8542f'/%3E%3Ctext x='16' y='21' font-size='13' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'%3EMR%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f5f4f0; --panel:#ffffff; --ink:#1d1f24; --muted:#6b6f78; --line:#e4e2dc; --side:#16181d; --side-ink:#c9ccd3;
+  --accent:#e8542f; --accent-ink:#fff; --ok:#2f8f5b; --ok-bg:#e5f4ec; --warn:#b7791f; --warn-bg:#fbf1de; --high:#c53030; --high-bg:#fde8e8;
+  --info:#2b6cb0; --info-bg:#e6effa; --r:10px; --shadow:0 1px 2px rgba(0,0,0,.06),0 4px 16px rgba(0,0,0,.04);
+  font-family: Inter, "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; font-size:14px; color:var(--ink);
+}
+*{box-sizing:border-box} body{margin:0;background:var(--bg)}
+a{color:inherit} button,input,select,textarea{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+aside{background:var(--side);color:var(--side-ink);padding:20px 14px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 18px;color:#fff}
+.logo{width:34px;height:34px;border-radius:9px;background:var(--accent);display:grid;place-items:center;font-weight:800;font-size:15px;letter-spacing:-.5px}
+.brand b{display:block;font-size:15px} .brand small{color:#8b909a;font-size:11px}
+.nav{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;text-decoration:none;color:var(--side-ink);cursor:pointer}
+.nav:hover{background:#22252c} .nav.on{background:#2a2e36;color:#fff}
+.nav .count{margin-left:auto;background:var(--accent);color:#fff;border-radius:99px;font-size:11px;padding:1px 7px}
+.health{margin-top:auto;border-top:1px solid #2a2e36;padding-top:12px;font-size:12px;display:grid;gap:5px}
+.health div{display:flex;justify-content:space-between;gap:8px} .dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px}
+main{padding:26px 32px 60px;max-width:1280px;width:100%}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:20px} .top h1{font-size:22px;margin:0;letter-spacing:-.3px} .top .sp{flex:1}
+.btn{border:1px solid var(--line);background:var(--panel);padding:8px 14px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:#c9c6bd} .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.primary:hover{filter:brightness(.95)} .btn.ok{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:600}
+.btn.danger{color:var(--high)} .btn:disabled{opacity:.45;cursor:not-allowed} .btn.sm{padding:4px 9px;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.pcard{cursor:pointer;overflow:hidden;transition:transform .12s} .pcard:hover{transform:translateY(-2px)}
+.thumb{aspect-ratio:9/12;background:#2a2e36 center/cover;position:relative}
+.thumb .empty{position:absolute;inset:0;display:grid;place-items:center;color:#7c818b;font-size:12px}
+.pcard .meta{padding:10px 12px} .pcard .meta b{display:block;font-size:14px;line-height:1.3;margin-bottom:6px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.pcard .meta small{color:var(--muted);font-size:12px}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:99px;background:#eee;color:#555}
+.pill.writing,.pill.checking{background:var(--info-bg);color:var(--info)} .pill.rendering{background:#efe7fb;color:#6b46c1}
+.pill.review{background:var(--warn-bg);color:var(--warn)} .pill.approved{background:var(--ok-bg);color:var(--ok)}
+.pill.changes,.pill.failed{background:var(--high-bg);color:var(--high)} .pill.draft{background:#ecebe6;color:#5a5d63}
+.thumb .pill{position:absolute;top:8px;left:8px;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:18px}
+.tab{padding:9px 14px;cursor:pointer;border-bottom:2px solid transparent;color:var(--muted);font-weight:500}
+.tab.on{color:var(--ink);border-color:var(--accent)} .tab .n{font-size:11px;border-radius:99px;padding:0 6px;margin-left:4px}
+.two{display:grid;grid-template-columns:minmax(280px,380px) 1fr;gap:22px;align-items:start}
+video{width:100%;border-radius:var(--r);background:#000;aspect-ratio:9/16;display:block}
+.sect{padding:16px 18px} .sect h3{margin:0 0 10px;font-size:14px} .sect+.sect{border-top:1px solid var(--line)}
+.muted{color:var(--muted)} .small{font-size:12px}
+.versions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ver{border:1px solid var(--line);border-radius:8px;padding:4px;cursor:pointer;width:64px;text-align:center;font-size:11px;background:var(--panel)}
+.ver img{width:100%;border-radius:5px;display:block;aspect-ratio:9/12;object-fit:cover} .ver.on{border-color:var(--accent);box-shadow:0 0 0 2px #e8542f33}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px} .kv span:nth-child(odd){color:var(--muted)}
+textarea,input[type=text],select{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff}
+textarea{resize:vertical;min-height:84px} label.f{display:block;font-size:12.5px;font-weight:600;margin:12px 0 5px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap} .row>div{flex:1;min-width:140px}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin-top:10px} .chk input{margin-top:3px}
+.risk{display:grid;grid-template-columns:82px 1fr auto;gap:12px;padding:12px 16px;border-top:1px solid var(--line);align-items:start}
+.risk:first-child{border-top:0} .lvl{font-size:11px;font-weight:700;text-align:center;padding:3px 0;border-radius:6px}
+.lvl.high{background:var(--high-bg);color:var(--high)} .lvl.warn{background:var(--warn-bg);color:var(--warn)} .lvl.ok{background:var(--ok-bg);color:var(--ok)}
+.risk.acked{opacity:.55} .risk b{font-size:13px} .risk .fix{font-size:12.5px;color:var(--muted);margin-top:3px}
+.src{font-size:10.5px;border:1px solid var(--line);border-radius:5px;padding:0 5px;margin-left:6px;color:var(--muted);font-weight:500}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+.stat{padding:14px 16px} .stat b{font-size:24px;display:block} .stat span{font-size:12px;color:var(--muted)}
+.bar{height:7px;background:#ecebe6;border-radius:99px;overflow:hidden} .bar i{display:block;height:100%;background:var(--accent);transition:width .4s}
+table{width:100%;border-collapse:collapse} th,td{text-align:left;padding:10px 12px;border-top:1px solid var(--line);font-size:13px;vertical-align:middle}
+th{font-size:11.5px;color:var(--muted);font-weight:600;border-top:0;text-transform:uppercase;letter-spacing:.3px}
+.script{white-space:pre-wrap;line-height:1.7;font-size:14.5px} .mk{background:var(--accent);color:#fff;border-radius:4px;padding:0 5px;font-size:11px;font-weight:700;margin-right:3px}
+.timeline{display:grid;gap:0} .tl{display:grid;grid-template-columns:130px 1fr;gap:12px;padding:9px 0;border-top:1px dashed var(--line);font-size:13px}
+.tl:first-child{border-top:0} .tl small{color:var(--muted)}
+.modal{position:fixed;inset:0;background:rgba(20,22,27,.45);display:grid;place-items:center;z-index:20;padding:20px}
+.modal .card{width:min(640px,100%);max-height:92vh;overflow:auto} .modal .hd{display:flex;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line)}
+.modal .hd h2{margin:0;font-size:17px;flex:1} .modal .bd{padding:4px 18px 18px} .modal .ft{padding:14px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+.chips{display:flex;flex-wrap:wrap;gap:6px} .chip{border:1px solid var(--line);border-radius:99px;padding:4px 11px;cursor:pointer;font-size:12.5px;background:#fff;user-select:none}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+pre.log{background:#16181d;color:#d7dae0;padding:14px;border-radius:8px;font-size:12px;line-height:1.55;max-height:62vh;overflow:auto;white-space:pre-wrap;margin:0}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:8px;z-index:30;font-size:13px}
+.empty-state{text-align:center;padding:60px 20px;color:var(--muted)} .empty-state h2{color:var(--ink);font-size:18px;margin:10px 0 6px}
+.stills{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px} .stills img{width:100%;border-radius:6px;aspect-ratio:9/16;object-fit:cover;cursor:zoom-in}
+.alert{padding:10px 12px;border-radius:8px;font-size:13px;margin-bottom:12px} .alert.high{background:var(--high-bg);color:var(--high)} .alert.info{background:var(--info-bg);color:var(--info)}
+.copybox{background:#faf9f6;border:1px solid var(--line);border-radius:8px;padding:10px 12px;white-space:pre-wrap;font-size:12.5px;max-height:220px;overflow:auto}
+@media (max-width:900px){.app{grid-template-columns:1fr} aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap} .health{display:none} .two{grid-template-columns:1fr} main{padding:18px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand"><div class="logo">MR</div><div><b>Media Risk Skill</b><small>Studio video ngắn</small></div></div>
+    <a class="nav" data-r="projects" href="#/">▦ Dự án</a>
+    <a class="nav" data-r="ideas" href="#/ideas">💡 Tìm ý tưởng</a>
+    <a class="nav" data-r="queue" href="#/queue">⏱ Hàng đợi render <span class="count" id="qcount" hidden></span></a>
+    <a class="nav" onclick="openCreate()">＋ Tạo video mới</a>
+    <div class="health" id="health"></div>
+  </aside>
+  <main id="view"></main>
+</div>
+<div id="modal"></div>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const api = async (path, body) => { const r = await fetch('/api/' + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}); const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j; };
+const toast = (m) => { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 2600); };
+const STATUS = { new: 'Mới', writing: 'Claude đang viết', checking: 'Đang kiểm tra', rendering: 'Đang render', draft: 'Chờ render', review: 'Chờ duyệt', changes: 'Cần sửa', approved: 'Đã duyệt', failed: 'Lỗi' };
+const KIND = { create: 'Viết kịch bản', revise: 'Sửa theo góp ý', render: 'Render', risk: 'Kiểm tra rủi ro', ideas: 'Tìm ý tưởng' };
+const JST = { queued: 'Đang chờ', running: 'Đang chạy', done: 'Xong', failed: 'Lỗi', cancelled: 'Đã hủy' };
+const THEMES = ['urban', 'countryside', 'trenches', 'ancient', 'medieval', 'desert', 'forest', 'snow', 'jungle', 'beach', 'east_asia', 'frontier', 'olympus', 'sea', 'interior'];
+const pill = s => `<span class="pill ${s}">${STATUS[s] || s}</span>`;
+const fmtEta = s => s == null ? '' : s > 3600 ? `${Math.floor(s / 3600)} g ${Math.round(s % 3600 / 60)} ph` : s > 60 ? `${Math.round(s / 60)} phút` : `${s} giây`;
+let STATE = { route: '', tab: 'video', ver: null, timer: null };
+
+// ---------- sidebar health ----------
+async function health() {
+  try {
+    const s = await api('status'), row = (ok, label, hint) => `<div title="${esc(hint || '')}"><span><span class="dot" style="background:${ok ? '#3fb27f' : '#e0574a'}"></span>${label}</span><span>${ok ? 'OK' : 'thiếu'}</span></div>`;
+    STATE.health = s; const need = !(s.claude && s.ffmpeg && s.node && s.engine && s.pylibs && s.gitbash);
+    $('#health').innerHTML = row(s.claude, 'Claude Code', 'lệnh claude trên máy') + row(s.ffmpeg, 'ffmpeg') +
+      row(s.node && s.engine, 'Engine studio (three.js)', 'Node.js + npm install trong engine (scripts/setup tự cài)') + row(s.surfaces > 0, 'Bối cảnh ảnh thật', s.surfaces + ' bề mặt ảnh chụp, ' + s.models + ' model thật (python scripts/get_assets.py --polyhaven)') + row(s.pylibs, 'Thư viện Python', 'numpy, scipy, soundfile') +
+      (s.windows ? row(s.gitbash, 'Git for Windows', 'Claude Code dùng Git Bash để chạy lệnh') : '') +
+      row(s.chatterbox, 'Giọng Chatterbox', 'venv ~/.venvs/chatterbox (chạy scripts/setup)') + row(s.eleven, 'ElevenLabs key', 'tùy chọn — cần gói trả phí nếu bật kiếm tiền') + row(s.sketchfab, 'Sketchfab token', 'tùy chọn') +
+      `<a class="btn sm" style="margin:6px 0;justify-content:center;${need ? 'background:var(--accent);border-color:var(--accent);color:#fff' : 'background:#22252c;border-color:#2a2e36;color:#c9ccd3'}" onclick="openSetup()">${need ? '⚠ Hướng dẫn cài đặt' : 'Hướng dẫn cài đặt'}</a>` +
+      `<div><span>Model 3D thật</span><span>${s.models}</span></div><div class="small" style="color:#7c818b;word-break:break-all">${esc(s.home)}</div>`;
+  } catch { $('#health').innerHTML = '<div>Mất kết nối server</div>'; }
+}
+
+// ---------- router ----------
+function route() {
+  const h = location.hash.slice(1) || '/'; const parts = h.split('/').filter(Boolean);
+  document.querySelectorAll('.nav[data-r]').forEach(n => n.classList.toggle('on', n.dataset.r === (parts[0] === 'queue' ? 'queue' : parts[0] === 'ideas' ? 'ideas' : parts[0] === 'p' ? '' : 'projects')));
+  clearInterval(STATE.timer);
+  if (parts[0] === 'ideas') { STATE.route = 'ideas'; STATE.ideaRun = parts[1] || null; renderIdeas(true); STATE.timer = setInterval(() => renderIdeas(false), 3000); }
+  else if (parts[0] === 'queue') { STATE.route = 'queue'; renderQueue(); STATE.timer = setInterval(renderQueue, 2500); }
+  else if (parts[0] === 'p' && parts[1]) { if (STATE.slug !== parts[1]) { STATE.tab = parts[2] || 'video'; STATE.ver = null; } STATE.slug = parts[1]; STATE.route = 'project'; renderProject(true); STATE.timer = setInterval(() => renderProject(false), 3000); }
+  else { STATE.route = 'projects'; renderProjects(); STATE.timer = setInterval(renderProjects, 4000); }
+}
+window.addEventListener('hashchange', route);
+
+// ---------- projects ----------
+async function renderProjects() {
+  const list = await api('projects'); const v = $('#view');
+  const counts = list.reduce((a, p) => (a[p.status] = (a[p.status] || 0) + 1, a), {});
+  v.innerHTML = `<div class="top"><h1>Dự án video</h1><span class="muted">${list.length} dự án${counts.review ? ` · ${counts.review} chờ duyệt` : ''}${counts.approved ? ` · ${counts.approved} đã duyệt` : ''}</span><div class="sp"></div><button class="btn primary" onclick="openCreate()">＋ Tạo video mới</button></div>` +
+    (list.length ? `<div class="grid">${list.map(p => `
+      <div class="card pcard" onclick="location.hash='#/p/${p.slug}'">
+        <div class="thumb" style="${p.thumb ? `background-image:url('/files/${p.slug}/${p.thumb}')` : ''}">${p.thumb ? '' : '<div class="empty">chưa có hình</div>'}${pill(p.status)}</div>
+        <div class="meta"><b>${esc(p.title)}</b><small>${p.versions ? `v${p.versions} · ` : ''}${esc(p.worlds.join(', ') || '—')}<br>${esc(p.updated)}</small></div>
+      </div>`).join('')}</div>`
+      : `<div class="card empty-state"><div style="font-size:40px">🎬</div><h2>Chưa có video nào</h2><p>Mô tả một câu chuyện có thật, Claude sẽ kiểm chứng, viết kịch bản, dựng cảnh; dashboard render và kiểm tra rủi ro trước khi bạn duyệt.</p><button class="btn primary" onclick="openCreate()">＋ Tạo video đầu tiên</button></div>`);
+}
+
+// ---------- create ----------
+function openCreate(pre) {
+  $('#modal').innerHTML = `<div class="modal" onclick="if(event.target===this)closeModal()"><div class="card">
+    <div class="hd"><h2>Tạo video mới</h2><button class="btn sm" onclick="closeModal()">✕</button></div>
+    <div class="bd">
+      <label class="f">Câu chuyện / chủ đề *</label>
+      <textarea id="c_topic" placeholder="VD: Năm 1995 thị trưởng Bogotá thay cảnh sát giao thông bằng diễn viên kịch câm..."></textarea>
+      <div class="row">
+        <div><label class="f">Độ dài</label><select id="c_len"><option value="30">~30 giây</option><option value="45">~45 giây</option><option value="60" selected>~60 giây</option></select></div>
+        <div><label class="f">Giọng điệu</label><select id="c_tone"><option value="curious, punchy">Tò mò, dồn dập</option><option value="funny, ironic">Hài hước, mỉa mai</option><option value="dramatic, tense">Kịch tính</option><option value="warm, moving">Ấm áp, cảm động</option><option value="epic">Hùng tráng</option></select></div>
+        <div><label class="f">Giọng đọc</label><select id="c_provider"><option value="chatterbox" selected>Chatterbox — tự nhiên, chậm trên CPU</option><option value="kokoro">Kokoro — nhanh, giọng đơn giản hơn</option><option value="elevenlabs">ElevenLabs — cần khóa + gói trả phí</option></select></div>
+        <div><label class="f">Ghi chú giọng</label><input type="text" id="c_voice" value="" placeholder="vd: trầm, kể chuyện (để trống = mặc định)"></div>
+      </div>
+      <label class="f">Bối cảnh mong muốn <span class="muted small">(để trống = Claude tự chọn)</span></label>
+      <div class="chips" id="c_themes">${THEMES.map(t => `<span class="chip" onclick="this.classList.toggle('on')">${t}</span>`).join('')}</div>
+      <label class="f">Ghi chú thêm</label>
+      <textarea id="c_notes" style="min-height:60px" placeholder="Nhân vật, cảnh bắt buộc, điều cần tránh..."></textarea>
+      <label class="chk"><input type="checkbox" id="c_auto" checked> Tự render video sau khi Claude viết xong</label>
+      <label class="chk"><input type="checkbox" id="c_draft"> Render nháp bằng Kokoro trước (nhanh; khi đăng thì render lại bằng giọng đã chọn)</label>
+      <div class="alert info" style="margin-top:14px">Claude Code sẽ chạy ngầm trên máy này với gói Claude của bạn: tìm nguồn, viết kịch bản, dựng cảnh theo chuẩn video "The Robbery That Became Scrap Paper" (nhân vật hoạt hình biểu cảm, bối cảnh ảnh thật), xem board kiểm tra từng cảnh, rồi ghi đánh giá rủi ro. Mất khoảng 10–25 phút trước khi render. Video nào cũng có nhạc nền và nút Subscribe động ở góc trên trong vài giây cuối (không kéo dài video).</div>
+    </div>
+    <div class="ft"><button class="btn" onclick="closeModal()">Hủy</button><button class="btn primary" id="c_go" onclick="submitCreate()">Bắt đầu</button></div>
+  </div></div>`;
+  if (pre) {
+    $('#c_topic').value = pre.topic || ''; $('#c_notes').value = pre.notes || '';
+    if (pre.draft) $('#c_draft').checked = true;
+    if (pre.tone) $('#c_tone').value = pre.tone;
+    if (pre.length) $('#c_len').value = String([30, 45, 60].reduce((a, b) => Math.abs(b - pre.length) < Math.abs(a - pre.length) ? b : a));
+    document.querySelectorAll('#c_themes .chip').forEach(c => c.classList.toggle('on', (pre.themes || []).includes(c.textContent)));
+  }
+  $('#c_topic').focus();
+}
+function openSetup() {
+  const s = STATE.health || {}, win = s.windows, ok = v => v ? '<span style="color:var(--ok)">✓ đã có</span>' : '<span style="color:var(--high)">✗ chưa có</span>';
+  const code = t => `<pre class="log" style="max-height:none;margin:6px 0 2px">${esc(t)}</pre>`;
+  $('#modal').innerHTML = `<div class="modal" onclick="if(event.target===this)closeModal()"><div class="card" style="width:min(780px,100%)">
+    <div class="hd"><h2>Cài đặt để chạy được (${win ? 'Windows' : 'macOS / Linux'})</h2><button class="btn sm" onclick="closeModal()">✕</button></div><div class="bd">
+    <p class="muted">Cài xong, <b>đóng cửa sổ terminal đang chạy dashboard, mở terminal mới</b> rồi chạy lại dashboard để nhận PATH và biến môi trường mới.</p>
+    ${win ? `<h3>Cách nhanh: chạy script cài đặt</h3><p class="small">Trong PowerShell (không cần quyền Administrator), tại thư mục skill:</p>${code('powershell -ExecutionPolicy Bypass -File scripts\\setup.ps1')}
+    <p class="small muted">Script kiểm tra/cài Node.js, Python, ffmpeg, Git for Windows (qua winget), Claude Code, thư viện engine, thư viện Python và tải asset 3D.</p>
+    <h3>Hoặc từng bước</h3>` : `<h3>Cách nhanh</h3>${code('bash scripts/setup.sh')}<h3>Hoặc từng bước</h3>`}
+    <p><b>1. Claude Code</b> ${ok(s.claude)}</p>${code(win ? 'irm https://claude.ai/install.ps1 | iex\nclaude        # chạy 1 lần để đăng nhập bằng tài khoản Claude Pro' : 'curl -fsSL https://claude.ai/install.sh | bash\nclaude        # chạy 1 lần để đăng nhập')}
+    ${win ? `<p><b>2. Git for Windows</b> ${ok(s.gitbash)} <span class="small muted">— để Claude Code chạy được lệnh render</span></p>${code('winget install --id Git.Git -e')}` : ''}
+    <p><b>${win ? 3 : 2}. ffmpeg</b> ${ok(s.ffmpeg)}</p>${code(win ? 'winget install --id Gyan.FFmpeg -e' : 'brew install ffmpeg        # macOS\nsudo apt install ffmpeg    # Ubuntu')}
+    <p><b>${win ? 4 : 3}. Thư viện engine</b> ${ok(s.engine)}</p>${code('cd engine\nnpm install\nnpx playwright install chromium\ncd ..')}
+    <p><b>${win ? 5 : 4}. Thư viện Python</b> ${ok(s.pylibs)}</p>${code((win ? 'python' : 'python3') + ' -m pip install numpy scipy soundfile requests')}
+    <p><b>${win ? 6 : 5}. Asset 3D thật (CC0, khuyến nghị)</b></p>${code((win ? 'python' : 'python3') + ' scripts/get_assets.py --polyhaven')}
+    <p><b>${win ? 7 : 6}. Giọng đọc Chatterbox</b> ${ok(s.chatterbox)} <span class="small muted">— mã nguồn mở (MIT), chạy offline, bật kiếm tiền YouTube được, không cần khóa</span></p>${code(win ? 'powershell -ExecutionPolicy Bypass -File scripts\\setup.ps1' : 'bash scripts/setup.sh')}
+    <p class="small muted">Không có card NVIDIA thì giọng tạo bằng CPU, mất khoảng 4–6 phút cho video 60 giây. Khi đang sửa thì tick "giọng nháp Kokoro" (cần thêm: <code>${win ? 'python' : 'python3'} -m pip install kokoro-onnx</code> và 2 file model, xem references/voice.md).</p>
+    <p class="small muted"><b>Tùy chọn — ElevenLabs</b> ${ok(s.eleven)}: chỉ dùng nếu anh có gói trả phí (gói free không được dùng thương mại). Tự gõ trong terminal, không dán vào chat hay file nào.</p>${code(win ? 'setx ELEVENLABS_API_KEY "khóa-của-anh"' : 'echo \'export ELEVENLABS_API_KEY="khóa-của-anh"\' >> ~/.zshrc')}
+    <p><b>${win ? 8 : 7}. Font phụ đề</b>: Poppins và Archivo Black — script setup tự tải và cài (thư mục <code>engine/assets/fonts</code>).</p>
+    </div></div></div>`;
+}
+const closeModal = () => { $('#modal').innerHTML = ''; clearInterval(STATE.logTimer); };
+async function submitCreate() {
+  const b = { topic: $('#c_topic').value.trim(), length: +$('#c_len').value, tone: $('#c_tone').value, voice: $('#c_voice').value.trim(), provider: $('#c_provider').value,
+    themes: [...document.querySelectorAll('#c_themes .chip.on')].map(c => c.textContent).join(', '), notes: $('#c_notes').value.trim(),
+    autoRender: $('#c_auto').checked, draftVoice: $('#c_draft').checked };
+  $('#c_go').disabled = true;
+  try { const r = await api('projects', b); closeModal(); toast('Đã đưa vào hàng đợi'); location.hash = '#/p/' + r.slug; }
+  catch (e) { toast(e.message); $('#c_go').disabled = false; }
+}
+
+// ---------- project ----------
+let P = null, RISK = [];
+async function renderProject(full) {
+  try { [P, RISK] = await Promise.all([api('projects/' + STATE.slug), api(`projects/${STATE.slug}/risk`)]); }
+  catch (e) { $('#view').innerHTML = `<div class="empty-state card"><h2>Không tìm thấy dự án</h2><a href="#/">← Về danh sách</a></div>`; return; }
+  // don't redraw while the user types or watches
+  const active = document.activeElement;
+  if (!full && active && (active.tagName === 'TEXTAREA' || active.tagName === 'INPUT')) return;
+  const vid = $('#player'); if (!full && vid && !vid.paused) return;
+  const high = RISK.filter(r => r.level === 'high' && !r.ack).length, warn = RISK.filter(r => r.level === 'warn' && !r.ack).length;
+  const tabs = [['video', 'Video & duyệt'], ['risk', `Rủi ro${high ? `<span class="n" style="background:var(--high);color:#fff">${high}</span>` : warn ? `<span class="n" style="background:var(--warn-bg);color:var(--warn)">${warn}</span>` : ''}`], ['publish', 'Đăng tải'], ['script', 'Kịch bản & nguồn'], ['activity', 'Hoạt động']];
+  $('#view').innerHTML = `<div class="top"><a href="#/" class="btn sm">←</a><h1>${esc(P.title)}</h1>${pill(P.status)}<div class="sp"></div></div>
+    <div class="tabs">${tabs.map(([k, l]) => `<div class="tab ${STATE.tab === k ? 'on' : ''}" onclick="STATE.tab='${k}';renderProject(true)">${l}</div>`).join('')}</div>
+    <div id="tabbody"></div>`;
+  ({ video: tabVideo, risk: tabRisk, publish: tabPublish, script: tabScript, activity: tabActivity })[STATE.tab](high);
+}
+function jobCard() {
+  const j = P.jobs.slice().reverse().find(j => j.status === 'running' || j.status === 'queued');
+  if (!j) return '';
+  const pr = j.progress ? Math.round(j.progress[0] / j.progress[1] * 100) : null;
+  return `<div class="card sect" style="margin-bottom:14px"><div class="row" style="margin-bottom:8px"><b>${KIND[j.kind]}</b><span class="muted small" style="flex:1">${JST[j.status]}${j.note ? ' · ' + esc(j.note) : ''}</span><button class="btn sm" onclick="showLog('${j.id}')">Nhật ký</button><button class="btn sm danger" onclick="cancelJob('${j.id}')">Hủy</button></div>
+    ${pr != null ? `<div class="bar"><i style="width:${pr}%"></i></div><div class="small muted" style="margin-top:5px">${pr}% · khung ${j.progress[0]}/${j.progress[1]}${j.eta != null ? ' · còn khoảng ' + fmtEta(j.eta) : ''}</div>` : `<div class="bar"><i style="width:${j.status === 'running' ? 35 : 0}%;opacity:.5"></i></div><div class="small muted" style="margin-top:5px">${j.status === 'running' ? (j.kind === 'render' ? 'Đang tạo giọng đọc / dựng cảnh…' : 'Claude đang làm việc — mở nhật ký để xem từng bước') : 'Chờ các việc trước xong'}</div>`}</div>`;
+}
+function tabVideo(high) {
+  const vs = P.versions; const cur = vs.find(v => v.v === STATE.ver) || vs[vs.length - 1];
+  const latest = cur && cur.v === vs[vs.length - 1].v, approved = P.approved_version;
+  const t = cur?.probe || {};
+  $('#tabbody').innerHTML = `${jobCard()}<div class="two">
+    <div>${cur ? `<video id="player" controls preload="metadata" src="/files/${P.slug}/${cur.file}" poster="/files/${P.slug}/${cur.thumb}"></video>
+      <div class="versions">${vs.map(v => `<div class="ver ${v.v === cur.v ? 'on' : ''}" onclick="STATE.ver=${v.v};renderProject(true)"><img src="/files/${P.slug}/${v.thumb}">v${v.v}${v.draft ? ' ·nháp' : ''}${approved === v.v ? ' ✓' : ''}</div>`).join('')}</div>`
+      : `<div class="card empty-state" style="aspect-ratio:9/16;display:grid;place-items:center"><div>${P.status === 'failed' && !P.script ? `<div style="font-size:34px">⚠️</div><h2>Claude chưa viết được kịch bản</h2><p>Thường do chưa cài Claude Code / ffmpeg. Xem <a href="javascript:openSetup()">hướng dẫn cài đặt</a>, mở lại dashboard rồi bấm thử lại.</p><p><button class="btn primary" onclick="act('projects/'+P.slug+'/retry',{},'Đã đưa vào hàng đợi')">↻ Thử lại</button> <button class="btn" onclick="showLog('${(P.jobs[P.jobs.length - 1] || {}).id}')">Xem nhật ký</button></p>` : P.stills.length ? `<div class="stills" style="text-align:left">${P.stills.slice(0, 6).map(s => `<img src="/files/${P.slug}/${s}">`).join('')}</div><p>Ảnh thử từng cảnh — video chưa render</p>` : '<p>Chưa có video</p>'}</div></div>`}</div>
+    <div class="card">
+      <div class="sect"><h3>Duyệt video ${cur ? `v${cur.v}` : ''}</h3>
+        ${cur ? `<div class="kv" style="margin-bottom:12px"><span>Thời lượng</span><span>${t.duration ? t.duration.toFixed(1) + ' giây' : '—'}</span><span>Khung hình</span><span>${t.w ? t.w + '×' + t.h : '—'}</span><span>Âm lượng</span><span>${t.lufs != null ? t.lufs.toFixed(1) + ' LUFS' : '—'}</span><span>Giọng</span><span>${cur.draft ? 'Nháp (Kokoro)' : esc((P.voice && P.voice.provider) || 'chatterbox')}</span><span>Render lúc</span><span>${esc(cur.created)}${cur.secs ? ` (${fmtEta(cur.secs)})` : ''}</span></div>` : ''}
+        ${approved ? `<div class="alert info">Bản đã duyệt: v${approved}. <a href="/files/${P.slug}/versions/v${approved}.mp4" download="${P.slug}-v${approved}.mp4">Tải video</a></div>` : ''}
+        ${high ? `<div class="alert high">Còn ${high} rủi ro cao chưa xử lý — xem tab Rủi ro trước khi duyệt.</div>` : ''}
+        <div class="row"><button class="btn ok" ${!cur || !latest || high || approved === cur?.v ? 'disabled' : ''} onclick="approve()">✓ Duyệt bản này</button>
+        ${!latest && cur ? '<span class="small muted">Chỉ duyệt được bản mới nhất</span>' : ''}</div>
+      </div>
+      ${(P.sheet || P.checks) ? `<div class="sect"><h3>Kiểm tra hình ảnh ${P.checks ? (P.checks.passed ? '<span style="color:var(--ok)">✓ đạt</span>' : '<span style="color:var(--warn)">⚠ chưa đạt hết</span>') : ''}</h3>
+        ${P.checks ? `<div class="kv" style="margin-bottom:10px">${P.checks.rows.map(r => `<span>${esc({ head: 'Đầu', rim: 'Viền sáng', feet: 'Chân (trượt)', camera: 'Camera' }[r.group] || r.group)} · ${esc(r.name)}</span><span>${r.passed ? '✓' : '✗'}</span>`).join('')}</div>` : ''}
+        ${P.sheet ? `<img src="/files/${P.slug}/${P.sheet}?t=${Date.now()}" style="width:100%;border-radius:8px;cursor:zoom-in" onclick="window.open(this.src)" title="Board: 1 khung mỗi cảnh (khung đỏ = có lỗi, nét đứt = dải phụ đề)">` : ''}</div>` : ''}
+      <div class="sect"><h3>Yêu cầu sửa</h3>
+        <textarea id="r_note" placeholder="VD: Cảnh 2 quá tối; đổi câu mở đầu cho gây tò mò hơn; nhân vật thị trưởng nên đeo kính..."></textarea>
+        <label class="chk"><input type="checkbox" id="r_auto" checked> Tự render lại sau khi Claude sửa xong</label>
+        <div class="row" style="margin-top:10px"><button class="btn primary" ${!P.script ? 'disabled' : ''} ${P.retired ? 'disabled' : ''} onclick="revise()">Gửi cho Claude sửa</button></div>
+      </div>
+      <div class="sect"><h3>Render</h3><div class="row">
+        <button class="btn" ${!P.script || P.retired ? 'disabled' : ''} onclick="render(false)">▶ Render bản đầy đủ</button>
+        <button class="btn" ${!P.script || P.retired ? 'disabled' : ''} onclick="render(true)">Render nháp (Kokoro)</button></div>
+        <p class="small muted" style="margin-bottom:0">${P.retired ? `Video này làm bằng engine '${esc(P.engine)}' đã gỡ: chỉ xem và tải các bản đã render. Muốn làm lại thì tạo video mới.` : 'Giọng chỉ tạo lại khi kịch bản thay đổi — đổi hình ảnh thì dùng lại giọng cũ, render nhanh hơn. Sau khi render, board và phần kiểm tra camera/khung hình tự cập nhật.'}</p></div>
+    </div></div>`;
+}
+function tabRisk(high) {
+  const c = l => RISK.filter(r => r.level === l && !r.ack).length;
+  $('#tabbody').innerHTML = `${jobCard()}<div class="stats">
+      <div class="card stat"><b style="color:var(--high)">${c('high')}</b><span>Rủi ro cao — phải xử lý trước khi duyệt</span></div>
+      <div class="card stat"><b style="color:var(--warn)">${c('warn')}</b><span>Cảnh báo — nên xem lại</span></div>
+      <div class="card stat"><b style="color:var(--ok)">${c('ok')}</b><span>Đạt</span></div></div>
+    <div class="row" style="margin-bottom:12px"><span class="muted small" style="flex:1;min-width:240px">Kiểm tra tự động (nguồn tin, từ khóa nhạy cảm, giấy phép model 3D, nhạc, giọng, lộ khóa API, thông số video) + đánh giá của Claude (risk.json).</span>
+      <button class="btn" ${!P.script ? 'disabled' : ''} onclick="riskcheck()">↻ Claude kiểm tra lại</button></div>
+    <div class="card">${RISK.length ? RISK.map(r => `<div class="risk ${r.ack ? 'acked' : ''}">
+      <div class="lvl ${r.level}">${{ high: 'CAO', warn: 'CẢNH BÁO', ok: 'ĐẠT' }[r.level]}</div>
+      <div><b>${esc(r.area)}</b><span class="src">${r.source === 'claude' ? 'Claude' : 'Tự động'}</span><div>${esc(r.detail)}</div>${r.fix ? `<div class="fix">→ ${esc(r.fix)}</div>` : ''}${r.ack ? `<div class="fix">✓ Đã xử lý ${esc(r.ack.t)}${r.ack.note ? ': ' + esc(r.ack.note) : ''}</div>` : ''}</div>
+      <div>${r.level !== 'ok' ? (r.ack ? `<button class="btn sm" onclick="ack('${r.id}',true)">Bỏ đánh dấu</button>` : `<button class="btn sm" onclick="ack('${r.id}')">Đã xử lý</button>`) : ''}</div></div>`).join('')
+      : '<div class="empty-state">Chưa có dữ liệu — chờ Claude viết xong kịch bản.</div>'}</div>`;
+}
+function tabPublish() {
+  const pb = P.publish || {}, tags = (pb.hashtags || []).map(h => h.startsWith('#') ? h : '#' + h).join(' ');
+  const full = [pb.description || '', P.credits ? '\nCredits:\n' + P.credits : '', tags ? '\n' + tags : ''].join('\n').trim();
+  $('#tabbody').innerHTML = `<div class="two"><div class="card sect">
+      <h3>Thông tin đăng YouTube</h3>
+      <label class="f">Tiêu đề <span class="muted small">(${(pb.title || '').length}/40)</span></label><input type="text" id="p_title" value="${esc(pb.title)}">
+      <label class="f">Mô tả</label><textarea id="p_desc" style="min-height:140px">${esc(pb.description)}</textarea>
+      <label class="f">Hashtag (cách nhau bằng dấu cách)</label><input type="text" id="p_tags" value="${esc(tags)}">
+      <div class="row" style="margin-top:12px"><button class="btn primary" onclick="savePublish()">Lưu</button></div></div>
+    <div class="card sect"><h3>Bản để dán khi đăng</h3>
+      <div class="copybox" id="p_full">${esc(full) || '<span class="muted">Chưa có — Claude ghi publish.json sau khi viết kịch bản.</span>'}</div>
+      <div class="row" style="margin-top:10px"><button class="btn" onclick="copyText($('#p_full').innerText)">Chép mô tả + credit</button><button class="btn" onclick="copyText($('#p_title').value)">Chép tiêu đề</button></div>
+      ${P.credits ? '<p class="small muted">Credit bắt buộc cho model 3D CC-BY đã được thêm vào.</p>' : ''}
+      ${P.approved_version ? `<p><a class="btn ok" href="/files/${P.slug}/versions/v${P.approved_version}.mp4" download="${P.slug}.mp4">⬇ Tải video đã duyệt (v${P.approved_version})</a></p>` : '<p class="small muted">Duyệt video trước khi tải bản đăng.</p>'}</div></div>`;
+}
+function tabScript() {
+  const s = esc(P.script).replace(/\[\[(\w+)\]\]/g, '<span class="mk">$1</span>');
+  const links = esc(P.sources).replace(/(https?:\/\/[^\s)<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+  $('#tabbody').innerHTML = `<div class="two"><div class="card sect"><h3>Kịch bản (${P.shots} cảnh${P.retired ? ' · engine đã gỡ: ' + esc(P.engine) : ''})</h3><div class="script">${s || '<span class="muted">Chưa có</span>'}</div>
+      <div class="kv" style="margin-top:14px"><span>Bối cảnh</span><span>${esc(P.worlds.join(', ') || '—')}</span><span>Giọng</span><span>${esc(P.voice.voice || P.voice.ref_audio || 'mặc định')} (${esc(P.voice.provider || 'chatterbox')})</span><span>Nhạc</span><span>${esc(P.music || '—')}</span></div>
+      ${P.stills.length ? `<h3 style="margin-top:18px">Ảnh thử từng cảnh</h3><div class="stills">${P.stills.map(s => `<img src="/files/${P.slug}/${s}" onclick="window.open(this.src)">`).join('')}</div>` : ''}</div>
+    <div class="card sect"><h3>Nguồn tin (sources.md)</h3><div class="script small" style="font-size:13px">${links || '<span class="muted">Chưa có nguồn</span>'}</div>
+      <h3 style="margin-top:18px">Yêu cầu ban đầu</h3><div class="kv"><span>Chủ đề</span><span>${esc(P.brief.topic)}</span><span>Độ dài</span><span>${esc(P.brief.length || '')} giây</span><span>Giọng điệu</span><span>${esc(P.brief.tone || '')}</span><span>Bối cảnh</span><span>${esc(P.brief.themes || 'tự chọn')}</span><span>Ghi chú</span><span>${esc(P.brief.notes || '—')}</span></div></div></div>`;
+}
+function tabActivity() {
+  $('#tabbody').innerHTML = `<div class="two"><div class="card sect"><h3>Lịch sử</h3><div class="timeline">${P.history.slice().reverse().map(h => `<div class="tl"><small>${esc(h.t)}</small><div>${esc(h.action)}${h.note ? `<div class="muted small">${esc(h.note)}</div>` : ''}</div></div>`).join('')}</div></div>
+    <div class="card"><table><tr><th>Việc</th><th>Trạng thái</th><th>Lúc</th><th></th></tr>${P.jobs.slice().reverse().map(j => `<tr><td>${KIND[j.kind]}${j.note ? `<div class="small muted">${esc(j.note)}</div>` : ''}</td><td>${JST[j.status]}</td><td class="small">${esc(j.started || j.created)}</td><td><button class="btn sm" onclick="showLog('${j.id}')">Nhật ký</button></td></tr>`).join('') || '<tr><td colspan=4 class="muted">Chưa có</td></tr>'}</table></div></div>`;
+}
+
+// ---------- actions ----------
+const act = async (path, body, msg) => { try { await api(path, body || {}); if (msg) toast(msg); renderProject(true); } catch (e) { toast(e.message); } };
+const approve = () => act(`projects/${P.slug}/approve`, {}, 'Đã duyệt');
+const revise = () => act(`projects/${P.slug}/revise`, { note: $('#r_note').value, autoRender: $('#r_auto').checked }, 'Đã gửi góp ý cho Claude');
+const render = (draft) => act(`projects/${P.slug}/render`, { draft }, 'Đã đưa vào hàng đợi render');
+const riskcheck = () => act(`projects/${P.slug}/riskcheck`, {}, 'Claude sẽ kiểm tra lại');
+const ack = (id, undo) => { const note = undo ? '' : prompt('Bạn đã xử lý thế nào? (ghi chú, có thể để trống)'); if (note === null) return; act(`projects/${P.slug}/ack`, { id, note, undo: !!undo }); };
+const savePublish = () => act(`projects/${P.slug}/publish`, { title: $('#p_title').value, description: $('#p_desc').value, hashtags: $('#p_tags').value.split(/\s+/).filter(Boolean) }, 'Đã lưu');
+const copyText = (t) => navigator.clipboard.writeText(t).then(() => toast('Đã chép'));
+async function cancelJob(id) { if (!confirm('Hủy việc này?')) return; await api(`jobs/${id}/cancel`, {}); toast('Đã hủy'); route(); }
+
+async function showLog(id) {
+  $('#modal').innerHTML = `<div class="modal" onclick="if(event.target===this)closeModal()"><div class="card" style="width:min(900px,100%)"><div class="hd"><h2>Nhật ký</h2><button class="btn sm" onclick="closeModal()">✕</button></div><div class="bd" style="padding-top:14px"><pre class="log" id="logbox">…</pre></div></div></div>`;
+  const load = async () => { const box = $('#logbox'); if (!box) return; const atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 30; box.textContent = (await api(`jobs/${id}/log`)).log || '(trống)'; if (atEnd) box.scrollTop = box.scrollHeight; };
+  await load(); $('#logbox').scrollTop = 1e9; clearInterval(STATE.logTimer); STATE.logTimer = setInterval(load, 2000);
+}
+
+// ---------- ideas ----------
+const IDEA_CATS = { worldhistory: '🌍 Lịch sử Thế giới (kiểu Ricks Clips)', history: 'Lịch sử · anh hùng · trận chiến', crime: 'Vụ án', drama: 'Trend / drama đang hot' };
+const IDEA_ERAS = { ancient: 'Cổ đại', medieval: 'Trung cổ', sail: 'Thời đại hàng hải', modern: 'Thế chiến & hiện đại' };
+const RISK_LBL = { high: 'RỦI RO CAO', warn: 'CẦN LƯU Ý', ok: 'AN TOÀN' };
+const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '#';
+async function renderIdeas(full) {
+  if (full) {
+    $('#view').innerHTML = `<div class="top"><h1>Tìm ý tưởng</h1><span class="muted">Claude đọc tin hot (Wikipedia, Google Trends, Reddit), kiểm chứng nguồn và chấm điểm theo công thức kể chuyện</span></div>
+      <div class="card sect" style="margin-bottom:14px">
+        <label class="f">Nhóm nội dung</label>
+        <div class="chips" id="i_cats">${Object.entries(IDEA_CATS).map(([k, v]) => `<span class="chip ${k === 'worldhistory' ? 'on' : ''}" data-k="${k}" onclick="this.classList.toggle('on')">${v}</span>`).join('')}</div>
+        <label class="f">Giai đoạn <span class="muted small">(cho Lịch sử Thế giới)</span></label>
+        <div class="chips" id="i_eras">${Object.entries(IDEA_ERAS).map(([k, v]) => `<span class="chip on" data-k="${k}" onclick="this.classList.toggle('on')">${v}</span>`).join('')}</div>
+        <div class="row" style="margin-top:10px">
+          <div style="flex:2"><label class="f">Từ khóa / góc nhìn <span class="muted small">(tùy chọn)</span></label><input type="text" id="i_kw" placeholder="vd: WW2, lừa đảo nổi tiếng, phim sắp chiếu…"></div>
+          <div><label class="f">Số ý tưởng</label><select id="i_n"><option selected>5</option><option>8</option><option>10</option></select></div>
+          <div><label class="f">Google Trends</label><select id="i_geo"><option value="US" selected>Mỹ</option><option value="GB">Anh</option><option value="VN">Việt Nam</option><option value="IN">Ấn Độ</option><option value="AU">Úc</option><option value="CA">Canada</option></select></div>
+        </div>
+        <div style="margin-top:12px"><button class="btn primary" id="i_go" onclick="startIdeas()">🔎 Tìm ngay</button> <span class="small muted">Mất khoảng 3–8 phút, dùng gói Claude của bạn.</span></div>
+      </div>
+      <div class="two"><div id="i_body"></div><div class="card sect"><h3>Các lượt tìm</h3><div id="i_runs"></div></div></div>`;
+  }
+  let runs = []; try { runs = await api('ideas'); } catch {}
+  if (!STATE.ideaRun && runs.length) STATE.ideaRun = runs[0].id;
+  const runsBox = $('#i_runs'); if (!runsBox) return;
+  runsBox.innerHTML = runs.length ? runs.map(r => `<div class="row" style="padding:6px 0;border-top:1px solid var(--line);cursor:pointer;${r.id === STATE.ideaRun ? 'font-weight:600' : ''}" onclick="location.hash='#/ideas/${r.id}'">
+      <span style="flex:1">${esc(r.created || r.id)}<div class="small muted">${esc((r.opts.cats || []).map(c => IDEA_CATS[c] || c).join(', '))}${r.opts.keyword ? ' · ' + esc(r.opts.keyword) : ''}</div></span>
+      <span class="small">${r.status === 'done' ? r.count + ' ý' : JST[r.status] || r.status}</span></div>`).join('') : '<div class="muted small">Chưa có lượt nào</div>';
+  const cur = runs.find(r => r.id === STATE.ideaRun), body = $('#i_body');
+  if (!cur) { body.innerHTML = '<div class="card empty-state"><div style="font-size:40px">💡</div><h2>Chưa có ý tưởng</h2><p>Chọn nhóm nội dung rồi bấm "Tìm ngay".</p></div>'; return; }
+  if (cur.status === 'running' || cur.status === 'queued') {
+    body.innerHTML = `<div class="card sect"><div class="row"><b style="flex:1">${cur.status === 'running' ? 'Claude đang tìm và kiểm chứng…' : 'Đang chờ trong hàng đợi…'}</b><button class="btn sm" onclick="showLog('${cur.id}')">Nhật ký</button><button class="btn sm danger" onclick="cancelJob('${cur.id}')">Hủy</button></div><div class="bar" style="margin-top:10px"><i style="width:100%;opacity:.35"></i></div></div>`;
+    STATE.ideaShown = null; return;
+  }
+  if (STATE.ideaShown === cur.id + cur.status) return;   // already drawn: don't redraw every poll
+  let d = { ideas: [], trend_errors: [] }; try { d = await api('ideas/' + cur.id); } catch {}
+  STATE.ideaList = d.ideas; STATE.ideaShown = cur.id + cur.status;
+  const skipped = (d.trend_errors || []).filter(e => /skipped|failed|Error|error/.test(e));
+  body.innerHTML = (skipped.length ? `<div class="alert info small">Nguồn bị bỏ qua: ${skipped.map(esc).join(' · ')}</div>` : '') +
+    (d.ideas.length ? d.ideas.map((i, n) => `<div class="card sect" style="margin-bottom:12px">
+      <div class="row" style="align-items:flex-start;gap:10px"><div style="flex:1"><h3 style="margin:0">${esc(i.title_en || i.title_vi || '')}</h3>${i.title_en && i.title_vi ? `<div class="small">${esc(i.title_vi)}</div>` : ''}
+        <div class="small muted">${esc(IDEA_ERAS[i.era] || IDEA_CATS[i.category] || i.category || '')} · hợp công thức <b>${esc(String(i.fit ?? '?'))}/10</b>${i.length ? ' · ~' + esc(String(i.length)) + ' giây' : ''}</div></div>
+        <div class="lvl ${['ok', 'warn', 'high'].includes(i.risk) ? i.risk : 'warn'}" style="padding:3px 8px">${RISK_LBL[i.risk] || 'CẦN LƯU Ý'}</div></div>
+      <p style="font-style:italic;margin:10px 0 6px">“${esc(i.hook_en || '')}”</p>
+      <p style="margin:0 0 8px">${esc(i.summary_vi || '')}</p>
+      ${i.why_hot_vi ? `<p class="small" style="margin:0 0 6px">🔥 ${esc(i.why_hot_vi)} ${(i.hot_links || []).map((u, k) => `<a href="${esc(safeUrl(u))}" target="_blank" rel="noopener">[${k + 1}]</a>`).join(' ')}</p>` : ''}
+      ${i.fit_vi ? `<p class="small muted" style="margin:0 0 6px">🎬 ${esc(i.fit_vi)}</p>` : ''}
+      ${i.risk_vi ? `<p class="small" style="margin:0 0 6px">⚠️ ${esc(i.risk_vi)}</p>` : ''}
+      <div class="small" style="margin-bottom:10px">Nguồn: ${(i.sources || []).map(s => `<a href="${esc(safeUrl(s.url || s))}" target="_blank" rel="noopener">${esc(s.title || s.url || s)}</a>`).join(' · ') || '—'}</div>
+      <button class="btn primary sm" onclick="ideaToVideo(${n})">🎬 Tạo video từ ý tưởng này</button></div>`).join('')
+      : `<div class="card empty-state"><h2>Không có ý tưởng</h2><p>Lượt tìm ${cur.status === 'cancelled' ? 'đã bị hủy' : 'không thành công'}.</p>${cur.note && cur.status !== 'cancelled' ? `<div class="alert high small" style="text-align:left">${esc(cur.note)}</div>` : ''}<button class="btn" onclick="showLog('${cur.id}')">Xem nhật ký</button></div>`);
+}
+async function startIdeas() {
+  const cats = [...document.querySelectorAll('#i_cats .chip.on')].map(c => c.dataset.k);
+  if (!cats.length) return toast('Chọn ít nhất một nhóm nội dung');
+  $('#i_go').disabled = true;
+  const eras = [...document.querySelectorAll('#i_eras .chip.on')].map(c => c.dataset.k);
+  try { const r = await api('ideas', { cats, eras, keyword: $('#i_kw').value.trim(), count: +$('#i_n').value, geo: $('#i_geo').value }); toast('Đã đưa vào hàng đợi'); location.hash = '#/ideas/' + r.id; }
+  catch (e) { toast(e.message); $('#i_go').disabled = false; }
+}
+function ideaToVideo(n) {
+  const i = STATE.ideaList[n]; if (!i) return;
+  const src = (i.sources || []).map(s => '- ' + (s.title ? s.title + ': ' : '') + (s.url || s)).join('\n');
+  openCreate({ draft: true, tone: 'curious, punchy', topic: `${i.title_en ? 'Title: ' + i.title_en + '\n' : ''}${i.title_vi || ''}\n${i.summary_vi || ''}\nHook: ${i.hook_en || ''}\nNguồn:\n${src}`.trim(), length: i.length,
+    themes: (i.worlds || []).map(w => String(w).trim().toLowerCase().split(/[\s(,]/)[0]), notes: i.risk && i.risk !== 'ok' ? `Rủi ro (${i.risk}): ${i.risk_vi || ''} — chỉ dùng sự kiện đã kiểm chứng, tránh suy đoán.` : '' });
+}
+
+// ---------- queue ----------
+async function renderQueue() {
+  const jobs = await api('jobs'); const open = jobs.filter(j => j.status === 'running' || j.status === 'queued');
+  const projects = Object.fromEntries((await api('projects')).map(p => [p.slug, p.title]));
+  $('#view').innerHTML = `<div class="top"><h1>Hàng đợi</h1><span class="muted">${open.length ? `${open.length} việc đang chạy/chờ — chạy lần lượt từng việc` : 'Không có việc nào đang chạy'}</span></div>
+    <div class="card"><table><tr><th>Dự án</th><th>Việc</th><th style="width:34%">Tiến độ</th><th>Thời gian</th><th></th></tr>
+    ${jobs.map(j => { const pr = j.progress ? Math.round(j.progress[0] / j.progress[1] * 100) : null; return `<tr>
+      <td>${j.kind === 'ideas' ? `<a href="#/ideas/${j.id}">💡 Ý tưởng</a>` : `<a href="#/p/${j.slug}">${esc(projects[j.slug] || j.slug)}</a>`}</td><td>${KIND[j.kind]}${j.note ? `<div class="small muted">${esc(j.note)}</div>` : ''}</td>
+      <td>${j.status === 'running' ? (pr != null ? `<div class="bar"><i style="width:${pr}%"></i></div><div class="small muted" style="margin-top:4px">${pr}%${j.eta != null ? ' · còn ' + fmtEta(j.eta) : ''}</div>` : '<span class="small">Đang chạy…</span>') : `<span class="pill ${{ done: 'approved', failed: 'failed', cancelled: 'draft', queued: 'review' }[j.status]}">${JST[j.status]}</span>`}</td>
+      <td class="small">${esc(j.started || j.created)}${j.secs ? `<div class="muted">${fmtEta(j.secs)}</div>` : ''}</td>
+      <td style="white-space:nowrap"><button class="btn sm" onclick="showLog('${j.id}')">Nhật ký</button> ${j.status === 'queued' || j.status === 'running' ? `<button class="btn sm danger" onclick="cancelJob('${j.id}')">Hủy</button>` : ''}</td></tr>`; }).join('') || '<tr><td colspan=5 class="muted">Chưa có việc nào</td></tr>'}</table></div>`;
+}
+async function badge() { try { const n = (await api('jobs')).filter(j => j.status === 'running' || j.status === 'queued').length; const b = $('#qcount'); b.hidden = !n; b.textContent = n; } catch {} }
+
+health(); route(); badge(); setInterval(badge, 3000); setInterval(health, 30000);
+</script>
+</body>
+</html>

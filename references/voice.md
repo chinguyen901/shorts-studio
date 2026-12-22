@@ -1,0 +1,55 @@
+# Voice
+
+`scripts/tts.py` makes `build/voice.wav` plus per-word timings (`build/words.json`) for captions, shot starts and
+lip-sync. Pick the provider with `"voice": {"provider": ...}` in spec.json or `--voice <provider>` on build.py.
+
+| provider | licence / cost | when |
+|---|---|---|
+| `chatterbox` (default) | MIT, offline, free. OK for monetised YouTube | every final video |
+| `kokoro` | Apache-2.0, offline, fast | quick drafts |
+| `elevenlabs` | paid plan needed for commercial use (the free plan is not) | only if the user has a paid plan |
+
+## Chatterbox (default)
+Resemble AI's open model. It runs on the user's machine and needs no key. It lives in its own venv (Python 3.11 +
+torch) that `scripts/setup.ps1` / `setup.sh` create. The first run downloads the model (~3 GB) from Hugging Face.
+
+Where the big files go: `setup.ps1 -DataDir D:\ShortsStudio` puts the venv, the pip/HF/torch caches and the Kokoro
+models there. It records the paths in `<skill>/voice_paths.json`, and `tts.py` and the dashboard read that file.
+The env vars `CHATTERBOX_PY`, `HF_HOME` and `KOKORO_DIR` override it. Without `-DataDir`, files go to
+`%USERPROFILE%\.shorts-studio`.
+
+- Speed: with an NVIDIA GPU a 60 s Short takes under a minute. On CPU (measured: Intel i-series, ~1 min per 13 s of speech) it takes about 4-6 minutes. Because of that,
+  draft with `--voice kokoro` and rebuild visuals with `--skip-voice`. The dashboard reuses the voice when only the
+  visuals changed.
+- How it works: each sentence is generated separately, silence is trimmed, and the sentences are joined with
+  pauses (0.28 s after . ! ?). faster-whisper (`base.en`) then hears the words, and they are aligned back onto
+  the script words. Captions keep the script's spelling, and words whisper missed are interpolated.
+- Settings (in `voice`):
+  - `exaggeration` 0.5 is neutral. Use 0.55-0.7 for lively storytelling. Above 0.8 it gets theatrical and speeds up.
+  - `cfg_weight` 0.5 is the default. Lower it (0.3-0.4) if the delivery feels rushed at high exaggeration.
+  - `temperature` 0.8. Lower it for steadier takes.
+  - `seed` (e.g. 7) makes a take repeatable. Change it to get a different read of the same script.
+  - `ref_audio` is a path to a clean ~10 s wav of one speaker (relative to the project) to clone that voice.
+    Only use a recording the user owns or has rights to. Leave it `null` for the built-in voice.
+  - `chatterbox_speed` changes the tempo after generation (ffmpeg atempo). Default 1.08 (180-200 word scripts in 60 s);
+    1.12 if a calm voice still runs long. Never above 1.15: cut words instead.
+- Audio tags like `[excited]` are not understood. They are stripped. Use punctuation and `exaggeration` instead.
+- English only.
+- Output carries Resemble's inaudible Perth watermark. YouTube does not care.
+
+## Writing for the voice (any provider)
+- Punctuation shapes delivery: commas for small pauses, "…" for a beat, "?" lifts, short sentences hit harder.
+- Sentences of 6-20 words sound best with Chatterbox. Very long sentences can drift or repeat, so split them.
+- Keep one voice (same `ref_audio`/seed settings) for the whole channel.
+
+## Kokoro (draft)
+Installed by `setup.ps1` by default (skip with `-NoKokoro`; on macOS/Linux use `setup.sh --kokoro`). It needs
+`kokoro-onnx` in the main python plus two model files in `<DataDir>\kokoro`. Select it with `"provider": "kokoro"`,
+`--voice kokoro`, or the dashboard's draft tick box.
+`"kokoro_voice": "am_puck"`, `speed` 1.12 (default). Timings are estimated from syllables.
+
+## ElevenLabs (optional)
+- Key: `ELEVENLABS_API_KEY` in the user's shell profile. Never put it in spec.json, a script, or the chat.
+- `"voice": "Brian"` (name lookup) or `"voice_id"`. `eleven_v3` by default (stability snaps to 0.0/0.5/1.0), and it
+  falls back to `eleven_multilingual_v2`. It uses `/with-timestamps`, so timings are exact. v3 audio tags work here.
+- Commercial use (monetised channels) needs a paid ElevenLabs plan.

@@ -1,0 +1,491 @@
+import * as THREE from 'three';
+import { buildSky, aimSun } from './core/sky.js';
+import { addFx } from './core/fx.js';
+import { makePost, makeTransition } from './core/post.js';
+import { ASSETS, loadManifest, preload, hdriEnv } from './core/assets.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { THEMES } from './themes/outdoor.js';
+import './themes/interior.js';
+import './themes/more.js';
+import { makeProp, PROPS, registerProp } from './props/index.js';
+import { setReal, applyPbr } from './core/textures.js';
+import { Actor, ACTIONS, POSES, EXPR } from './chars/rig.js';
+
+// ---------- load spec + timing ----------
+const q = new URLSearchParams(location.search);
+const spec = await (await fetch(q.get('spec'))).json();
+const timing = q.get('timing') ? await (await fetch(q.get('timing'))).json() : null;
+if (q.get('custom')) { try { const mod = await import(q.get('custom')); await mod.default?.({ THREE, THEMES, PROPS, registerProp, ACTIONS, POSES, EXPR }); } catch (e) { console.warn('custom.js', e.message); } }
+const [W, H] = spec.size || [1080, 1920];
+
+await loadManifest(); await preload(spec); window.__ASSET_IMG = ASSETS.images;
+await document.fonts.load('100px "Archivo Black"');
+await document.fonts.load('40px "Inter"');
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1); renderer.setSize(W, H);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.NeutralToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+const camera = new THREE.PerspectiveCamera(50, W / H, 0.05, 2000);
+const Q = spec.quality || {};
+const post = Q.post === false ? null : makePost(renderer, W, H, { ao: Q.ao, bloom: Q.bloom, msaa: Q.msaa });
+const pmrem = new THREE.PMREMGenerator(renderer);
+
+// ---------- shot timing ----------
+// timing.shots = {A: t0, B: t0, ...} from the voice track; fall back to spec "dur"
+const shots = spec.shots.map(s => ({ ...s }));
+let tAcc = 0;
+shots.forEach((s, i) => {
+  s.t0 = timing?.shots?.[s.id] ?? s.t0 ?? tAcc;
+  tAcc = s.t0 + (s.dur || 2.5);
+});
+shots.forEach((s, i) => { s.t1 = i + 1 < shots.length ? shots[i + 1].t0 : (timing?.duration ?? s.t0 + (s.dur || 2.5)) + (spec.tail ?? 1.0); });
+
+// ---------- worlds ----------
+const worlds = {};
+function getWorld(id) {
+  if (worlds[id]) return worlds[id];
+  const def = spec.worlds[id];
+  if (!def) throw new Error('unknown world ' + id);
+  const scene = new THREE.Scene();
+  const theme = THEMES[def.theme];
+  if (!theme) throw new Error('unknown theme ' + def.theme);
+  const isIndoor = def.theme === 'interior';
+  const sky = isIndoor ? null : buildSky(scene, def.sky || 'golden');
+  setReal(def.real);                       // real photo surfaces unless the world says "real": false
+  const built = theme(scene, def) || {};
+  // image-based light from the sky (or a soft studio room indoors): realistic fill + reflections
+  const hdriName = def.hdri ?? ASSETS.manifest?.sky_hdri?.[def.sky || 'golden'];
+  const henv = sky && def.hdri !== false && hdriName ? hdriEnv(pmrem, hdriName) : null;
+  scene.userData.equirect = henv ? ASSETS.hdri[hdriName] : null; scene.userData.skyPreset = sky?.preset || null;
+  if (henv) { scene.environment = henv; scene.environmentIntensity = def.ibl ?? 0.75; sky.hemi.intensity *= 0.45; if (def.hdriBackground) { scene.background = ASSETS.hdri[hdriName]; sky.dome.visible = false; } }
+  else if (sky) { const es = new THREE.Scene(); es.add(sky.dome.clone()); scene.environment = pmrem.fromScene(es, 0.03).texture; scene.environmentIntensity = def.ibl ?? 0.9; sky.hemi.intensity *= 0.7; }
+  else { scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = def.ibl ?? 0.35; }
+  const w = { id, def, scene, sky, anchors: built.anchors || {}, updates: [], indoor: isIndoor, exposure: def.exposure ?? built.exposure ?? sky?.preset.exposure ?? 1.1 };
+  if (built.update) w.updates.push(built.update);
+  // how strongly scene lights shade the cut-out characters (indoor lamps are much hotter than the sky rig)
+  scene.userData.charLight = def.charLight ?? built.charLight ?? (isIndoor ? 0.25 : 1); scene.userData.charFlat = def.charFlat ?? built.charFlat ?? (isIndoor ? 0.85 : 1);
+  for (const pa of built.actors || []) { const act = new Actor(pa.look, pa.a, pa.height || 2.5, pa.res ?? 0.4); scene.add(act.mesh); (w.worldActors ||= []).push(act); }
+  w.worldProps = (def.props || []).map(p => placeProp(w, p, null));
+  applyPbr(scene);
+  const fxCtx = { sky };
+  if (def.weather) w.updates.push(addFx(scene, [{ type: 'weather', kind: def.weather, at: [0, 0, 0], radius: 40 }], fxCtx));
+  if (def.fx) w.updates.push(addFx(scene, def.fx.map(f => ({ ...f, at: resolve(w, f.at) })), fxCtx));
+  return (worlds[id] = w);
+}
+
+// "@anchor" or "@anchor:dx,dy,dz" or [x,z] or [x,y,z]
+function resolve(w, at, dflt = [0, 0, 0]) {
+  if (at == null) return dflt;
+  if (typeof at === 'string' && !at.startsWith('@')) at = '@' + at; // bare anchor names work too
+  if (typeof at === 'string' && at.startsWith('@')) {
+    const [name, off] = at.slice(1).split(':');
+    const a = w.anchors[name]; if (!a) { console.warn('unknown anchor', name); return dflt; }
+    const o = off ? off.split(',').map(Number) : [0, 0, 0];
+    return [a[0] + (o[0] || 0), a[1] + (o[1] || 0), a[2] + (o[2] || 0)];
+  }
+  if (at.length === 2) return [at[0], 0, at[1]];
+  return at;
+}
+
+const ease = { linear: x => x, inout: x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2, out: x => 1 - Math.pow(1 - x, 3), in: x => x * x * x, drift: x => 0.15 * x + 0.85 * (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2) };
+
+// keyframes: [{t, at, rot, scale}] — t relative to shot start (seconds)
+function keyed(keys, t, w) {
+  if (!keys?.length) return null;
+  let a = keys[0], b = keys[keys.length - 1];
+  for (let i = 0; i < keys.length - 1; i++) if (t >= keys[i].t && t <= keys[i + 1].t) { a = keys[i]; b = keys[i + 1]; break; }
+  if (t <= keys[0].t) b = a = keys[0]; if (t >= keys[keys.length - 1].t) a = b = keys[keys.length - 1];
+  const u = a === b ? 0 : (ease[b.ease || 'inout'])((t - a.t) / (b.t - a.t));
+  const L = (p, q) => p == null ? null : (Array.isArray(p) ? p.map((v, i) => v + ((q ?? p)[i] - v) * u) : p + ((q ?? p) - p) * u);
+  return { at: L(a.at && resolve(w, a.at), b.at && resolve(w, b.at)), rot: L(a.rot, b.rot), scale: L(a.scale, b.scale) };
+}
+
+// ink outline (inverted hull, like animation-engine's k=3 shell): quality.outlines: true or prop "outline": true
+function outlineMaterial(width) {
+  const mat = new THREE.MeshBasicMaterial({ color: 0x24152b, side: THREE.BackSide });
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uOutline = { value: width };
+    sh.vertexShader = 'uniform float uOutline;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed += normalize(normal) * uOutline;');
+  };
+  mat.customProgramCacheKey = () => 'ink-outline';
+  return mat;
+}
+function addOutline(obj, width) {
+  const meshes = []; obj.traverse(m => { if (m.isMesh && !m.isSkinnedMesh && !m.isInstancedMesh && !(m.material && (m.material.transparent || m.material.alphaTest > 0))) meshes.push(m); });
+  for (const m of meshes) {
+    const sx = m.getWorldScale(new THREE.Vector3()).x || 1;
+    const o = new THREE.Mesh(m.geometry, outlineMaterial(width / sx)); o.castShadow = false; o.receiveShadow = false; o.userData.outline = true; m.add(o);
+  }
+}
+
+function placeProp(w, p, shot) {
+  const obj = makeProp(p.type, p);
+  const pos = resolve(w, p.at); obj.position.set(...pos);
+  obj.rotation.y = THREE.MathUtils.degToRad(p.rot || 0);
+  if (p.scale != null) Array.isArray(p.scale) ? obj.scale.set(...p.scale) : obj.scale.setScalar(p.scale);
+  if (p.outline ?? Q.outlines) addOutline(obj, p.outlineWidth ?? Q.outlineWidth ?? 0.04);
+  w.scene.add(obj);
+  const rec = { obj, p, shot };
+  if (shot) shot._props.push(rec);
+  // a character sitting in a vehicle: "driver": "castName" (or a look object)
+  if (p.driver) {
+    const look = typeof p.driver === 'string' ? (spec.cast?.[p.driver] || {}) : p.driver;
+    const act = new Actor({ ...look }, { at: [0, 0, 0], expr: p.driverExpr || 'neutral', actions: p.driverActions || [{ t: 0, do: 'drive', expr: p.driverExpr }], talk: p.driverTalk, seed: 11 }, p.driverHeight || 1.12, p.driverRes || 1);
+    w.scene.add(act.mesh); rec.driver = act; rec.seat = new THREE.Vector3(...(p.seat || (obj.userData.seat ? obj.userData.seat.toArray() : [-0.12, 0.6, -0.42])));
+    (shot ? shot._actors : (w.worldActors ||= [])).push(act);
+  }
+  return rec;
+}
+function applyKeys(rec, tl, w) {
+  const k = keyed(rec.p.keys, tl, w); if (!k) return;
+  if (k.at) { rec.obj.position.set(...k.at); const st = resolve(w, rec.p.keys[0].at || rec.p.at); const dd = Math.hypot(k.at[0] - st[0], k.at[2] - st[2]); (rec.obj.userData.wheels || []).forEach(wh => wh.rotation.x = dd / 0.34); }
+  if (k.rot != null) rec.obj.rotation.y = THREE.MathUtils.degToRad(k.rot);
+  if (k.scale != null) Array.isArray(k.scale) ? rec.obj.scale.set(...k.scale) : rec.obj.scale.setScalar(k.scale);
+}
+
+// ---------- prepare every shot ----------
+for (const s of shots) {
+  const w = getWorld(s.world);
+  s._w = w; s._props = []; s._actors = [];
+  (s.props || []).forEach(p => placeProp(w, p, s));
+  for (const a of s.actors || []) {
+    const look = typeof a.who === 'string' ? (spec.cast?.[a.who] || {}) : (a.who || {});
+    const act = new Actor({ ...look, ...(a.look || {}) }, a, a.height || 2.6, 1);
+    act.who = typeof a.who === 'string' ? a.who : 'actor';
+    w.scene.add(act.mesh); s._actors.push(act);
+  }
+  for (const c of s.crowds || []) {
+    const r = mulberry(c.seed || 5), looks = c.looks || Object.values(spec.cast || {});
+    const center = resolve(w, c.at);
+    for (let i = 0; i < (c.count || 12); i++) {
+      const look = { ...(looks[Math.floor(r() * looks.length)] || {}) };
+      if (c.vary !== false) { look.hairColor = ['#6b4226', '#2b2420', '#c9a24a', '#8a3a22', '#9a9a9a'][Math.floor(r() * 5)]; if (!look.hat || look.hat === 'none') look.hair = ['short', 'messy', 'long', 'bun', 'curly', 'bald'][Math.floor(r() * 6)]; }
+      const pick = (arr, d) => (arr || [d])[Math.floor(r() * (arr || [d]).length)];
+      const ang = r() * Math.PI * 2, rad = Math.sqrt(r()) * (c.radius || 5);
+      const at = [center[0] + Math.cos(ang) * rad * (c.spreadX || 1), center[1], center[2] + Math.sin(ang) * rad * (c.spreadZ || 1)];
+      const a = { at, expr: pick(c.exprs, 'neutral'), pose: pick(c.poses, 'stand'), do: pick(c.actions, 'idle'), seed: Math.floor(r() * 1000), changes: c.changes };
+      const act = new Actor(look, a, (c.height || 2.5) * (0.9 + r() * 0.2), 0.5);
+      act.extra = true; w.scene.add(act.mesh); s._actors.push(act);
+    }
+  }
+  s._fx = addFx(w.scene, (s.fx || []).map(f => ({ ...f, at: resolve(w, f.at), time: (f.time ?? 0) + s.t0, start: f.start != null ? f.start + s.t0 : undefined, end: f.end != null ? f.end + s.t0 : undefined })), { sky: w.sky });
+}
+// ---------- automatic framing (idea from the 3D-cutout kit's frameShot) ----------
+// "camera": {"frame": {"who": ["g1"], "size": "close|medium|full|wide", "angle": "eye|low|high|top", "yaw": 0.3,
+//            "x": 0.5, "headAt": 0.42, "move": "push|pull|arc|drift|hold", "fov": 50}}
+// Places the camera so the heads fill the frame at the chosen size, backs off until every head (and hat) fits, and
+// moves on the "beat" ease: settled first ~0.45 s, one eased move, then a slow drift. Other camera keys still apply.
+const SIZE = { close: 0.36, medium: 0.22, full: 0.14, wide: 0.08 };
+const HEAD_Y = 1 - 250 / 1024, HEAD_R = 150 / 1024;   // head centre and radius as a share of an actor's height (chars/face.js)
+function frameCamera(s) {
+  const c = s.camera, f = c.frame, w = s._w, dur = s.t1 - s.t0, res = (p) => resolve(w, p);
+  const who = f.who ? [].concat(f.who) : null;
+  const acts = s._actors.filter(x => !x.extra && (!who || who.includes(x.who)));
+  const heads = [];
+  for (const x of acts) for (const tt of [0, dur * 0.5, dur]) { const p = x.track(tt, res).pos, h = x.h * (x.a.scale || 1); heads.push({ c: new THREE.Vector3(p[0], p[1] + h * HEAD_Y, p[2]), r: h * HEAD_R }); }
+  if (!heads.length) { console.warn('frame: no actors to frame in shot ' + s.id); return; }
+  const C = heads.reduce((a, h) => a.add(h.c), new THREE.Vector3()).multiplyScalar(1 / heads.length);
+  const r = Math.max(...heads.map(h => h.r)), size = SIZE[f.size] || SIZE.medium;
+  const fov = f.fov ?? c.fov ?? (f.size === 'wide' ? 55 : 50), tv = Math.tan(THREE.MathUtils.degToRad(fov) / 2), aspect = W / H;
+  const el = typeof f.angle === 'number' ? f.angle : ({ eye: 0.04, low: -0.3, high: 0.6, top: 1.05 }[f.angle || 'eye'] ?? 0.04);
+  const yaw0 = f.yaw ?? 0, headAt = f.headAt ?? 0.42, xAt = f.x ?? 0.5;
+  const cam = new THREE.PerspectiveCamera(fov, aspect, 0.05, 2000);
+  const pose = (d, yaw) => {
+    const pos = C.clone().addScaledVector(new THREE.Vector3(Math.sin(yaw) * Math.cos(el), Math.sin(el), Math.cos(yaw) * Math.cos(el)), d);
+    if (pos.y < 0.35) pos.y = 0.35;
+    const dist = C.distanceTo(pos), fwd = C.clone().sub(pos).normalize();
+    const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize(), up = new THREE.Vector3().crossVectors(right, fwd);
+    const look = C.clone().addScaledVector(up, -(0.5 - headAt) * 2 * tv * dist).addScaledVector(right, (0.5 - xAt) * 2 * tv * aspect * dist);
+    return { pos, look };
+  };
+  const fits = (P) => {
+    cam.position.copy(P.pos); cam.lookAt(P.look); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+    const R = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), U = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1);
+    for (const h of heads) for (const p of [h.c.clone().addScaledVector(U, h.r * 1.6), h.c.clone().addScaledVector(R, h.r * 1.15), h.c.clone().addScaledVector(R, -h.r * 1.15)]) {
+      const v = p.project(cam); if (v.z > 1 || Math.abs(v.x) > 0.93 || v.y > 0.95) return false;
+    }
+    return true;
+  };
+  let d = r / (tv * size);
+  const mv = f.move || 'push', sg = f.dir ?? 1;
+  const ends = (d) => mv === 'pull' ? [pose(d, yaw0), pose(d * 1.25, yaw0)]
+    : mv === 'arc' ? [pose(d, yaw0 - 0.2 * sg), pose(d, yaw0 + 0.2 * sg)]
+    : mv === 'drift' ? [pose(d, yaw0 - 0.04 * sg), pose(d, yaw0 + 0.04 * sg)]
+    : mv === 'hold' ? [pose(d, yaw0), pose(d, yaw0)]
+    : [pose(d * 1.22, yaw0), pose(d, yaw0)];
+  for (let i = 0; i < 40 && !ends(d).every(fits); i++) d *= 1.07;   // both ends of the move keep every head in frame
+  const [A, B] = ends(d);
+  const { frame, ...rest } = c;
+  s.camera = { ...rest, from: A.pos.toArray(), to: B.pos.toArray(), look_from: A.look.toArray(), look_to: B.look.toArray(), fov, ease: c.ease || 'beat' };
+  s._size = f.size || 'medium';
+}
+for (const s of shots) { if (s.camera?.frame) frameCamera(s); else if (s.size) s._size = s.size; }
+for (const w of Object.values(worlds)) applyPbr(w.scene);
+
+// "beat" ease: the cut lands settled (tiny drift for ~0.45 s or until camera.move_at), one eased move of 0.5-0.9 s
+// (camera.move_dur) covers 85 % of the way, then a slow linear drift to the end of the shot.
+function beatEase(s) {
+  const c = s.camera || {}, T = Math.max(0.3, s.t1 - s.t0);
+  const t1 = Math.min(c.move_at ?? 0.45, T * 0.4), t2 = Math.min(T * 0.85, t1 + THREE.MathUtils.clamp(c.move_dur ?? 0.8, 0.5, 0.9));
+  return (u) => { const t = u * T; if (t <= t1) return 0.04 * t / t1; if (t <= t2) return 0.04 + 0.81 * ease.inout((t - t1) / (t2 - t1)); return 0.85 + 0.15 * (t - t2) / Math.max(1e-3, T - t2); };
+}
+
+function mulberry(a) { return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+// voice level for lip-sync (timing.env: 30 values per second, 0..1)
+const ENV = timing?.env || null;
+const mouthAt = ENV ? (t) => { const i = t * 30, a = ENV[Math.floor(i)] || 0, b = ENV[Math.floor(i) + 1] || 0; return Math.min(1, (a + (b - a) * (i % 1)) * 1.25); } : null;
+
+// ---------- render one moment ----------
+function shotAt(t) { for (let i = shots.length - 1; i >= 0; i--) if (t >= shots[i].t0) return shots[i]; return shots[0]; }
+
+// camera pose of a shot at progress u (0..1). Outside 0..1 the move keeps its speed (used during transitions so the
+// motion carries through the cut). "from": "continue" starts where the previous shot's camera ended.
+function camPose(s, u) {
+  const w = s._w, c = s.camera || {}, e = c.ease === 'beat' ? (s._beat ||= beatEase(s)) : ease[c.ease || 'drift'];
+  if (u < 0 || u > 1) { const a = u < 0 ? 0 : 1, b = u < 0 ? 0.04 : 0.96, P = camPose(s, a), Q = camPose(s, b), k = (u - a) / (a - b);
+    return { pos: P.pos.clone().addScaledVector(P.pos.clone().sub(Q.pos), k), look: P.look.clone().addScaledVector(P.look.clone().sub(Q.look), k) }; }
+  if (c.orbit) {
+    const ob = c.orbit, ctr = resolve(w, ob.center), ang = THREE.MathUtils.degToRad(ob.from + (ob.to - ob.from) * e(u));
+    return { pos: new THREE.Vector3(ctr[0] + Math.cos(ang) * ob.radius, ctr[1] + (ob.height ?? 2), ctr[2] + Math.sin(ang) * ob.radius), look: new THREE.Vector3(...resolve(w, ob.look || ob.center)) };
+  }
+  const prev = shots[shots.indexOf(s) - 1], cont = (c.from === 'continue' || c.continue) && prev && prev._w === w ? camPose(prev, 1) : null;
+  const k = c.tilt != null ? 0.4 * u + 0.6 * e(Math.max(0, (u - c.tilt) / (1 - c.tilt))) : e(u);
+  const kl = c.tilt != null ? e(Math.max(0, (u - c.tilt) / (1 - c.tilt))) : k;
+  const from = cont ? cont.pos : new THREE.Vector3(...resolve(w, c.from === 'continue' ? c.to : c.from));
+  const to = c.to ? new THREE.Vector3(...resolve(w, c.to)) : from.clone();
+  const lf = cont && !c.look_from ? cont.look : new THREE.Vector3(...resolve(w, c.look_from || c.look));
+  const lt = new THREE.Vector3(...resolve(w, c.look_to || c.look || c.look_from));
+  return { pos: new THREE.Vector3().lerpVectors(from, to, k), look: new THREE.Vector3().lerpVectors(lf, lt, kl) };
+}
+// Gaussian-smoothed camera (same idea as animation-engine's Shot(sd=.145)): averages the keyed path over a short
+// window so starts, stops and direction changes never jerk. camera.smooth / quality.smooth = width in seconds (0 = off).
+function smoothCam(s, u) {
+  const c = s.camera || {}, sd = c.smooth ?? Q.smooth ?? 0.145, dur = Math.max(1e-3, s.t1 - s.t0);
+  if (!sd || c.orbit) return camPose(s, u);
+  const pos = new THREE.Vector3(), look = new THREE.Vector3(); let sum = 0;
+  for (let k = -4; k <= 4; k++) {
+    const dt = k * sd * 0.6, wgt = Math.exp(-0.5 * (dt / sd) ** 2), P = camPose(s, u + dt / dur);
+    pos.addScaledVector(P.pos, wgt); look.addScaledVector(P.look, wgt); sum += wgt;
+  }
+  return { pos: pos.multiplyScalar(1 / sum), look: look.multiplyScalar(1 / sum) };
+}
+// how far the image moves per frame (radians of view): drives automatic motion blur on fast camera moves
+function camSpeed(s, t) {
+  const dur = Math.max(1e-3, s.t1 - s.t0), f = 1 / (spec.fps || 30);
+  const A = smoothCam(s, (t - s.t0) / dur), B = smoothCam(s, (t + f - s.t0) / dur);
+  const da = A.look.clone().sub(A.pos).normalize().angleTo(B.look.clone().sub(B.pos).normalize());
+  return da + A.pos.distanceTo(B.pos) / Math.max(1, A.pos.distanceTo(A.look));
+}
+
+// the camera of shot s at global time t (u = progress, may run past 0..1 during a transition)
+function camState(s, t, u) {
+  const c = s.camera || {}, tl = t - s.t0;
+  const { pos, look } = smoothCam(s, u);
+  // handheld drift + shake impulses [{t, amp, dur}]
+  pos.x += Math.sin(t * 1.3) * 0.02; pos.y += Math.sin(t * 1.7 + 1) * 0.015;
+  let sh = c.shake || 0; for (const im of s.shake || []) { const d = tl - im.t; if (d >= 0 && d < (im.dur || 0.6)) sh += im.amp * (1 - d / (im.dur || 0.6)); }
+  if (sh) { pos.x += Math.sin(t * 61) * sh * 0.3; pos.y += Math.sin(t * 73 + 2) * sh * 0.3; look.x += Math.sin(t * 57) * sh * 0.2; }
+  return { pos, look, fov: c.fov || 50 };
+}
+// sun "behind" the subject (shadows run toward the lens, rim on the figures) or "front" (lights signs and smoke),
+// seen from the shot's first camera pose: shot.sun > world.sun; {mode, az, el} for custom angles (radians)
+function aimShotSun(s, w) {
+  const sky = w.sky; sky.sunDir0 ||= sky.sunDir.clone();
+  let m = s.sun ?? w.def.sun; if (typeof m === 'string') m = { mode: m };
+  if (!m || (m.mode !== 'behind' && m.mode !== 'front')) { sky.sunDir.copy(sky.sunDir0); return; }
+  const P = camPose(s, 0), v = P.look.clone().sub(P.pos).setY(0).normalize();
+  if (m.mode === 'front') v.negate();
+  v.applyAxisAngle(new THREE.Vector3(0, 1, 0), -(m.az ?? 0.6));
+  const el = m.el ?? (m.mode === 'front' ? 0.7 : 0.55);
+  sky.sunDir.set(v.x * Math.cos(el), Math.sin(el), v.z * Math.cos(el)).normalize();
+}
+
+function stateAt(t, only) {
+  const s = only || shotAt(t), w = s._w, tl = t - s.t0, dur = s.t1 - s.t0, u = only ? tl / dur : Math.min(1, Math.max(0, tl / dur));
+  // visibility: only this shot's actors/props in this world
+  for (const o of shots) if (o._w === w) { o._props.forEach(r => r.obj.visible = o === s); o._actors.forEach(x => x.mesh.visible = o === s); }
+  // camera
+  const { pos, look, fov } = camState(s, t, u);
+  camera.position.copy(pos); camera.fov = fov; camera.updateProjectionMatrix(); camera.lookAt(look); camera.updateMatrixWorld();
+  renderer.toneMappingExposure = s.exposure ?? w.exposure;
+  // world + shot animation
+  w.updates.forEach(f => f(t, camera)); s._fx(t, camera);
+  s._props.forEach(r => applyKeys(r, Math.max(0, tl), w));
+  for (const r of [...s._props, ...(w.worldProps || [])]) if (r.driver) { r.obj.updateMatrixWorld(true); const v = r.seat.clone().applyMatrix4(r.obj.matrixWorld); r.driver.a.at = [v.x, v.y, v.z]; }
+  for (const x of w.worldActors || []) { x.mesh.visible = !s.hideExtras; if (!s.hideExtras) x.update(t, t, camera, (p) => resolve(w, p), mouthAt); }
+  for (const x of s._actors) x.update(Math.max(0, tl), t, camera, (p) => resolve(w, p), mouthAt); // before its start (transition) a shot holds its first pose
+  if (w.sky) {
+    aimShotSun(s, w);
+    const dist = camera.position.distanceTo(look);
+    aimSun(w.sky, s.focus ? new THREE.Vector3(...resolve(w, s.focus)) : look.clone().setY(0), s.shadow || THREE.MathUtils.clamp(dist * 1.3, 18, 120));
+  }
+  return { s, w, look };
+}
+
+// depth of field: on by default for close/medium shots, focused on what the camera looks at
+function dofFor(s, look) {
+  const d = s.dof ?? Q.dof ?? 'auto'; if (d === false) return null;
+  const dist = camera.position.distanceTo(look);
+  if (d === 'auto') { const a = THREE.MathUtils.clamp((11 - dist) / 7, 0, 1); return a > 0.05 ? { focus: dist, aperture: a } : null; }
+  return { focus: typeof d.focus === 'number' ? d.focus : dist, aperture: d.aperture ?? 1, maxblur: d.maxblur };
+}
+
+function renderShot(t, only) {
+  const { s, w, look } = stateAt(t, only);
+  const g = { ...(Q.grade || {}), ...(w.def.grade || {}), ...(s.grade || {}), dof: post ? dofFor(s, look) : null };
+  let mb = only ? 1 : (s.motionBlur ?? Q.motionBlur ?? 'auto');
+  if (mb === 'auto') { const v = camSpeed(s, t); mb = v > 0.03 ? 5 : v > 0.012 ? 3 : 1; }   // blur only fast moves
+  if (Q.pathtrace) return pathTraced(w, s, g, t);
+  if (!post) return renderer.render(w.scene, camera);
+  if (mb > 1) { const fps = spec.fps || 30, shutter = (Q.shutter ?? 0.5) / fps; post.renderBlur(mb, (k) => stateAt(Math.min(s.t1 - 1e-4, t + (k / mb) * shutter), s), w.scene, camera, t, g); }
+  else post.render(w.scene, camera, t, g);
+}
+
+// ---------- transitions: which one plays around each cut ----------
+// shot.transition (into that shot) > spec.transition > "auto". String ("whip") or {type, dur, dir:[x,y], color}.
+const TDUR = { dissolve: 0.5, dip: 0.6, flash: 0.3, whip: 0.32, push: 0.42, zoom: 0.36, luma: 0.6, wipe: 0.5, blur: 0.5 };
+function autoTransition(A, B) {
+  if (A._w !== B._w) return { type: 'dissolve', dur: 0.55 };           // new place or time: soft dissolve
+  const a = camPose(A, 1), b = camPose(B, 0), da = a.pos.distanceTo(a.look), db = b.pos.distanceTo(b.look);
+  if (db < da * 0.6) return { type: 'zoom' };                          // wide -> close-up: punch in
+  if (db > da * 1.7) return { type: 'blur' };                           // close-up -> wide: rack focus out/in
+  const fwd = a.look.clone().sub(a.pos).normalize(), right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
+  const fwdB = b.look.clone().sub(b.pos).normalize(), turn = right.dot(fwdB), side = right.dot(b.pos.clone().sub(a.pos)) + turn * 6;
+  if (Math.abs(side) > 1.2 || fwd.dot(fwdB) < 0.6) return { type: 'whip', dir: [side > 0 ? -1 : 1, 0] }; // camera swings: whip pan that way
+  return { type: 'dissolve', dur: 0.35 };                              // small change: quick dissolve
+}
+const TRANS = shots.map((B, k) => {
+  if (!k) return null;
+  const A = shots[k - 1]; let tr = B.transition ?? spec.transition ?? Q.transition ?? 'auto';
+  if (tr === false) return null;
+  if (typeof tr === 'string') tr = { type: tr };
+  if (tr.type === 'cut') return null;
+  if (tr.type === 'auto') { const au = autoTransition(A, B); tr = { ...au, ...tr, type: au.type }; }
+  const dur = Math.min(tr.dur ?? TDUR[tr.type] ?? 0.45, (A.t1 - A.t0) * 0.6, (B.t1 - B.t0) * 0.6);
+  return { ...tr, k, dur, a: B.t0 - dur / 2, b: B.t0 + dur / 2 };
+});
+const TR = makeTransition(renderer, W, H);
+window.TRANSITIONS = TRANS.filter(Boolean).map(x => ({ into: shots[x.k].id, type: x.type, dur: +x.dur.toFixed(2) }));
+
+window.renderAt = async (t) => {
+  const tr = TRANS.find(x => x && t >= x.a && t < x.b);
+  if (!tr) return renderShot(t);
+  // both shots at the same moment (the outgoing one keeps moving past its cut, the incoming one already runs), blended
+  await renderShot(t, shots[tr.k - 1]); TR.grabA();
+  await renderShot(t, shots[tr.k]); TR.grabB();
+  TR.draw(tr.type, (t - tr.a) / tr.dur, tr);
+};
+
+// ---- experimental: physically based path tracing (three-gpu-pathtracer). Slow: use a real GPU.
+// quality.pathtrace: { samples: 64, bounces: 4, tiles: 2 }. Particles/sprites (smoke, rain, sunbeams) are drawn on top
+// with the rasteriser; colour grade is applied after. Characters stay flat cut-outs (alphaTest).
+let PT = null;
+async function initPathTracer() {
+  const { WebGLPathTracer, DenoiseMaterial } = await import('three-gpu-pathtracer');
+  const { FullScreenQuad } = await import('three/addons/postprocessing/Pass.js');
+  const pt = new WebGLPathTracer(renderer);
+  const o = Q.pathtrace === true ? {} : Q.pathtrace;
+  pt.renderDelay = 0; pt.fadeDuration = 0; pt.minSamples = 1; pt.dynamicLowRes = false; pt.rasterizeScene = false;
+  pt.bounces = o.bounces ?? 4; pt.filterGlossyFactor = 0.5; pt.tiles.set(o.tiles ?? 2, o.tiles ?? 2);
+  const den = o.denoise === false ? null : new FullScreenQuad(new DenoiseMaterial({ sigma: o.sigma ?? 4, threshold: o.threshold ?? 0.12, kSigma: 1, transparent: true, premultipliedAlpha: renderer.getContextAttributes().premultipliedAlpha }));
+  if (den) pt.renderToCanvas = false;
+  PT = { pt, o, den, world: null, fbTex: new THREE.FramebufferTexture(W, H), depthMat: new THREE.MeshBasicMaterial({ colorWrite: false }) };
+}
+// the path tracer needs an equirectangular HDR environment (not a PMREM cube): the real HDRI, or a sky gradient
+function gradientEquirect(p) {
+  const Wd = 64, Hd = 32, d = new Uint16Array(Wd * Hd * 4), c = new THREE.Color(), H = THREE.DataUtils.toHalfFloat;
+  const hor = new THREE.Color(p?.hor || '#8a8a8a'), mid = new THREE.Color(p?.mid || '#9a9a9a'), zen = new THREE.Color(p?.zen || '#a0a0a0'), gnd = new THREE.Color(p?.hemiG || '#5a5550');
+  for (let y = 0; y < Hd; y++) { const v = 1 - (y + 0.5) / Hd; // 1 = up
+    if (v > 0.5) { const k = (v - 0.5) * 2; c.copy(hor).lerp(mid, Math.min(1, k * 2)).lerp(zen, Math.max(0, k * 2 - 1)); } else c.copy(gnd).multiplyScalar(0.6);
+    for (let x = 0; x < Wd; x++) { const i = (y * Wd + x) * 4; d[i] = H(c.r * 1.4); d[i + 1] = H(c.g * 1.4); d[i + 2] = H(c.b * 1.4); d[i + 3] = H(1); } }
+  const t = new THREE.DataTexture(d, Wd, Hd, THREE.RGBAFormat, THREE.HalfFloatType); t.mapping = THREE.EquirectangularReflectionMapping; t.flipY = false; t.needsUpdate = true; return t;
+}
+function fxObjects(scene) { const l = []; scene.traverse(o => { if (o.visible && (o.isSprite || o.isPoints || (o.isMesh && o.material?.transparent && o.material.blending === THREE.AdditiveBlending))) l.push(o); }); return l; }
+async function pathTraced(w, s, g, t) {
+  const { pt, o } = PT, scene = w.scene;
+  const fx = fxObjects(scene); fx.forEach(f => (f.visible = false));
+  const env = scene.environment, envI = scene.environmentIntensity;
+  scene.environment = scene.userData.ptEnv ||= (scene.userData.equirect?.isDataTexture ? scene.userData.equirect : gradientEquirect(scene.userData.skyPreset));
+  pt.setScene(scene, camera); PT.world = w; // actors move and repaint every frame, so the scene is re-sent each frame
+  scene.environment = env; scene.environmentIntensity = envI;
+  pt.reset();
+  const n = o.samples ?? 64, t0 = performance.now();
+  while (pt.samples < n && performance.now() - t0 < (o.timeout ?? 600) * 1000) { pt.renderSample(); if (pt.isCompiling) await new Promise(r => setTimeout(r, 30)); }
+  if (o.debugRaw) return;
+  if (PT.den) { // edge-preserving denoise of the accumulated image, drawn to the canvas
+    PT.den.material.map = pt.target.texture; renderer.setRenderTarget(null); renderer.autoClear = false; renderer.clear(); PT.den.render(renderer); renderer.autoClear = true;
+  }
+  // particles on top, depth-tested against the raster depth of the scene
+  fx.forEach(f => (f.visible = true));
+  const ac = renderer.autoClear; renderer.autoClear = false; renderer.clearDepth();
+  const vis = []; scene.traverse(x => { if (x.isMesh && !fx.includes(x) && x.visible) vis.push(x); });
+  const bg = scene.background; scene.background = null; // a background would clear the path-traced image
+  scene.overrideMaterial = PT.depthMat; fx.forEach(f => (f.visible = false)); renderer.render(scene, camera);
+  scene.overrideMaterial = null; fx.forEach(f => (f.visible = true)); vis.forEach(x => (x.visible = false));
+  renderer.render(scene, camera); scene.background = bg;
+  vis.forEach(x => (x.visible = true)); renderer.autoClear = ac;
+  // colour grade on the finished image
+  if (post) { renderer.copyFramebufferToTexture(PT.fbTex); post.gradeOnly(PT.fbTex, t, g); }
+}
+
+// ---------- checks (ideas from the cutout kit's board audit and animation-engine's camera check) ----------
+// audit(t): where every main actor's head is on screen, and whether something solid hides the face
+const ray = new THREE.Raycaster();
+function solid(o) {
+  if (!o.isMesh || o.userData.cutout || o.userData.outline) return false;
+  const m = Array.isArray(o.material) ? o.material[0] : o.material;
+  if (!m || m.side === THREE.BackSide || m.alphaTest > 0 || m.blending === THREE.AdditiveBlending || (m.transparent && (m.opacity ?? 1) < 0.6)) return false;
+  for (let p = o; p; p = p.parent) if (!p.visible) return false;
+  return true;
+}
+window.audit = (t) => {
+  const { s, w } = stateAt(t);
+  w.scene.updateMatrixWorld(true);
+  const R = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), U = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+  const scr = (p) => { const v = p.clone().project(camera); return { x: (v.x + 1) / 2, y: (1 - v.y) / 2, front: v.z < 1 }; };
+  const actors = [];
+  for (const x of s._actors) {
+    if (x.extra) continue;
+    const h = x.h * Math.abs(x.mesh.scale.y), c = x.mesh.position.clone().add(new THREE.Vector3(0, h * HEAD_Y, 0)), r = h * HEAD_R;
+    const mid = scr(c), top = scr(c.clone().addScaledVector(U, r)), bot = scr(c.clone().addScaledVector(U, -r));
+    const L = scr(c.clone().addScaledVector(R, -r)), Rt = scr(c.clone().addScaledVector(R, r));
+    const inView = mid.front && Rt.x > 0 && L.x < 1 && bot.y > 0 && top.y < 1;
+    let hidden = false;
+    if (inView) {
+      const dir = c.clone().sub(camera.position), dist = dir.length(); ray.set(camera.position, dir.normalize()); ray.near = 0.05; ray.far = Math.max(0.1, dist - r * 1.3); ray.camera = camera;
+      try { hidden = ray.intersectObject(w.scene, true).some(hit => solid(hit.object)); } catch (e) { console.warn('audit raycast', e.message); }
+    }
+    actors.push({ who: x.who || 'actor', x: +mid.x.toFixed(3), y: +mid.y.toFixed(3), size: +(bot.y - top.y).toFixed(3), inView,
+      cut: inView && (top.y < 0 || bot.y > 1 || L.x < 0 || Rt.x > 1), hidden });
+  }
+  return { shot: s.id, t, size: s._size || null, actors };
+};
+// camAt(t): the camera without drawing anything (for the motion check: build/camera.json)
+window.camAt = (t) => {
+  const s = shotAt(t), u = Math.min(1, Math.max(0, (t - s.t0) / (s.t1 - s.t0))), P = camState(s, t, u);
+  return { s: s.id, p: P.pos.toArray().map(v => +v.toFixed(4)), l: P.look.toArray().map(v => +v.toFixed(4)), f: P.fov };
+};
+// board(items): one labelled frame per item [{t, label, bad}] on a contact sheet (caption band dashed)
+window.board = async (items, cols = 6) => {
+  const tw = 270, th = Math.round(tw * H / W), gap = 8, rows = Math.ceil(items.length / cols);
+  const cv = document.createElement('canvas'); cv.width = cols * (tw + gap) + gap; cv.height = rows * (th + gap) + gap;
+  const g = cv.getContext('2d'); g.fillStyle = '#130d1c'; g.fillRect(0, 0, cv.width, cv.height);
+  for (let i = 0; i < items.length; i++) {
+    await window.renderAt(items[i].t);
+    const x = gap + (i % cols) * (tw + gap), y = gap + Math.floor(i / cols) * (th + gap);
+    g.drawImage(renderer.domElement, x, y, tw, th);
+    g.setLineDash([5, 4]); g.lineWidth = 1.5; g.strokeStyle = 'rgba(255,210,60,.6)'; g.strokeRect(x + 1, y + th * 0.64, tw - 2, th * 0.13); g.setLineDash([]);
+    g.font = 'bold 22px Inter, Arial, sans-serif'; g.lineWidth = 5; g.strokeStyle = '#130d1c'; g.fillStyle = items[i].bad ? '#ff6b6b' : '#ffffff';
+    g.strokeText(items[i].label, x + 8, y + 28); g.fillText(items[i].label, x + 8, y + 28);
+    if (items[i].bad) { g.lineWidth = 4; g.strokeStyle = '#ff6b6b'; g.strokeRect(x + 2, y + 2, tw - 4, th - 4); }
+  }
+  return cv.toDataURL('image/jpeg', 0.86);
+};
+
+window.SHOTS = shots.map(s => ({ id: s.id, t0: s.t0, t1: s.t1, world: s.world, size: s._size || null }));
+window.grab = async (t, q = 0.92) => { await window.renderAt(t); return renderer.domElement.toDataURL('image/jpeg', q); };
+if (Q.pathtrace) await initPathTracer();
+window.READY = true;

@@ -1,0 +1,772 @@
+#!/usr/bin/env python3
+"""Media Risk Skill - local dashboard for the shorts-studio skill.
+
+  python3 dashboard/server.py                 # opens http://127.0.0.1:8765
+  python3 dashboard/server.py --port 9000 --home ~/MediaRiskStudio
+
+Create a video from a brief (Claude Code writes the script + spec headless, using your Claude subscription),
+render it in a queue, check risks (facts, sensitive content, licences, secrets, technical specs) and approve the
+final video. Everything stays on this computer: the server only listens on 127.0.0.1.
+Keys (ELEVENLABS_API_KEY, SKETCHFAB_TOKEN) are read from the environment only and never shown or saved.
+"""
+import argparse, hashlib, json, os, re, shutil, signal, subprocess, sys, threading, time, unicodedata, uuid, webbrowser
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+from pathlib import Path
+from urllib.parse import urlparse, parse_qs, unquote
+
+HERE = Path(__file__).resolve().parent
+SKILL = HERE.parent
+HOME = Path(os.environ.get("MRS_HOME", Path.home() / "MediaRiskStudio")).expanduser()
+CLAUDE = os.environ.get("MRS_CLAUDE", "claude")
+
+
+def refresh_path():
+    """Tools installed after Explorer started (winget ffmpeg, Claude Code in ~/.local/bin) are missing from the PATH a
+    double-clicked .bat inherits. Re-read the saved PATH and add the usual install folders."""
+    parts = os.environ.get("PATH", "").split(os.pathsep)
+    extra = [str(Path.home() / ".local/bin")]
+    if os.name == "nt":
+        try:
+            import winreg
+            for root, key in ((winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment"), (winreg.HKEY_CURRENT_USER, "Environment")):
+                with winreg.OpenKey(root, key) as k: extra += os.path.expandvars(winreg.QueryValueEx(k, "Path")[0]).split(";")
+        except OSError:
+            pass
+        extra.append(os.path.expandvars(r"%LOCALAPPDATA%\Microsoft\WinGet\Links"))
+    os.environ["PATH"] = os.pathsep.join(dict.fromkeys(x for x in parts + extra if x))
+
+
+refresh_path()
+PY = "python" if os.name == "nt" else "python3"   # what Claude should type in its shell
+SK = SKILL.as_posix()
+LOCK = threading.RLock()
+JOBS = []            # newest last
+PROCS = {}           # job id -> Popen
+WAKE = threading.Event()
+
+
+# ---------------------------------------------------------------- helpers
+def now(): return time.strftime("%Y-%m-%d %H:%M:%S")
+def videos(): d = HOME / "videos"; d.mkdir(parents=True, exist_ok=True); return d
+def rjson(p, default=None):
+    try: return json.loads(Path(p).read_text(encoding="utf-8"))
+    except Exception: return default
+def wjson(p, data):
+    p = Path(p); tmp = p.with_suffix(p.suffix + ".tmp"); tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8"); tmp.replace(p)
+
+
+def ideas_dir(): d = HOME / "ideas"; d.mkdir(parents=True, exist_ok=True); return d
+
+
+def load_ideas(rid):
+    if not re.fullmatch(r"[a-f0-9]{8}", rid or ""): raise ValueError("bad id")
+    d = rjson(ideas_dir() / rid / "ideas.json", None)
+    items = d.get("ideas") if isinstance(d, dict) else d if isinstance(d, list) else None
+    items = [i for i in (items or []) if isinstance(i, dict)]
+    return sorted(items, key=lambda i: -(i.get("fit") or 0) if isinstance(i.get("fit"), (int, float)) else 0)
+
+
+def ideas_runs():
+    with LOCK: jobs = {j["id"]: j for j in JOBS if j["kind"] == "ideas"}
+    out = []
+    for d in sorted(ideas_dir().iterdir(), key=lambda x: x.stat().st_mtime, reverse=True)[:30]:
+        if not d.is_dir() or not re.fullmatch(r"[a-f0-9]{8}", d.name): continue
+        m = rjson(d / "meta.json", {}) or {}; j = jobs.get(d.name, {})
+        out.append({"id": d.name, "created": m.get("created"), "opts": m.get("opts", {}), "note": j.get("note", ""), "status": j.get("status", "done" if (d / "ideas.json").exists() else "failed"),
+                    "count": len(load_ideas(d.name)) if (d / "ideas.json").exists() else 0})
+    return out
+
+
+def slugify(text):
+    text = text.replace("đ", "d").replace("Đ", "D")
+    s = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
+    s = re.sub(r"[^a-z0-9]+", "-", s).strip("-")[:40].strip("-") or "video"
+    base, k = s, 2
+    while (videos() / s).exists(): s = f"{base}-{k}"; k += 1
+    return s
+
+
+def proj_dir(slug):
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,60}", slug or ""): raise ValueError("bad project id")
+    return videos() / slug
+
+
+def review(slug):
+    r = rjson(proj_dir(slug) / "review.json", None) or {}
+    r.setdefault("versions", []); r.setdefault("history", []); r.setdefault("acks", {}); r.setdefault("brief", {})
+    return r
+
+
+def save_review(slug, r): wjson(proj_dir(slug) / "review.json", r)
+
+
+def log_event(slug, action, note=""):
+    r = review(slug); r["history"].append({"t": now(), "action": action, "note": note}); save_review(slug, r)
+
+
+def save_jobs():
+    with LOCK: wjson(HOME / "jobs.json", [{k: v for k, v in j.items() if not k.startswith("_")} for j in JOBS[-200:]])
+
+
+def pylibs():
+    try:
+        import numpy, scipy, soundfile  # noqa: F401
+        return True
+    except Exception:
+        return False
+
+
+def chatterbox_ok():
+    paths = rjson(SKILL / "voice_paths.json", {}) or {}
+    py = os.environ.get("CHATTERBOX_PY") or paths.get("chatterbox_py") or str(Path.home() / ".venvs/chatterbox" / ("Scripts/python.exe" if os.name == "nt" else "bin/python"))
+    return Path(py).exists()
+
+
+def tools():
+    return {"claude": bool(shutil.which(CLAUDE)), "ffmpeg": bool(shutil.which("ffmpeg") and shutil.which("ffprobe")), "node": bool(shutil.which("node")),
+            "engine": (SKILL / "engine/node_modules/three").exists() and (SKILL / "engine/node_modules/playwright").exists(),
+            "pylibs": pylibs(), "gitbash": os.name != "nt" or bool(shutil.which("bash")), "windows": os.name == "nt",
+            "eleven": bool(os.environ.get("ELEVENLABS_API_KEY")), "chatterbox": chatterbox_ok(), "sketchfab": bool(os.environ.get("SKETCHFAB_TOKEN")),
+            "skill": str(SKILL), "home": str(HOME), "models": len((rjson(SKILL / "engine/assets/manifest.json", {}) or {}).get("models", {})),
+            "surfaces": len((rjson(SKILL / "engine/assets/manifest.json", {}) or {}).get("surfaces", {}))}
+
+
+# ---------------------------------------------------------------- project status
+def engine_of(p, brief=None):
+    """'studio' (the three.js engine: engine/ + scripts/build.py, the only one) or a retired engine ('cutout', 'ae'):
+    projects made with those keep their rendered versions but can no longer be rendered or revised."""
+    spec = rjson(p / "spec.json", {}) or {}
+    if spec.get("engine") in RETIRED: return spec["engine"]
+    return "studio"
+
+
+ENGINES = ("studio",)
+RETIRED = ("cutout", "ae")          # removed 2026-12-22; their builds wrote out/build.json + out/<q>.final.mp4
+def retired(p): return engine_of(p) in RETIRED
+
+
+def output_file(p):
+    spec = rjson(p / "spec.json", {}) or {}
+    if retired(p):
+        b = rjson(p / "out/build.json", {}) or {}
+        if b.get("final") and Path(b["final"]).exists(): return Path(b["final"])
+        for q in ("preview", "final", "draft"):
+            if (p / f"out/{q}.final.mp4").exists(): return p / f"out/{q}.final.mp4"
+        return p / "out/draft.final.mp4"
+    return p / (spec.get("output", "final") + ".mp4")
+
+
+def ae_checks(p):
+    """Flatten out/checks.json (head, rim, feet, camera) for the UI."""
+    c = rjson(p / "out/checks.json", None)
+    if not isinstance(c, dict): return None
+    rows = []
+    for group in ("head", "rim", "camera"):
+        for name, r in (c.get(group) or {}).items():
+            if isinstance(r, dict): rows.append({"group": group, "name": name, "passed": bool(r.get("passed"))})
+    if isinstance(c.get("feet"), dict): rows.append({"group": "feet", "name": "1080x1920", "passed": bool(c["feet"].get("passed"))})
+    return {"passed": bool(c.get("passed")), "rows": rows}
+
+
+def cutout_checks(p):
+    """out/board_checks.txt (the kit's framing audit) grouped per shot and problem for the UI."""
+    f = p / "out/board_checks.txt"
+    if not f.exists(): return None
+    txt = f.read_text(encoding="utf-8", errors="replace")
+    if txt.startswith("framing: clean"):
+        return {"passed": True, "rows": [{"group": "khung hình", "name": "đầu, mặt, phụ đề, camera", "passed": True}]}
+    seen = {}
+    for m in re.finditer(r"^shot (\d+) t [\d.]+ (\S+) (\S+)", txt, re.M):
+        seen.setdefault((int(m[1]), m[3]), set()).add(m[2])
+    rows = [{"group": f"cảnh {k[0]}", "name": f"{k[1]} ({', '.join(sorted(v))[:40]})", "passed": False} for k, v in sorted(seen.items())]
+    return {"passed": False, "rows": rows[:40]}
+
+
+def studio_checks(p):
+    """build/checks.json from scripts/checks.py: camera motion (spike, whip, still) and framing (stills/board_checks.txt)."""
+    c = rjson(p / "build/checks.json", None)
+    if not isinstance(c, dict): return None
+    rows = []
+    cam, frm = c.get("camera"), c.get("framing")
+    if cam:
+        if cam.get("passed"): rows.append({"group": "camera", "name": "không giật, không lia quá nhanh, không đứng im", "passed": True})
+        for x in cam.get("fails", []):
+            rows.append({"group": f"cảnh {x['shot']}", "name": {"spike": "camera giật", "whip": "lia quá nhanh", "still": "camera đứng im"}.get(x["what"], x["what"]) + f" ({x['t']} s)", "passed": False})
+    if frm:
+        if frm.get("passed"): rows.append({"group": "khung hình", "name": "đầu, mặt, phụ đề, có người", "passed": True})
+        names = {"head-cut": "cắt đầu", "in-band": "mặt dưới phụ đề", "no-person": "không có người", "hidden": "mặt bị che", "tiny": "nhân vật quá nhỏ"}
+        for x in frm.get("issues", []):
+            rows.append({"group": f"cảnh {x['shot']}", "name": names.get(x["what"], x["what"]) + ("" if x["who"] == "-" else f" ({x['who']})"), "passed": False})
+    return {"passed": bool(c.get("passed")), "rows": rows[:40]}
+
+
+def checks_of(p):
+    e = engine_of(p)
+    return cutout_checks(p) if e == "cutout" else ae_checks(p) if e == "ae" else studio_checks(p)
+
+
+def project_status(slug):
+    p = proj_dir(slug); r = review(slug)
+    with LOCK:
+        active = [j for j in JOBS if j["slug"] == slug and j["status"] in ("queued", "running")]
+    if active:
+        j = active[0]; return {"create": "writing", "revise": "writing", "risk": "checking"}.get(j["kind"], "rendering")
+    if not (p / "spec.json").exists():
+        with LOCK: last = [j for j in JOBS if j["slug"] == slug]
+        return "failed" if r.get("failed") or (last and last[-1]["status"] in ("failed", "cancelled")) else "new"
+    if r.get("status") in ("approved", "changes") and r["versions"] and r.get("status_version") == r["versions"][-1]["v"]: return r["status"]
+    if r["versions"]: return "review"
+    return "draft"
+
+
+def summary(slug):
+    p = proj_dir(slug); r = review(slug); spec = rjson(p / "spec.json", {}) or {}
+    thumb = None
+    if r["versions"] and (p / r["versions"][-1].get("thumb", "x")).exists(): thumb = r["versions"][-1]["thumb"]
+    elif (p / "stills").exists():
+        st = sorted(x.name for x in (p / "stills").glob("*.jpg"))
+        if st: thumb = "stills/" + st[0]
+    if not thumb and (p / "out/grid.jpg").exists(): thumb = "out/grid.jpg"
+    t = spec.get("title") or (r["brief"].get("topic") or slug).strip().split("\n")[0]
+    return {"slug": slug, "title": t if len(t) <= 90 else t[:87] + "…", "status": project_status(slug),
+            "created": r.get("created", ""), "updated": time.strftime("%Y-%m-%d %H:%M", time.localtime(p.stat().st_mtime)),
+            "thumb": thumb, "versions": len(r["versions"]), "engine": engine_of(p, r.get("brief")), "retired": retired(p),
+            "worlds": sorted({w.get("theme", "?") for w in (spec.get("worlds") or {}).values()})}
+
+
+def detail(slug):
+    p = proj_dir(slug); r = review(slug); spec = rjson(p / "spec.json", {}) or {}
+    stills = sorted("stills/" + x.name for x in (p / "stills").glob("t*.jpg")) if (p / "stills").exists() else []
+    if (p / "out").exists():   # animation engine: still frames, contact sheet
+        stills += sorted("out/" + x.name for x in (p / "out").glob("frame-*.png"))
+        if (p / "out/stills_sheet.jpg").exists(): stills.append("out/stills_sheet.jpg")   # cutout --stills
+    with LOCK: jobs = [{k: v for k, v in j.items() if not k.startswith("_")} for j in JOBS if j["slug"] == slug][-12:]
+    return {**summary(slug), "brief": r["brief"], "versions": r["versions"], "history": r["history"][-50:],
+            "script": spec.get("script", ""), "shots": len(spec.get("shots", [])) or len(re.findall(r"\[\[", spec.get("script", ""))), "voice": spec.get("voice", {}),
+            "music": (spec.get("music") or {}).get("mood"), "publish": rjson(p / "publish.json", {}) or {},
+            "sources": (p / "sources.md").read_text(encoding="utf-8") if (p / "sources.md").exists() else "",
+            "stills": stills, "jobs": jobs, "approved_version": r.get("approved_version"), "credits": credits_text(slug),
+            "sheet": next((s for s in ("stills/board.jpg", "out/board.jpg", "out/sheet.jpg", "sheet.jpg") if (p / s).exists()), None), "checks": checks_of(p)}
+
+
+# ---------------------------------------------------------------- risk checks
+SENSITIVE = {
+    "high": [r"swastika", r"hakenkreuz", r"\bss[- ]runes?\b", r"confederate flag", r"isis flag"],
+    "warn": [r"mickey", r"pikachu", r"spider-?man", r"\bmarvel\b", r"\bdisney\b", r"pokemon", r"batman", r"superman", r"\bnike\b",
+             r"coca-?cola", r"suicide", r"self-harm", r"\bcure[sd]?\b", r"guaranteed (profit|returns)", r"\bchild(ren)?\b.*\b(abuse|death)"],
+}
+SECRET = re.compile(r"(sk_[a-f0-9]{24,}|xi-api-key|ELEVENLABS_API_KEY\s*[=:]\s*['\"]?\w{8,}|SKETCHFAB_TOKEN\s*[=:]\s*['\"]?\w{8,}|sk-ant-[\w-]{20,})", re.I)
+
+
+def probe(video):
+    out = {}
+    try:
+        j = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration:stream=width,height,codec_type",
+                                       "-of", "json", str(video)], capture_output=True, text=True, timeout=60).stdout)
+        out["duration"] = float(j["format"]["duration"])
+        v = next(s for s in j["streams"] if s.get("codec_type") == "video"); out["w"], out["h"] = v["width"], v["height"]
+        out["audio"] = any(s.get("codec_type") == "audio" for s in j["streams"])
+        e = subprocess.run(["ffmpeg", "-nostats", "-i", str(video), "-vn", "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True, timeout=300).stderr
+        m = re.findall(r"I:\s+(-?[\d.]+) LUFS", e); out["lufs"] = float(m[-1]) if m else None
+    except Exception as ex:
+        out["error"] = str(ex)
+    return out
+
+
+def used_models(spec):
+    man = (rjson(SKILL / "engine/assets/manifest.json", {}) or {}).get("models", {})
+    themes = {w.get("theme") for w in (spec.get("worlds") or {}).values()}
+    names = set()
+    text = json.dumps(spec)
+    for n, d in man.items():
+        if n in text or (d.get("kind") and set(d.get("themes", [])) & themes): names.add(n)
+    return {n: man[n] for n in names}
+
+
+def credits_text(slug):
+    spec = rjson(proj_dir(slug) / "spec.json", {}) or {}
+    lines = [d["credit"] for d in used_models(spec).values() if d.get("credit") and d.get("license", "CC0").lower() not in ("cc0",) and "CC0" not in d.get("credit", "")]
+    return "\n".join(sorted(set(lines)))
+
+
+def risk_items(slug):
+    p = proj_dir(slug); r = review(slug); spec = rjson(p / "spec.json", {}) or {}; items = []
+    def add(level, area, detail, fix="", rid=None):
+        rid = rid or hashlib.sha1(f"{area}|{detail}".encode()).hexdigest()[:10]
+        items.append({"id": rid, "level": level, "area": area, "detail": detail, "fix": fix, "source": "auto", "ack": r["acks"].get(rid)})
+    if not spec:
+        return items
+    # facts and sources
+    src = (p / "sources.md").read_text(encoding="utf-8") if (p / "sources.md").exists() else ""
+    links = re.findall(r"https?://\S+", src)
+    if len(links) >= 2: add("ok", "Nguồn tin", f"{len(links)} nguồn trong sources.md")
+    elif links: add("warn", "Nguồn tin", "Chỉ có 1 nguồn cho các số liệu trong kịch bản", "Thêm ít nhất 1 nguồn độc lập")
+    else: add("high", "Nguồn tin", "Không có sources.md / link nguồn", "Yêu cầu Claude kiểm chứng và ghi nguồn")
+    # sensitive words
+    scene_src = " ".join((p / f).read_text(encoding="utf-8", errors="ignore") for f in ("scene.py", "scene.js", "props.js") if (p / f).exists())
+    text = (spec.get("script", "") + " " + json.dumps(spec.get("cast", {})) + " " + json.dumps(spec.get("shots", [])) + " " + scene_src).lower()
+    for level, pats in SENSITIVE.items():
+        for pat in pats:
+            m = re.search(pat, text)
+            if m: add(level, "Nội dung nhạy cảm", f"Tìm thấy “{m.group(0)}” trong kịch bản/spec", "Xem lại: biểu tượng thù ghét, nhân vật có bản quyền, nhãn hiệu, tuyên bố y tế/tài chính")
+    # asset licences
+    for n, d in used_models(spec).items():
+        lic = (d.get("license") or ("cc0" if "CC0" in d.get("credit", "") else "?")).lower()
+        if "nc" in lic or "nd" in lic: add("high", "Bản quyền model 3D", f"{n}: giấy phép {lic} không dùng được cho kênh kiếm tiền", "Thay model hoặc xóa khỏi manifest")
+        elif lic in ("by", "by-sa"): add("warn", "Bản quyền model 3D", f"{n}: CC-BY — phải ghi credit trong mô tả video", "Dán phần Credit ở tab Đăng tải vào mô tả", rid="credit-" + n)
+        elif lic == "?": add("warn", "Bản quyền model 3D", f"{n}: chưa rõ giấy phép", "Kiểm tra nguồn model")
+    music = spec.get("music") or {}
+    if music.get("file"): add("warn", "Nhạc", f"Dùng file nhạc riêng: {music['file']}", "Chắc chắn nhạc miễn phí bản quyền cho YouTube")
+    else: add("ok", "Nhạc", "Nhạc do skill tự tạo (không có bản quyền bên thứ ba)")
+    ck = checks_of(p)
+    if ck and not retired(p):
+        bad = [f"{x['group']} {x['name']}" for x in ck["rows"] if not x["passed"]]
+        add("ok" if not bad else "warn", "Kiểm tra hình ảnh", "Camera mượt; không cắt đầu, mặt không dưới phụ đề, cảnh nào cũng có người" if not bad else "Chưa đạt: " + "; ".join(bad[:6]),
+            "" if not bad else "Nhờ Claude sửa spec.json theo build/checks.json và stills/board.jpg (dùng camera.frame, đổi vị trí nhân vật)")
+    if retired(p): add("warn", "Engine đã gỡ", f"Video làm bằng engine '{engine_of(p)}' (đã gỡ 22/12/2026): chỉ xem/tải được bản đã render", "Muốn sửa thì tạo video mới theo chuẩn studio")
+    if spec.get("endcard") is False: add("warn", "Kết video", "Đã tắt nút Subscribe ở góc", "Bật lại nếu muốn kêu gọi đăng ký")
+    vm = rjson(p / "build/voice_meta.json", {}) or {}
+    want_p = (spec.get("voice") or {}).get("provider", "chatterbox")
+    if vm.get("provider") and vm.get("provider") != want_p: add("warn", "Giọng đọc", f"Bản render đang dùng giọng nháp {vm.get('provider')}", f"Render bản đầy đủ (giọng {want_p}) trước khi đăng")
+    elif (vm.get("provider") or (spec.get("voice") or {}).get("provider")) == "elevenlabs": add("warn", "Giọng đọc", "Đang dùng giọng ElevenLabs", "Chỉ bật kiếm tiền nếu tài khoản ElevenLabs là gói trả phí; nếu không, đổi provider sang chatterbox")
+    # secrets leaked into project files
+    for f in p.rglob("*"):
+        rel = f.relative_to(p).parts
+        if f.is_file() and f.suffix in (".json", ".md", ".txt", ".js") and rel[0] not in ("build", "versions", "stills") and f.name != "review.json" and f.stat().st_size < 2_000_000:
+            try:
+                if SECRET.search(f.read_text(encoding="utf-8", errors="ignore")): add("high", "Lộ khóa API", f"Có thể có API key trong {f.relative_to(p)}", "Xóa key khỏi file, đổi key mới")
+            except Exception: pass
+    # technical checks of the latest render
+    if r["versions"]:
+        v = r["versions"][-1]; t = v.get("probe") or {}
+        if t.get("duration") is not None:
+            d = t["duration"]
+            add("ok" if d <= 61 else ("warn" if d <= 180 else "high"), "Thời lượng", f"{d:.1f} giây" + ("" if d <= 61 else " — dài hơn 60 s"), "" if d <= 61 else "Cắt bớt chữ trong kịch bản (180–200 từ cho 60 s)")
+            if v.get("draft") and (t.get("w"), t.get("h")) == (540, 960): add("warn", "Khung hình", "540×960 (bản nháp)", "Render bản đầy đủ (1080×1920) trước khi đăng")
+            else: add("ok" if (t.get("w"), t.get("h")) == (1080, 1920) else "warn", "Khung hình", f"{t.get('w')}×{t.get('h')}", "Shorts nên là 1080×1920")
+            if t.get("lufs") is not None:
+                add("ok" if abs(t["lufs"] + 14) <= 2 else "warn", "Âm lượng", f"{t['lufs']:.1f} LUFS", "" if abs(t["lufs"] + 14) <= 2 else "Nên khoảng -14 LUFS")
+    else:
+        add("warn", "Video", "Chưa có bản render", "Bấm Render")
+    # Claude's own review (risk.json)
+    for k, it in enumerate(rjson(p / "risk.json", []) or []):
+        if isinstance(it, dict):
+            rid = "c" + hashlib.sha1(json.dumps(it, sort_keys=True).encode()).hexdigest()[:9]
+            items.append({"id": rid, "level": it.get("level", "warn") if it.get("level") in ("ok", "warn", "high") else "warn",
+                          "area": it.get("area", "Claude"), "detail": it.get("detail", ""), "fix": it.get("fix", ""), "source": "claude", "ack": r["acks"].get(rid)})
+    order = {"high": 0, "warn": 1, "ok": 2}
+    return sorted(items, key=lambda x: order[x["level"]])
+
+
+# ---------------------------------------------------------------- jobs
+CLAUDE_TOOLS = ["Read", "Write", "Edit", "Glob", "Grep", "WebSearch", "WebFetch", "Skill",
+                "Bash(python3:*)", "Bash(python:*)", "Bash(py:*)", "Bash(node:*)", "Bash(ffmpeg:*)", "Bash(ffprobe:*)", "Bash(ls:*)", "Bash(mkdir:*)"]
+RISK_SPEC = ('a JSON list of {"level": "ok"|"warn"|"high", "area": short Vietnamese label, "detail": Vietnamese sentence, '
+             '"fix": Vietnamese suggestion} covering: facts that are unverified or disputed, sensitive content (violence, tragedies, '
+             'real living people, children, politics, health or money claims), hate symbols, copyrighted characters/brands/music, '
+             '3D asset licences, and YouTube monetisation (advertiser-friendly) concerns')
+
+
+def words_for(length):
+    """Word target for a narration length (references/story-formula.md: ~3.5 words per second)."""
+    try: n = int(length or 60)
+    except (TypeError, ValueError): n = 60
+    return {30: "85-95", 45: "130-145", 60: "180-200"}.get(n, f"{round(n * 3.0)}-{round(n * 3.3)}")
+
+
+WRITING = ("Write the script by the six beats and the 'Writing rules' in references/story-formula.md: varied sentence rhythm "
+           "(short punches mixed with flowing 15-25 word sentences), concrete sensory detail, one number with an everyday "
+           "comparison, a different transition phrase at every beat, a callback in the last line, none of the banned clichés.")
+
+
+STANDARD = (f"The house standard is the example {SK}/examples/robbery-standard/ (spec.json + custom.js): ink-outlined cartoon cast with "
+            "distinct hair, hats, outfits and facial hair, a strong expression and a real action on every line, full 3D worlds with real "
+            "photo surfaces. Follow the 'Shot rules' in SKILL.md: someone acting the line in every shot, mostly close/medium shots framed "
+            "with camera.frame, a new place or angle at every cut, the story beat shown as a thing (board, prop), faces clear of the caption band.")
+
+
+def brief_prompt(p, b):
+    bp = f"{PY} {SK}/scripts/build.py {p.as_posix()}"
+    return (f"Use the shorts-studio skill at {SK} (read {SK}/SKILL.md, {SK}/references/spec.md and {SK}/references/catalog.md first).\n"
+            f"Make a new video project in the folder {p.as_posix()} (it already exists).\n"
+            f"Brief from the user (may be in Vietnamese; the video itself is in English for an international audience):\n"
+            f"- Story / topic: {b.get('topic','')}\n- Target length: about {b.get('length', 60)} seconds, script {words_for(b.get('length', 60))} words\n"
+            f"- Preferred worlds / setting: {b.get('themes') or 'choose what fits'}\n- Tone: {b.get('tone') or 'curious, punchy'}\n"
+            f"- Voice: set spec voice.provider to \"{b.get('provider') or 'chatterbox'}\" (see references/voice.md){'; voice wish from the user: ' + b['voice'] if b.get('voice') else ''}\n- Notes: {b.get('notes') or '-'}\n\n"
+            + STANDARD + " " + WRITING + " Follow the skill workflow: verify every fact with web search and write sources.md with links; write the "
+            "script with [[A]] markers and spec.json (set \"output\": \"final\"); write a camera brief for the hardest shot; run the board "
+            f"({bp} --board{' --voice kokoro' if b.get('draftVoice') else ''}), open stills/board.jpg and read the framing + camera report, "
+            f"fix spec.json until it is clean (re-run with --board --skip-voice); look closer with {bp} --stills <times> --skip-voice. "
+            "Do NOT run the full render: the dashboard does that.\n"
+            f"Then write {p}/publish.json with {{\"title\", \"description\", \"hashtags\": []}} (English, title under 40 characters; add the credit "
+            f"line of any CC-BY model) and {p}/risk.json as {RISK_SPEC}.\nNever write API keys or tokens into any file. Reply with a 3-line summary.")
+
+
+def revise_prompt(p, note, b):
+    bp = f"{PY} {SK}/scripts/build.py {p.as_posix()}"
+    return (f"Use the shorts-studio skill at {SK} (read {SK}/SKILL.md first). The video project in {p.as_posix()} was reviewed.\n"
+            f"Reviewer feedback (may be in Vietnamese):\n{note}\n\n"
+            "Change the script and/or spec.json (and custom.js) to address it (keep what was not criticised; rewritten narration follows the Writing "
+            "rules in references/story-formula.md, about " + words_for(b.get("length", 60)) + " words), re-check facts if the script changes and "
+            f"update sources.md. " + STANDARD + f" Re-run the board ({bp} --board, add --skip-voice when the script did not change), "
+            "read stills/board.jpg and build/checks.json and fix what they report; look closer with --stills <times>. Do NOT run the full render.\n"
+            f"Update {p}/publish.json and {p}/risk.json ({RISK_SPEC}). Never write API keys into files. Reply with a 3-line summary.")
+
+
+def risk_prompt(p):
+    return (f"Review the video project in {p} (spec.json script and shots, sources.md, publish.json; look at stills/board.jpg and sheet.jpg if present) "
+            f"for publishing risk. Verify the key facts with web search. Overwrite {p}/risk.json with {RISK_SPEC}. Do not change other files. "
+            "Reply with a 2-line summary.")
+
+
+IDEA_CATS = {"worldhistory": "WORLD HISTORY channel ideas (see the channel profile): hidden mechanisms, tricks and reversals from world history",
+             "history": "true stories: heroes, battles, military tricks, inventions, historical oddities",
+             "crime": "true crime: famous cases, heists, cons, escapes (resolved or historical cases preferred)",
+             "drama": "hot trends / drama right now (news, celebrities, internet events) that can be told as a true story"}
+IDEA_ERAS = {"ancient": "ancient world", "medieval": "Middle Ages", "sail": "age of sail and exploration", "modern": "world wars and modern era"}
+IDEA_SPEC = ('{"ideas": [{"title_en": English YouTube title in the channel title patterns (under 50 chars), "era": "ancient"|"medieval"|"sail"|"modern"|"other", '
+             '"title_vi": short Vietnamese title, "hook_en": the 0-3 s English hook line, "summary_vi": 2-4 Vietnamese '
+             'sentences telling the story with its twist, "why_hot_vi": Vietnamese sentence on the signal that makes it timely, '
+             '"hot_links": [urls of the Reddit/Wikipedia/Google Trends/news signal], "category": "history"|"crime"|"drama", '
+             '"sources": [{"title", "url"}] (at least 2 reliable sources you opened), "fit": 1-10, "fit_vi": why that score, '
+             '"risk": "ok"|"warn"|"high", "risk_vi": Vietnamese explanation, "worlds": [exact theme ids from references/catalog.md, e.g. "urban", "interior", "trenches" - no extra words], '
+             '"length": 30|45|60}]}')
+
+
+def ideas_prompt(d, o):
+    cats = [c for c in (o.get("cats") or []) if c in IDEA_CATS] or list(IDEA_CATS)
+    n = o.get("count", 5)
+    world = ""
+    if "worldhistory" in cats:
+        eras = [e for e in (o.get("eras") or []) if e in IDEA_ERAS] or list(IDEA_ERAS)
+        done = sorted({(rjson(x / "spec.json", {}) or {}).get("title", x.name) for x in videos().iterdir() if x.is_dir()})
+        world = (f"WORLD HISTORY CHANNEL: read {SK}/references/channel-world-history.md and follow it strictly (the six-point idea filter, "
+                 "title and hook patterns, the do-not-remake list, the history risk rules). Spread the ideas over these eras: "
+                 + ", ".join(f"{e} ({IDEA_ERAS[e]})" for e in eras) + "; keep it worldwide (at least 2 ideas from outside Western Europe / "
+                 "North America). For these, a trend signal is only a bonus - fit to the format matters most; anniversaries and "
+                 "Wikipedia on-this-day are good hooks for timing.\n"
+                 + (f"Already made on this channel (do not repeat): {'; '.join(done)}\n" if done else ""))
+    return (world + f"Use the shorts-studio skill at {SK}: read {SK}/references/story-formula.md and the theme list in {SK}/references/catalog.md.\n"
+            f"Task: research about {n * 2} candidate story ideas for 55-70 s animated English YouTube Shorts, then keep only the best {n}.\n"
+            f"Read {d.as_posix()}/trends.json: today's hot signals (Wikipedia most-read and on-this-day, Google Trends {o.get('geo', 'US')}, "
+            "Reddit when available; its \"errors\" list says which sources were skipped - if Reddit was skipped, use web search on "
+            "reddit.com (r/todayilearned, r/history, r/UnresolvedMysteries, r/OutOfTheLoop) for this week's popular posts instead).\n"
+            "Categories wanted: " + "; ".join(IDEA_CATS[c] for c in cats) + ".\n"
+            + (f"Extra keyword / angle from the user: {o['keyword']}\n" if o.get("keyword") else "")
+            + "Prefer ideas that are timely (linked to a signal) AND fit the story formula: a strange visual action, a doubter/mocker, "
+            "a counter-intuitive mechanism, a satisfying reveal. A hot topic may be the doorway to an older true story (e.g. a film in the "
+            "news -> the real event behind it).\n"
+            "Verify every idea: search the web, then open (WebFetch) at least 2 reliable sources and check the key facts, the twist and "
+            "the exact number there - search snippets alone are not enough. Drop anything you cannot verify.\n"
+            "Risk rules: crime - prefer solved or historical cases, no gore, respect victims; ongoing investigations, minors, or recent "
+            "victims' families -> high. Living real people / drama -> at least warn, only facts confirmed by mainstream outlets, no "
+            "speculation (defamation). Politics, health, money claims -> warn. Hate symbols or extremist glorification -> leave it out.\n"
+            f"Write {d.as_posix()}/ideas.json exactly as {IDEA_SPEC}, best fit first. Do not create video projects or other files. "
+            "Reply with a 2-line summary.")
+
+
+def enqueue(kind, slug, **opts):
+    j = {"id": uuid.uuid4().hex[:8], "kind": kind, "slug": slug, "status": "queued", "created": now(), "started": None, "ended": None,
+         "progress": None, "eta": None, "note": opts.pop("label", ""), "opts": opts}
+    with LOCK: JOBS.append(j)
+    save_jobs(); WAKE.set(); return j
+
+
+def readable(line):
+    """Turn Claude Code stream-json events into short log lines."""
+    try: ev = json.loads(line)
+    except Exception: return line.rstrip("\n")
+    t = ev.get("type")
+    if t == "assistant":
+        out = []
+        for c in (ev.get("message") or {}).get("content", []):
+            if c.get("type") == "text" and c.get("text", "").strip(): out.append("💬 " + c["text"].strip())
+            elif c.get("type") == "tool_use":
+                inp = c.get("input") or {}
+                arg = inp.get("command") or inp.get("file_path") or inp.get("query") or inp.get("url") or inp.get("pattern") or ""
+                out.append(f"🔧 {c.get('name')}: {str(arg)[:160]}")
+        return "\n".join(out) or None
+    if t == "result":
+        return f"✅ Claude xong ({ev.get('num_turns', '?')} lượt, {round((ev.get('duration_ms') or 0) / 1000)} s)" + (f" — lỗi: {ev.get('result')}" if ev.get("is_error") else "")
+    return None
+
+
+def run_job(j):
+    logf = HOME / "logs" / f"{j['id']}.log"; logf.parent.mkdir(exist_ok=True)
+    env = {**os.environ, "PYTHONUNBUFFERED": "1", "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
+    o = j["opts"]
+    if j["kind"] == "ideas": p = ideas_dir() / j["id"]; p.mkdir(exist_ok=True); b = {}
+    else: p = proj_dir(j["slug"]); b = review(j["slug"])["brief"]
+    if j["kind"] in ("create", "revise", "risk", "ideas"):
+        prompt = (brief_prompt(p, b) if j["kind"] == "create" else revise_prompt(p, o.get("note", ""), b) if j["kind"] == "revise"
+                  else ideas_prompt(p, o) if j["kind"] == "ideas" else risk_prompt(p))
+        exe = shutil.which(CLAUDE)
+        if not exe: raise FileNotFoundError("không tìm thấy lệnh 'claude' — cài Claude Code rồi mở lại dashboard")
+        cmd = [exe, "-p", "--output-format", "stream-json", "--verbose", "--permission-mode", "acceptEdits",
+               "--add-dir", str(SKILL), "--allowedTools", *CLAUDE_TOOLS]   # the prompt goes in on stdin (safe on Windows)
+        cwd = HOME
+    else:  # render
+        prompt = None
+        if not shutil.which("ffmpeg"): raise FileNotFoundError("không tìm thấy ffmpeg — cài ffmpeg rồi mở lại dashboard")
+        spec = rjson(p / "spec.json", {}) or {}
+        if retired(p): raise OSError(f"video này làm bằng engine '{engine_of(p)}' đã gỡ: không render lại được (tạo video mới theo chuẩn studio)")
+        cmd = [sys.executable, str(SKILL / "scripts/build.py"), str(p)]
+        vm = rjson(p / "build/voice_meta.json", {}) or {}
+        want = "kokoro" if o.get("draft") else (spec.get("voice") or {}).get("provider", "chatterbox")
+        same = vm.get("script_hash") == hashlib.sha1(json.dumps([spec.get("script"), spec.get("voice", {})], sort_keys=True).encode()).hexdigest()
+        if same and vm.get("provider") == want and (p / "build/voice.wav").exists(): cmd.append("--skip-voice")   # reuse: voice unchanged, skip the slow/paid step
+        elif o.get("draft"): cmd += ["--voice", "kokoro"]
+        if o.get("softwareGl"): cmd.append("--software-gl")
+        cwd = SKILL
+    with LOCK: j["status"] = "running"; j["started"] = now()
+    save_jobs()
+    t0, first = time.time(), None
+    try:
+        with open(logf, "w", encoding="utf-8") as lf:
+            if j["kind"] == "ideas":  # step 1: today's hot signals (Reddit / Wikipedia / Google Trends)
+                lf.write("📈 Đang lấy tin hot (Wikipedia, Google Trends, Reddit)…\n"); lf.flush()
+                tr = subprocess.run([sys.executable, str(SKILL / "scripts/trends.py"), str(p / "trends.json"), "--geo", o.get("geo", "US")],
+                                    capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, timeout=180)
+                lf.write((tr.stdout + tr.stderr).strip() + "\n"); lf.flush()
+                if j["status"] == "cancelled": raise OSError("đã hủy")
+            lf.write(f"$ {CLAUDE} -p \"{prompt[:160]}…\"\n" if j['kind'] != 'render' else f"$ {' '.join(cmd)}\n"); lf.flush()
+            kw = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
+            proc = subprocess.Popen(cmd, cwd=cwd, env=env, stdin=subprocess.PIPE if prompt else subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                    stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", bufsize=1, **kw)
+            if prompt: proc.stdin.write(prompt); proc.stdin.close()
+            with LOCK: PROCS[j["id"]] = proc
+            for line in proc.stdout:
+                m = re.match(r"progress (\d+)/(\d+)", line) or re.match(r"(\d+)/(\d+) frames \|", line) or re.match(r"\s+(\d+)/(\d+) frames\s*$", line)
+                if m:
+                    d, n = int(m[1]), int(m[2]); first = first or (time.time(), d)
+                    rate = (d - first[1]) / max(1e-6, time.time() - first[0])
+                    with LOCK: j["progress"] = [d, n]; j["eta"] = round((n - d) / rate) if rate > 0 else None
+                    continue
+                txt = readable(line) if j["kind"] != "render" else line.rstrip("\n")
+                if txt: lf.write(txt + "\n"); lf.flush()
+            code = proc.wait()
+    except (FileNotFoundError, OSError, subprocess.TimeoutExpired) as e:
+        code = 127
+        with open(logf, "a", encoding="utf-8") as lf: lf.write(f"Không chạy được: {e}\n")
+    with LOCK:
+        PROCS.pop(j["id"], None)
+        if j["status"] == "cancelled": pass
+        else: j["status"] = "done" if code == 0 else "failed"
+        j["ended"] = now(); j["secs"] = round(time.time() - t0)
+    save_jobs()
+    if j["status"] == "done": after_job(j)
+    elif j["status"] == "failed" and j["kind"] != "ideas": log_event(j["slug"], f"{j['kind']} lỗi", f"mã {code}, xem nhật ký")
+
+
+def after_job(j):
+    if j["kind"] == "ideas":
+        ideas = load_ideas(j["id"])
+        with LOCK:
+            if ideas: j["note"] = f"{len(ideas)} ý tưởng"
+            else: j["status"] = "failed"; j["note"] = "Claude chưa ghi được ideas.json"
+        save_jobs(); return
+    p = proj_dir(j["slug"]); o = j["opts"]
+    if j["kind"] in ("create", "revise"):
+        if not (p / "spec.json").exists():
+            r = review(j["slug"]); r["failed"] = True; save_review(j["slug"], r); log_event(j["slug"], "Claude chưa tạo spec.json", "xem nhật ký"); return
+        log_event(j["slug"], "Claude đã viết kịch bản" if j["kind"] == "create" else "Claude đã sửa theo góp ý")
+        if o.get("autoRender"): enqueue("render", j["slug"], draft=o.get("draft", False), label="tự động sau khi viết")
+    elif j["kind"] == "render":
+        out = output_file(p)
+        if not out.exists(): return
+        r = review(j["slug"]); v = len(r["versions"]) + 1
+        vd = p / "versions"; vd.mkdir(exist_ok=True)
+        shutil.copy2(out, vd / f"v{v}.mp4")
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", "1.0", "-i", str(vd / f"v{v}.mp4"), "-frames:v", "1", "-vf", "scale=360:-1", str(vd / f"v{v}.jpg")])
+        r["versions"].append({"v": v, "file": f"versions/v{v}.mp4", "thumb": f"versions/v{v}.jpg", "created": now(),
+                              "draft": bool(o.get("draft")), "probe": probe(vd / f"v{v}.mp4"), "secs": j.get("secs")})
+        r["history"].append({"t": now(), "action": f"Render xong bản v{v}" + (" (giọng nháp)" if o.get("draft") else ""), "note": ""})
+        save_review(j["slug"], r)
+    elif j["kind"] == "risk":
+        log_event(j["slug"], "Claude đã kiểm tra rủi ro")
+
+
+def worker():
+    while True:
+        WAKE.wait(2); WAKE.clear()
+        while True:
+            with LOCK:
+                nxt = next((j for j in JOBS if j["status"] == "queued"), None)
+            if not nxt: break
+            try: run_job(nxt)
+            except Exception as e:
+                with LOCK: nxt["status"] = "failed"; nxt["ended"] = now(); nxt["note"] = str(e)
+                save_jobs()
+                try:
+                    with open(HOME / "logs" / f"{nxt['id']}.log", "a", encoding="utf-8") as lf: lf.write(f"Không chạy được: {e}\n")
+                except OSError: pass
+
+
+def cancel(jid):
+    with LOCK:
+        j = next((x for x in JOBS if x["id"] == jid), None)
+        if not j or j["status"] not in ("queued", "running"): return False
+        was = j["status"]; j["status"] = "cancelled"; j["ended"] = now(); proc = PROCS.get(jid)
+    if was == "running" and proc:
+        try:
+            if os.name == "nt": subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True)  # whole tree: node, ffmpeg, chrome
+            else: os.killpg(proc.pid, signal.SIGTERM)
+        except Exception: proc.terminate()
+    save_jobs(); return True
+
+
+# ---------------------------------------------------------------- HTTP
+class H(BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+
+    def send(self, code, body, ctype="application/json; charset=utf-8"):
+        data = body if isinstance(body, bytes) else json.dumps(body, ensure_ascii=False).encode()
+        self.send_response(code); self.send_header("Content-Type", ctype); self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store"); self.end_headers(); self.wfile.write(data)
+
+    def body(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        return json.loads(self.rfile.read(n) or b"{}") if n else {}
+
+    def guard(self):  # only this machine's own pages may call the API (blocks other websites)
+        o = self.headers.get("Origin")
+        return not o or re.match(r"https?://(127\.0\.0\.1|localhost)(:\d+)?$", o)
+
+    def do_GET(self):
+        u = urlparse(self.path); parts = [unquote(x) for x in u.path.strip("/").split("/") if x]
+        try:
+            if not parts: return self.file(HERE / "index.html")
+            if parts[0] == "api":
+                if parts[1:] == ["status"]: return self.send(200, tools())
+                if parts[1:] == ["projects"]:
+                    return self.send(200, sorted([summary(d.name) for d in videos().iterdir() if d.is_dir() and re.fullmatch(r"[a-z0-9][a-z0-9-]*", d.name)],
+                                                 key=lambda s: s["updated"], reverse=True))
+                if parts[1] == "projects" and len(parts) == 3: return self.send(200, detail(parts[2]))
+                if parts[1] == "projects" and len(parts) == 4 and parts[3] == "risk": return self.send(200, risk_items(parts[2]))
+                if parts[1:] == ["ideas"]: return self.send(200, ideas_runs())
+                if parts[1] == "ideas" and len(parts) == 3:
+                    t = rjson(ideas_dir() / parts[2] / "trends.json", {}) if re.fullmatch(r"[a-f0-9]{8}", parts[2]) else {}
+                    return self.send(200, {"ideas": load_ideas(parts[2]), "trend_errors": (t or {}).get("errors", [])})
+                if parts[1:] == ["jobs"]:
+                    with LOCK: return self.send(200, [{k: v for k, v in j.items() if not k.startswith("_")} for j in reversed(JOBS[-60:])])
+                if parts[1] == "jobs" and len(parts) == 4 and parts[3] == "log":
+                    if not re.fullmatch(r"[a-f0-9]{8}", parts[2]): return self.send(400, {"error": "bad id"})
+                    f = HOME / "logs" / f"{parts[2]}.log"; txt = f.read_text(encoding="utf-8", errors="replace") if f.exists() else ""
+                    return self.send(200, {"log": txt[-60000:]})
+            if parts[0] == "files" and len(parts) >= 3:
+                base = proj_dir(parts[1]).resolve(); f = (base / "/".join(parts[2:])).resolve()
+                if base not in f.parents or not f.is_file(): return self.send(404, {"error": "not found"})
+                return self.file(f)
+            self.send(404, {"error": "not found"})
+        except ValueError as e: self.send(400, {"error": str(e)})
+
+    def do_POST(self):
+        if not self.guard(): return self.send(403, {"error": "forbidden"})
+        parts = [unquote(x) for x in urlparse(self.path).path.strip("/").split("/") if x]
+        try:
+            b = self.body()
+            if parts == ["api", "ideas"]:
+                o = {"cats": [c for c in (b.get("cats") or []) if c in IDEA_CATS] or list(IDEA_CATS),
+                     "eras": [e for e in (b.get("eras") or []) if e in IDEA_ERAS],
+                     "keyword": (b.get("keyword") or "").strip()[:200], "count": max(3, min(12, int(b.get("count") or 5))),
+                     "geo": b.get("geo") if b.get("geo") in ("US", "GB", "VN", "IN", "AU", "CA") else "US"}
+                j = enqueue("ideas", "_ideas", label="tìm ý tưởng", **o)
+                (ideas_dir() / j["id"]).mkdir(exist_ok=True); wjson(ideas_dir() / j["id"] / "meta.json", {"created": now(), "opts": o})
+                return self.send(200, {"id": j["id"]})
+            if parts[:2] == ["api", "projects"] and len(parts) == 2:
+                topic = (b.get("topic") or "").strip()
+                if len(topic) < 5: return self.send(400, {"error": "Hãy mô tả câu chuyện (ít nhất vài từ)"})
+                slug = slugify(b.get("name") or topic[:60]); p = proj_dir(slug); p.mkdir(parents=True)
+                brief = {k: b.get(k) for k in ("topic", "length", "themes", "tone", "voice", "provider", "notes", "draftVoice")}
+                brief["engine"] = "studio"
+                save_review(slug, {"created": now(), "brief": brief, "versions": [], "history": [{"t": now(), "action": "Tạo dự án", "note": topic[:200]}], "acks": {}})
+                enqueue("create", slug, autoRender=bool(b.get("autoRender")), draft=bool(b.get("draftVoice")), label="viết kịch bản")
+                return self.send(200, {"slug": slug})
+            if parts[:2] == ["api", "projects"] and len(parts) == 4:
+                slug, act = parts[2], parts[3]; p = proj_dir(slug)
+                if not p.exists(): return self.send(404, {"error": "no project"})
+                if act in ("render", "revise") and retired(p): return self.send(400, {"error": "Video này làm bằng engine đã gỡ: chỉ xem/tải được, không render hay sửa lại"})
+                if act == "render":
+                    if not (p / "spec.json").exists(): return self.send(400, {"error": "Chưa có spec.json"})
+                    enqueue("render", slug, draft=bool(b.get("draft")), softwareGl=bool(b.get("softwareGl")), label="giọng nháp" if b.get("draft") else "bản đầy đủ")
+                    return self.send(200, {"ok": True})
+                if act == "revise":
+                    note = (b.get("note") or "").strip()
+                    if not note: return self.send(400, {"error": "Hãy ghi góp ý"})
+                    r = review(slug); r["status"] = "changes"; r["status_version"] = r["versions"][-1]["v"] if r["versions"] else None
+                    r["history"].append({"t": now(), "action": "Yêu cầu sửa", "note": note}); save_review(slug, r)
+                    enqueue("revise", slug, note=note, autoRender=bool(b.get("autoRender", True)), draft=bool(b.get("draft")), label="sửa theo góp ý")
+                    return self.send(200, {"ok": True})
+                if act == "approve":
+                    r = review(slug)
+                    if not r["versions"]: return self.send(400, {"error": "Chưa có video"})
+                    open_high = [i for i in risk_items(slug) if i["level"] == "high" and not i.get("ack")]
+                    if open_high: return self.send(400, {"error": f"Còn {len(open_high)} rủi ro cao chưa xử lý"})
+                    v = r["versions"][-1]["v"]; r["status"] = "approved"; r["status_version"] = v; r["approved_version"] = v
+                    r["history"].append({"t": now(), "action": f"Duyệt bản v{v}", "note": b.get("note", "")}); save_review(slug, r)
+                    return self.send(200, {"ok": True})
+                if act == "ack":
+                    r = review(slug); rid = b.get("id", "")
+                    if b.get("undo"): r["acks"].pop(rid, None)
+                    else: r["acks"][rid] = {"t": now(), "note": (b.get("note") or "")[:500]}
+                    save_review(slug, r); return self.send(200, {"ok": True})
+                if act == "retry":   # writing failed (e.g. Claude Code was not installed yet): try again with the same brief
+                    r = review(slug); r.pop("failed", None); save_review(slug, r)
+                    enqueue("create", slug, autoRender=bool(b.get("autoRender", True)), draft=bool(r["brief"].get("draftVoice")), label="thử lại")
+                    return self.send(200, {"ok": True})
+                if act == "riskcheck":
+                    enqueue("risk", slug, label="Claude kiểm tra rủi ro"); return self.send(200, {"ok": True})
+                if act == "publish":
+                    wjson(p / "publish.json", {k: b.get(k) for k in ("title", "description", "hashtags")}); return self.send(200, {"ok": True})
+            if parts[:2] == ["api", "jobs"] and len(parts) == 4 and parts[3] == "cancel":
+                return self.send(200, {"ok": cancel(parts[2])})
+            self.send(404, {"error": "not found"})
+        except ValueError as e: self.send(400, {"error": str(e)})
+
+    def file(self, f):
+        ctype = {".html": "text/html; charset=utf-8", ".mp4": "video/mp4", ".jpg": "image/jpeg", ".png": "image/png",
+                 ".json": "application/json", ".md": "text/plain; charset=utf-8"}.get(f.suffix, "application/octet-stream")
+        size = f.stat().st_size; rng = self.headers.get("Range")
+        if rng and (m := re.match(r"bytes=(\d*)-(\d*)", rng)):
+            a = int(m[1]) if m[1] else max(0, size - int(m[2])); e = int(m[2]) if m[1] and m[2] else size - 1; e = min(e, size - 1)
+            self.send_response(206); self.send_header("Content-Range", f"bytes {a}-{e}/{size}"); n = e - a + 1
+        else:
+            a, n = 0, size; self.send_response(200)
+        self.send_header("Content-Type", ctype); self.send_header("Content-Length", str(n)); self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Cache-Control", "no-cache"); self.end_headers()
+        with open(f, "rb") as fh:
+            fh.seek(a); left = n
+            while left > 0:
+                chunk = fh.read(min(1 << 16, left))
+                if not chunk: break
+                try: self.wfile.write(chunk)
+                except ConnectionError: return   # the browser stopped reading (seek, closed tab): normal for video
+                left -= len(chunk)
+
+
+def main():
+    global HOME
+    for stream in (sys.stdout, sys.stderr):   # Vietnamese text must not crash a redirected / cp1252 console
+        try: stream.reconfigure(errors="replace")
+        except (AttributeError, ValueError): pass
+    ap = argparse.ArgumentParser(description="Media Risk Skill dashboard")
+    ap.add_argument("--port", type=int, default=8765); ap.add_argument("--home"); ap.add_argument("--no-browser", action="store_true")
+    a = ap.parse_args()
+    if a.home: HOME = Path(a.home).expanduser()
+    HOME.mkdir(parents=True, exist_ok=True); videos()
+    for j in rjson(HOME / "jobs.json", []) or []:
+        if j.get("status") in ("running", "queued"): j["status"] = "failed"; j["note"] = "dừng do tắt dashboard"
+        JOBS.append(j)
+    threading.Thread(target=worker, daemon=True).start()
+    srv = ThreadingHTTPServer(("127.0.0.1", a.port), H)
+    url = f"http://127.0.0.1:{a.port}"
+    print(f"Media Risk Skill: {url}  (dữ liệu: {HOME})")
+    if not a.no_browser:
+        try: webbrowser.open(url)
+        except Exception: pass
+    try: srv.serve_forever()
+    except KeyboardInterrupt: pass
+
+
+if __name__ == "__main__":
+    main()

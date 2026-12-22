@@ -1,0 +1,13 @@
+{
+  "name": "shorts-studio-engine",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "three.js renderer for story Shorts: 2D characters in 3D sets",
+  "dependencies": {
+    "three": "0.170.0",
+    "playwright": "^1.48.0",
+    "three-gpu-pathtracer": "0.0.23",
+    "three-mesh-bvh": "0.7.8"
+  }
+}

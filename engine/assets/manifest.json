@@ -1,0 +1,468 @@
+{
+ "_note": "Asset library. scripts/get_assets.py downloads these; add your own GLB models (Sketchfab CC0/CC-BY, Poly Haven, paid packs) and list them here.",
+ "hdri": {
+  "city_day": {
+   "src": "hdri/potsdamer_platz_2k.hdr",
+   "credit": "Poly Haven potsdamer_platz (CC0)"
+  },
+  "sunset": {
+   "src": "hdri/venice_sunset_2k.hdr",
+   "credit": "Poly Haven venice_sunset (CC0)"
+  },
+  "sunrise": {
+   "src": "hdri/spruit_sunrise_2k.hdr",
+   "credit": "Poly Haven spruit_sunrise (CC0)"
+  },
+  "overcast": {
+   "src": "hdri/pedestrian_overpass_2k.hdr",
+   "credit": "Poly Haven pedestrian_overpass (CC0)"
+  },
+  "desert": {
+   "src": "hdri/quarry_01_1k.hdr",
+   "credit": "Poly Haven (CC0)"
+  },
+  "night": {
+   "src": "hdri/moonless_golf_1k.hdr",
+   "credit": "Poly Haven (CC0)"
+  },
+  "morning": {
+   "src": "hdri/blouberg_sunrise_2_1k.hdr",
+   "credit": "Poly Haven (CC0)"
+  },
+  "forest": {
+   "src": "hdri/forest_slope_2k.hdr",
+   "credit": "Poly Haven forest_slope (CC0)"
+  },
+  "snow": {
+   "src": "hdri/snowy_field_2k.hdr",
+   "credit": "Poly Haven snowy_field (CC0)"
+  },
+  "beach": {
+   "src": "hdri/kloofendal_48d_partly_cloudy_puresky_2k.hdr",
+   "credit": "Poly Haven kloofendal_48d_partly_cloudy_puresky (CC0)"
+  }
+ },
+ "sky_hdri": {
+  "golden": "sunset",
+  "noon": "city_day",
+  "dusk": "sunset",
+  "dawn": "sunrise",
+  "night": "night",
+  "overcast": "overcast",
+  "storm": "overcast",
+  "heaven": "morning",
+  "desert": "desert"
+ },
+ "textures": {
+  "brick": {
+   "credit": "Poly Haven red_brick_03 (CC0)",
+   "map": "textures/red_brick_03_map.jpg",
+   "rough": "textures/red_brick_03_rough.jpg",
+   "normal": "textures/red_brick_03_normal.jpg"
+  },
+  "brick_wall": {
+   "credit": "Poly Haven brick_wall_02 (CC0)",
+   "map": "textures/brick_wall_02_map.jpg",
+   "rough": "textures/brick_wall_02_rough.jpg",
+   "normal": "textures/brick_wall_02_normal.jpg"
+  },
+  "plaster": {
+   "credit": "Poly Haven damaged_plaster (CC0)",
+   "map": "textures/damaged_plaster_map.jpg",
+   "rough": "textures/damaged_plaster_rough.jpg",
+   "normal": "textures/damaged_plaster_normal.jpg"
+  },
+  "cladding": {
+   "credit": "Poly Haven exterior_wall_cladding (CC0)",
+   "map": "textures/exterior_wall_cladding_map.jpg",
+   "rough": "textures/exterior_wall_cladding_rough.jpg",
+   "normal": "textures/exterior_wall_cladding_normal.jpg"
+  }
+ },
+ "models": {
+  "sportscar": {
+   "src": "models/ferrari.glb",
+   "front": "+z",
+   "length": 4.55,
+   "paint": [
+    "body"
+   ],
+   "glass": [
+    "glass"
+   ],
+   "trim": [
+    "trim",
+    "rim_fl",
+    "rim_fr",
+    "rim_rl",
+    "rim_rr"
+   ],
+   "shadow": "models/ferrari_ao.png",
+   "seat": [
+    -0.25,
+    0.32,
+    -0.38
+   ],
+   "credit": "Ferrari 458 Italia model by vicent091036 (Sketchfab), via three.js examples"
+  },
+  "fir_tree_01": {
+   "src": "models/fir_tree_01/fir_tree_01_1k.gltf",
+   "kind": "fir",
+   "themes": [
+    "forest",
+    "snow"
+   ],
+   "max": 60,
+   "credit": "Poly Haven fir_tree_01 (CC0)",
+   "license": "CC0"
+  },
+  "pine_tree_01": {
+   "src": "models/pine_tree_01/pine_tree_01_1k.gltf",
+   "kind": "pine",
+   "themes": [
+    "forest",
+    "snow",
+    "countryside",
+    "medieval"
+   ],
+   "max": 60,
+   "credit": "Poly Haven pine_tree_01 (CC0)",
+   "license": "CC0"
+  },
+  "tree_stump_01": {
+   "src": "models/tree_stump_01/tree_stump_01_1k.gltf",
+   "kind": "stump",
+   "themes": [
+    "forest",
+    "snow",
+    "jungle",
+    "medieval"
+   ],
+   "credit": "Poly Haven tree_stump_01 (CC0)",
+   "license": "CC0"
+  },
+  "tree_stump_02": {
+   "src": "models/tree_stump_02/tree_stump_02_1k.gltf",
+   "kind": "stump",
+   "themes": [
+    "forest",
+    "snow",
+    "jungle",
+    "medieval"
+   ],
+   "credit": "Poly Haven tree_stump_02 (CC0)",
+   "license": "CC0"
+  },
+  "dead_tree_trunk_02": {
+   "src": "models/dead_tree_trunk_02/dead_tree_trunk_02_1k.gltf",
+   "kind": "log",
+   "themes": [
+    "forest",
+    "snow",
+    "trenches"
+   ],
+   "credit": "Poly Haven dead_tree_trunk_02 (CC0)",
+   "license": "CC0"
+  },
+  "fern_02": {
+   "src": "models/fern_02/fern_02_1k.gltf",
+   "kind": "fern",
+   "themes": [
+    "forest",
+    "jungle"
+   ],
+   "max": 120,
+   "credit": "Poly Haven fern_02 (CC0)",
+   "license": "CC0"
+  },
+  "boulder_01": {
+   "src": "models/boulder_01/boulder_01_1k.gltf",
+   "kind": "rock",
+   "themes": [
+    "countryside",
+    "medieval",
+    "forest",
+    "snow",
+    "jungle",
+    "trenches",
+    "frontier",
+    "east_asia",
+    "beach",
+    "desert"
+   ],
+   "credit": "Poly Haven boulder_01 (CC0)",
+   "license": "CC0"
+  },
+  "fire_hydrant": {
+   "src": "models/fire_hydrant/fire_hydrant_1k.gltf",
+   "kind": "hydrant",
+   "themes": [
+    "urban"
+   ],
+   "credit": "Poly Haven fire_hydrant (CC0)",
+   "license": "CC0"
+  },
+  "utility_box_01": {
+   "src": "models/utility_box_01/utility_box_01_1k.gltf",
+   "kind": "news_box",
+   "themes": [
+    "urban"
+   ],
+   "credit": "Poly Haven utility_box_01 (CC0)",
+   "license": "CC0"
+  },
+  "concrete_road_barrier": {
+   "src": "models/concrete_road_barrier/concrete_road_barrier_1k.gltf",
+   "kind": "bollard",
+   "themes": [
+    "urban"
+   ],
+   "credit": "Poly Haven concrete_road_barrier (CC0)",
+   "license": "CC0"
+  },
+  "Barrel_01": {
+   "src": "models/Barrel_01/Barrel_01_1k.gltf",
+   "kind": "barrel",
+   "themes": [
+    "urban",
+    "trenches",
+    "frontier",
+    "countryside",
+    "medieval"
+   ],
+   "credit": "Poly Haven Barrel_01 (CC0)",
+   "license": "CC0"
+  },
+  "wooden_crate_01": {
+   "src": "models/wooden_crate_01/wooden_crate_01_1k.gltf",
+   "kind": "crate",
+   "themes": [
+    "urban",
+    "trenches",
+    "frontier",
+    "countryside",
+    "medieval",
+    "beach"
+   ],
+   "credit": "Poly Haven wooden_crate_01 (CC0)",
+   "license": "CC0"
+  },
+  "wooden_crate_02": {
+   "src": "models/wooden_crate_02/wooden_crate_02_1k.gltf",
+   "kind": "crate",
+   "themes": [
+    "urban",
+    "trenches",
+    "frontier",
+    "countryside",
+    "medieval",
+    "beach"
+   ],
+   "credit": "Poly Haven wooden_crate_02 (CC0)",
+   "license": "CC0"
+  },
+  "stone_fire_pit": {
+   "src": "models/stone_fire_pit/stone_fire_pit_1k.gltf",
+   "kind": "campfire",
+   "themes": [
+    "medieval",
+    "ancient",
+    "forest",
+    "frontier"
+   ],
+   "credit": "Poly Haven stone_fire_pit (CC0)",
+   "license": "CC0"
+  },
+  "wooden_lantern_01": {
+   "src": "models/wooden_lantern_01/wooden_lantern_01_1k.gltf",
+   "kind": "torch",
+   "themes": [
+    "medieval",
+    "east_asia"
+   ],
+   "credit": "Poly Haven wooden_lantern_01 (CC0)",
+   "license": "CC0"
+  },
+  "vintage_oil_lamp": {
+   "src": "models/vintage_oil_lamp/vintage_oil_lamp_1k.gltf",
+   "kind": "lamp",
+   "themes": [
+    "frontier"
+   ],
+   "credit": "Poly Haven vintage_oil_lamp (CC0)",
+   "license": "CC0"
+  },
+  "island_tree_01": {
+   "src": "models/island_tree_01/island_tree_01_1k.gltf",
+   "kind": "palm",
+   "themes": [
+    "beach",
+    "jungle",
+    "sea"
+   ],
+   "height": 8,
+   "credit": "Poly Haven island_tree_01 (CC0)",
+   "license": "CC0"
+  },
+  "island_tree_02": {
+   "src": "models/island_tree_02/island_tree_02_1k.gltf",
+   "kind": "palm",
+   "themes": [
+    "beach",
+    "jungle",
+    "sea"
+   ],
+   "height": 9,
+   "credit": "Poly Haven island_tree_02 (CC0)",
+   "license": "CC0"
+  },
+  "island_tree_03": {
+   "src": "models/island_tree_03/island_tree_03_1k.gltf",
+   "kind": "palm",
+   "themes": [
+    "beach",
+    "jungle",
+    "sea"
+   ],
+   "height": 7,
+   "credit": "Poly Haven island_tree_03 (CC0)",
+   "license": "CC0"
+  },
+  "modular_wooden_pier": {
+   "src": "models/modular_wooden_pier/modular_wooden_pier_1k.gltf",
+   "kind": "pier",
+   "themes": [
+    "beach"
+   ],
+   "credit": "Poly Haven modular_wooden_pier (CC0)",
+   "license": "CC0"
+  },
+  "quiver_tree_01": {
+   "src": "models/quiver_tree_01/quiver_tree_01_1k.gltf",
+   "kind": "cactus",
+   "themes": [
+    "desert",
+    "frontier"
+   ],
+   "max": 20,
+   "credit": "Poly Haven quiver_tree_01 (CC0)",
+   "license": "CC0"
+  },
+  "quiver_tree_02": {
+   "src": "models/quiver_tree_02/quiver_tree_02_1k.gltf",
+   "kind": "cactus",
+   "themes": [
+    "desert",
+    "frontier"
+   ],
+   "max": 20,
+   "credit": "Poly Haven quiver_tree_02 (CC0)",
+   "license": "CC0"
+  },
+  "dead_quiver_trunk": {
+   "src": "models/dead_quiver_trunk/dead_quiver_trunk_1k.gltf",
+   "kind": "log",
+   "themes": [
+    "desert",
+    "frontier"
+   ],
+   "credit": "Poly Haven dead_quiver_trunk (CC0)",
+   "license": "CC0"
+  },
+  "flood_lights": {
+   "src": "models/flood_lights/flood_lights_1k.gltf",
+   "kind": "lamp",
+   "themes": [
+    "trenches"
+   ],
+   "credit": "Poly Haven flood_lights (CC0)",
+   "license": "CC0"
+  }
+ },
+ "surfaces": {
+  "asphalt": {
+   "k": 2,
+   "credit": "Poly Haven asphalt_02 (CC0)",
+   "map": "textures/asphalt_02_map_1k.jpg",
+   "normal": "textures/asphalt_02_normal_1k.jpg",
+   "rough": "textures/asphalt_02_rough_1k.jpg"
+  },
+  "paving": {
+   "k": 0.5,
+   "credit": "Poly Haven rectangular_paving (CC0)",
+   "map": "textures/rectangular_paving_map_1k.jpg",
+   "normal": "textures/rectangular_paving_normal_1k.jpg",
+   "rough": "textures/rectangular_paving_rough_1k.jpg"
+  },
+  "wood": {
+   "k": 2,
+   "credit": "Poly Haven wood_floor_worn (CC0)",
+   "map": "textures/wood_floor_worn_map_1k.jpg",
+   "normal": "textures/wood_floor_worn_normal_1k.jpg",
+   "rough": "textures/wood_floor_worn_rough_1k.jpg"
+  },
+  "stonefloor": {
+   "k": 2,
+   "credit": "Poly Haven large_floor_tiles_02 (CC0)",
+   "map": "textures/large_floor_tiles_02_map_1k.jpg",
+   "normal": "textures/large_floor_tiles_02_normal_1k.jpg",
+   "rough": "textures/large_floor_tiles_02_rough_1k.jpg"
+  },
+  "wall": {
+   "k": 0.5,
+   "credit": "Poly Haven painted_plaster_wall (CC0)",
+   "map": "textures/painted_plaster_wall_map_1k.jpg",
+   "normal": "textures/painted_plaster_wall_normal_1k.jpg",
+   "rough": "textures/painted_plaster_wall_rough_1k.jpg"
+  },
+  "grass": {
+   "k": 5,
+   "credit": "Poly Haven leafy_grass (CC0)",
+   "map": "textures/leafy_grass_map_1k.jpg",
+   "normal": "textures/leafy_grass_normal_1k.jpg",
+   "rough": "textures/leafy_grass_rough_1k.jpg"
+  },
+  "sand": {
+   "k": 4,
+   "credit": "Poly Haven coast_sand_01 (CC0)",
+   "map": "textures/coast_sand_01_map_1k.jpg",
+   "normal": "textures/coast_sand_01_normal_1k.jpg",
+   "rough": "textures/coast_sand_01_rough_1k.jpg"
+  },
+  "mud": {
+   "k": 5,
+   "credit": "Poly Haven brown_mud_02 (CC0)",
+   "map": "textures/brown_mud_02_map_1k.jpg",
+   "normal": "textures/brown_mud_02_normal_1k.jpg",
+   "rough": "textures/brown_mud_02_rough_1k.jpg"
+  },
+  "dirt": {
+   "k": 2.5,
+   "credit": "Poly Haven dirt (CC0)",
+   "map": "textures/dirt_map_1k.jpg",
+   "normal": "textures/dirt_normal_1k.jpg",
+   "rough": "textures/dirt_rough_1k.jpg"
+  },
+  "cobble": {
+   "k": 2,
+   "credit": "Poly Haven cobblestone_01 (CC0)",
+   "map": "textures/cobblestone_01_map_1k.jpg",
+   "normal": "textures/cobblestone_01_normal_1k.jpg",
+   "rough": "textures/cobblestone_01_rough_1k.jpg"
+  },
+  "snow": {
+   "k": 5,
+   "credit": "Poly Haven snow_02 (CC0)",
+   "map": "textures/snow_02_map_1k.jpg",
+   "normal": "textures/snow_02_normal_1k.jpg",
+   "rough": "textures/snow_02_rough_1k.jpg"
+  },
+  "marble": {
+   "k": 2,
+   "credit": "Poly Haven marble_01 (CC0)",
+   "map": "textures/marble_01_map_1k.jpg",
+   "normal": "textures/marble_01_normal_1k.jpg",
+   "rough": "textures/marble_01_rough_1k.jpg"
+  }
+ }
+}

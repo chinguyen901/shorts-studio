@@ -1,0 +1,783 @@
+{
+ "title": "The Ghost Army",
+ "size": [
+  1080,
+  1920
+ ],
+ "fps": 30,
+ "tail": 1.0,
+ "output": "ghost_army_demo",
+ "voice": {
+  "provider": "chatterbox",
+  "exaggeration": 0.55,
+  "cfg_weight": 0.5,
+  "voice": "Brian",
+  "model": "eleven_v3",
+  "stability": 0.5,
+  "kokoro_voice": "am_puck",
+  "speed": 1.12,
+  "chatterbox_speed": 1.08
+ },
+ "music": {
+  "mood": "curious"
+ },
+ "captions": {
+  "font": "Poppins",
+  "size": 150,
+  "y": 0.7,
+  "highlight": {
+   "words": [
+    "forty-ton",
+    "1944",
+    "hundred"
+   ],
+   "color": "&H0035C8F5"
+  }
+ },
+ "script": "[[A]] Four American soldiers just picked up a forty-ton tank. [[B]] And two French farmers saw the whole thing. [[C]] It's 1944, and this unit has eleven hundred men, [[D]] almost no real weapons, [[E]] and one job: [[F]] fool the entire German army.",
+ "cast": {
+  "gi": {
+   "hat": "helmet_ww2",
+   "outfit": "uniform_ww2"
+  },
+  "gi2": {
+   "hat": "helmet_ww2",
+   "outfit": "uniform_ww2",
+   "facial": "mustache",
+   "facialColor": "#6b4226"
+  },
+  "farmer": {
+   "hat": "beret",
+   "outfit": "overalls",
+   "color": "#e8e2d2",
+   "facial": "mustache",
+   "facialColor": "#3a2a22"
+  },
+  "farmer2": {
+   "hat": "straw",
+   "outfit": "peasant",
+   "hair": "short",
+   "hairColor": "#9a9a9a",
+   "accent": "#3d6aa8"
+  },
+  "officer": {
+   "hat": "officer_cap",
+   "accent": "#5c6266",
+   "outfit": "uniform_grey"
+  }
+ },
+ "worlds": {
+  "farm": {
+   "theme": "countryside",
+   "sky": "golden",
+   "seed": 7,
+   "clear": 34
+  }
+ },
+ "shots": [
+  {
+   "id": "A",
+   "world": "farm",
+   "camera": {
+    "from": [
+     -4,
+     0.9,
+     -1.5
+    ],
+    "to": [
+     -2.2,
+     1.2,
+     0.6
+    ],
+    "look_from": [
+     8,
+     1.4,
+     6
+    ],
+    "look_to": [
+     8,
+     2.0,
+     6
+    ],
+    "fov": 50
+   },
+   "props": [
+    {
+     "type": "tank",
+     "at": [
+      8,
+      6
+     ],
+     "rot": 75,
+     "keys": [
+      {
+       "t": 0.2,
+       "at": [
+        8,
+        0,
+        6
+       ]
+      },
+      {
+       "t": 2.2,
+       "at": [
+        8,
+        1.5,
+        6
+       ],
+       "ease": "out"
+      }
+     ]
+    }
+   ],
+   "actors": [
+    {
+     "who": "gi",
+     "at": [
+      6.2,
+      0,
+      3.4
+     ],
+     "pose": "lift",
+     "expr": "determined",
+     "actions": [
+      {
+       "t": 0,
+       "do": "strain",
+       "expr": "determined"
+      },
+      {
+       "t": 1.7,
+       "do": "lift",
+       "expr": "happy"
+      }
+     ]
+    },
+    {
+     "who": "gi2",
+     "at": [
+      6.0,
+      0,
+      6.0
+     ],
+     "pose": "lift",
+     "expr": "happy",
+     "actions": [
+      {
+       "t": 0,
+       "do": "strain",
+       "expr": "worried"
+      },
+      {
+       "t": 1.7,
+       "do": "lift",
+       "expr": "laugh"
+      }
+     ]
+    },
+    {
+     "who": "gi",
+     "at": [
+      6.4,
+      0,
+      8.4
+     ],
+     "pose": "lift",
+     "expr": "smug",
+     "actions": [
+      {
+       "t": 0,
+       "do": "strain",
+       "expr": "determined"
+      },
+      {
+       "t": 1.9,
+       "do": "lift",
+       "expr": "smug"
+      }
+     ]
+    },
+    {
+     "who": "gi2",
+     "at": [
+      8.5,
+      0,
+      2.2
+     ],
+     "pose": "lift",
+     "expr": "determined",
+     "actions": [
+      {
+       "t": 0,
+       "do": "strain",
+       "expr": "angry"
+      },
+      {
+       "t": 1.7,
+       "do": "lift",
+       "expr": "happy"
+      }
+     ]
+    }
+   ],
+   "fx": [
+    {
+     "type": "dust",
+     "at": [
+      8,
+      0,
+      6
+     ],
+     "time": 0.25,
+     "size": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "type": "thud",
+     "t": 0.25,
+     "gain": 0.6
+    }
+   ]
+  },
+  {
+   "id": "B",
+   "world": "farm",
+   "camera": {
+    "from": [
+     -12,
+     1.5,
+     15.5
+    ],
+    "to": [
+     -10.2,
+     1.6,
+     15.2
+    ],
+    "look": [
+     -4,
+     2.0,
+     12
+    ],
+    "fov": 46
+   },
+   "props": [
+    {
+     "type": "tank",
+     "at": [
+      12,
+      1.5,
+      6
+     ],
+     "rot": 75
+    }
+   ],
+   "actors": [
+    {
+     "who": "farmer",
+     "at": [
+      -5.2,
+      0,
+      13.0
+     ],
+     "expr": "shocked",
+     "pose": "stand",
+     "actions": [
+      {
+       "t": 0,
+       "do": "idle",
+       "expr": "neutral"
+      },
+      {
+       "t": 0.25,
+       "do": "jump",
+       "height": 0.45,
+       "expr": "shocked",
+       "emote": "!"
+      },
+      {
+       "t": 1.1,
+       "do": "tremble",
+       "expr": "scared",
+       "emote": null
+      }
+     ]
+    },
+    {
+     "who": "farmer2",
+     "at": [
+      -4.6,
+      0,
+      10.6
+     ],
+     "expr": "scared",
+     "pose": "stand",
+     "actions": [
+      {
+       "t": 0,
+       "do": "point",
+       "side": true,
+       "expr": "shocked"
+      },
+      {
+       "t": 1.2,
+       "do": "facepalm",
+       "expr": "confused"
+      }
+     ]
+    },
+    {
+     "who": "gi",
+     "at": [
+      10.4,
+      0,
+      4.6
+     ],
+     "pose": "lift",
+     "expr": "happy",
+     "actions": [
+      {
+       "t": 0,
+       "do": "cheer"
+      }
+     ]
+    },
+    {
+     "who": "gi2",
+     "at": [
+      10.6,
+      0,
+      7.6
+     ],
+     "pose": "lift",
+     "expr": "happy",
+     "actions": [
+      {
+       "t": 0,
+       "do": "wave",
+       "expr": "happy"
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    {
+     "type": "pop",
+     "t": 0.1,
+     "gain": 0.4
+    }
+   ]
+  },
+  {
+   "id": "C",
+   "world": "farm",
+   "camera": {
+    "from": [
+     8,
+     34,
+     40
+    ],
+    "to": [
+     6,
+     9,
+     16
+    ],
+    "look_from": [
+     -6,
+     0,
+     4
+    ],
+    "look_to": [
+     -4,
+     1,
+     2
+    ],
+    "fov": 50
+   },
+   "props": [
+    {
+     "type": "tent",
+     "at": [
+      -14,
+      -6
+     ]
+    },
+    {
+     "type": "tent",
+     "at": [
+      -8,
+      -6
+     ]
+    },
+    {
+     "type": "tent",
+     "at": [
+      -2,
+      -6
+     ]
+    },
+    {
+     "type": "tent",
+     "at": [
+      4,
+      -6
+     ]
+    },
+    {
+     "type": "tent",
+     "at": [
+      -14,
+      -13
+     ]
+    },
+    {
+     "type": "tent",
+     "at": [
+      -8,
+      -13
+     ]
+    },
+    {
+     "type": "tent",
+     "at": [
+      -2,
+      -13
+     ]
+    },
+    {
+     "type": "truck",
+     "at": [
+      10,
+      -4
+     ],
+     "rot": 90
+    },
+    {
+     "type": "jeep",
+     "at": [
+      12,
+      3
+     ],
+     "rot": 200
+    },
+    {
+     "type": "flag",
+     "at": [
+      -18,
+      2
+     ],
+     "colors": [
+      "#2b5aa8",
+      "#ffffff",
+      "#c8303c"
+     ]
+    }
+   ],
+   "crowds": [
+    {
+     "at": [
+      -4,
+      0,
+      6
+     ],
+     "count": 34,
+     "radius": 9,
+     "spreadX": 1.6,
+     "looks": [
+      {
+       "hat": "helmet_ww2",
+       "outfit": "uniform_ww2"
+      }
+     ],
+     "exprs": [
+      "neutral",
+      "happy",
+      "smug",
+      "determined"
+     ],
+     "vary": false,
+     "actions": [
+      "idle",
+      "wave",
+      "cheer",
+      "clap",
+      "march",
+      "laugh"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D",
+   "world": "farm",
+   "camera": {
+    "from": [
+     -0.8,
+     1.4,
+     -14.5
+    ],
+    "to": [
+     0.2,
+     1.5,
+     -13.2
+    ],
+    "look": [
+     3.5,
+     1.7,
+     -10.5
+    ],
+    "fov": 46
+   },
+   "props": [
+    {
+     "type": "crate",
+     "at": [
+      5.5,
+      -9.5
+     ],
+     "size": 1.1
+    },
+    {
+     "type": "crate",
+     "at": [
+      5.2,
+      -11.2
+     ],
+     "size": 0.9
+    },
+    {
+     "type": "tent",
+     "at": [
+      7,
+      -6
+     ]
+    }
+   ],
+   "actors": [
+    {
+     "who": "gi",
+     "at": [
+      3.6,
+      0,
+      -10.4
+     ],
+     "expr": "sly",
+     "actions": [
+      {
+       "t": 0,
+       "do": "talk",
+       "expr": "sly"
+      },
+      {
+       "t": 0.9,
+       "do": "shrug",
+       "expr": "sly"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "E",
+   "world": "farm",
+   "camera": {
+    "from": [
+     -15,
+     1.4,
+     24.5
+    ],
+    "to": [
+     -13.8,
+     1.5,
+     23.4
+    ],
+    "look": [
+     -7.4,
+     1.5,
+     20.4
+    ],
+    "fov": 50
+   },
+   "props": [
+    {
+     "type": "tank",
+     "at": [
+      -4,
+      22
+     ],
+     "rot": 100,
+     "inflatable": true,
+     "keys": [
+      {
+       "t": 0.0,
+       "scale": [
+        1.08,
+        0.12,
+        1.08
+       ]
+      },
+      {
+       "t": 1.1,
+       "scale": [
+        1,
+        1,
+        1
+       ],
+       "ease": "out"
+      }
+     ]
+    }
+   ],
+   "actors": [
+    {
+     "who": "gi2",
+     "at": [
+      -8.6,
+      0,
+      19.6
+     ],
+     "expr": "happy",
+     "pose": "hold",
+     "look": {
+      "item": "pump"
+     },
+     "actions": [
+      {
+       "t": 0,
+       "do": "pump",
+       "expr": "happy"
+      },
+      {
+       "t": 1.1,
+       "do": "cheer",
+       "expr": "excited"
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    {
+     "type": "hiss",
+     "t": 0.0,
+     "gain": 0.5
+    }
+   ]
+  },
+  {
+   "id": "F",
+   "world": "farm",
+   "camera": {
+    "from": [
+     51.5,
+     1.3,
+     -12.8
+    ],
+    "to": [
+     50.2,
+     1.5,
+     -11.4
+    ],
+    "look_from": [
+     46.5,
+     1.9,
+     -8
+    ],
+    "look_to": [
+     44,
+     2.2,
+     -5
+    ],
+    "fov": 50
+   },
+   "props": [
+    {
+     "type": "tank",
+     "at": [
+      36,
+      -2
+     ],
+     "rot": 120,
+     "inflatable": true
+    },
+    {
+     "type": "tank",
+     "at": [
+      30,
+      5
+     ],
+     "rot": 120,
+     "inflatable": true
+    },
+    {
+     "type": "tank",
+     "at": [
+      40,
+      6
+     ],
+     "rot": 120,
+     "inflatable": true
+    },
+    {
+     "type": "truck",
+     "at": [
+      27,
+      -6
+     ],
+     "rot": 120
+    }
+   ],
+   "actors": [
+    {
+     "who": "officer",
+     "at": [
+      46.5,
+      0,
+      -8
+     ],
+     "expr": "determined",
+     "actions": [
+      {
+       "t": 0,
+       "do": "binoculars",
+       "expr": "determined"
+      },
+      {
+       "t": 1.5,
+       "do": "idle",
+       "expr": "confused",
+       "emote": "?"
+      },
+      {
+       "t": 2.4,
+       "do": "headshake",
+       "expr": "confused",
+       "emote": "?"
+      }
+     ]
+    },
+    {
+     "who": "gi",
+     "at": [
+      34,
+      0,
+      -6.5
+     ],
+     "height": 2.4,
+     "actions": [
+      {
+       "t": 0.6,
+       "do": "laugh"
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    {
+     "type": "drumroll",
+     "t": 0.2,
+     "gain": 0.25
+    }
+   ]
+  }
+ ]
+}

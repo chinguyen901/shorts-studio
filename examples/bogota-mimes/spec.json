@@ -1,0 +1,792 @@
+{
+ "title": "The Mime Police",
+ "size": [
+  1080,
+  1920
+ ],
+ "fps": 30,
+ "tail": 1.0,
+ "output": "mimes_demo_v4",
+ "voice": {
+  "provider": "chatterbox",
+  "exaggeration": 0.55,
+  "cfg_weight": 0.5,
+  "voice": "Brian",
+  "model": "eleven_v3",
+  "stability": 0.5,
+  "kokoro_voice": "am_puck",
+  "speed": 1.12,
+  "chatterbox_speed": 1.08
+ },
+ "music": {
+  "mood": "playful"
+ },
+ "captions": {
+  "font": "Poppins",
+  "size": 150,
+  "y": 0.7,
+  "highlight": {
+   "words": [
+    "mimes",
+    "chaos.",
+    "1995,",
+    "laughs"
+   ],
+   "color": "&H0035C8F5"
+  }
+ },
+ "script": "[[A]] In 1995, the streets of Bogotá were pure chaos. [[B]] Drivers blew through red lights, [[C]] and people crossed wherever they wanted. [[D]] So the mayor fired the traffic police [[E]] and hired mimes instead. [[F]] Now, when a man jaywalks, [[G]] a mime copies every single step, [[H]] while the whole street laughs at him.",
+ "cast": {
+  "mayor": {
+   "hair": "short",
+   "hairColor": "#4a3a30",
+   "outfit": "suit",
+   "accent": "#2b5aa8",
+   "facial": "mustache",
+   "facialColor": "#4a3a30",
+   "glasses": true
+  },
+  "cop": {
+   "hat": "police",
+   "outfit": "police_vest"
+  },
+  "mime": {
+   "hat": "beret",
+   "outfit": "mime",
+   "accent": "#c8303c"
+  },
+  "mime2": {
+   "hat": "beret",
+   "outfit": "mime",
+   "accent": "#2b5aa8"
+  },
+  "mime3": {
+   "hat": "bowler",
+   "outfit": "mime",
+   "accent": "#e0a02c"
+  },
+  "walker": {
+   "hair": "messy",
+   "hairColor": "#3a2a22",
+   "outfit": "hoodie",
+   "color": "#d9662c",
+   "item": "phone"
+  },
+  "driver": {
+   "hat": "delivery_cap",
+   "outfit": "delivery",
+   "hair": "stubble",
+   "hairColor": "#3a2a22"
+  },
+  "driver2": {
+   "hair": "bob",
+   "hairColor": "#2b2420",
+   "outfit": "blouse",
+   "color": "#7a3fa8",
+   "lanyard": false
+  }
+ },
+ "worlds": {
+  "office": {
+   "theme": "interior",
+   "room": "office"
+  },
+  "aerial": {
+   "theme": "urban",
+   "sky": "golden",
+   "seed": 42,
+   "exposure": 1.15,
+   "carModels": [
+    "sportscar"
+   ],
+   "modelShare": 0.45
+  },
+  "street": {
+   "theme": "urban",
+   "sky": "golden",
+   "traffic": false,
+   "seed": 42,
+   "exposure": 1.15,
+   "props": [
+    {
+     "type": "traffic_light",
+     "at": [
+      6.6,
+      0.25,
+      -7.6
+     ],
+     "rot": 180,
+     "on": "red"
+    },
+    {
+     "type": "car",
+     "model": "sportscar",
+     "at": [
+      4.6,
+      0,
+      25
+     ],
+     "rot": -90,
+     "color": "#1b4f9c"
+    },
+    {
+     "type": "car",
+     "at": [
+      4.5,
+      0,
+      30.5
+     ],
+     "rot": -90,
+     "color": "#e8e8e8"
+    },
+    {
+     "type": "car",
+     "model": "sportscar",
+     "at": [
+      4.6,
+      0,
+      36
+     ],
+     "rot": -90,
+     "color": "#f2c230"
+    },
+    {
+     "type": "car",
+     "at": [
+      -4.5,
+      0,
+      26
+     ],
+     "rot": 90,
+     "color": "#2bb5a0"
+    },
+    {
+     "type": "car",
+     "model": "sportscar",
+     "at": [
+      -4.6,
+      0,
+      3
+     ],
+     "rot": 90,
+     "color": "#222428"
+    }
+   ]
+  }
+ },
+ "shots": [
+  {
+   "id": "A",
+   "world": "aerial",
+   "camera": {
+    "from": [
+     2,
+     26,
+     -72
+    ],
+    "to": [
+     1,
+     14,
+     -44
+    ],
+    "look_from": [
+     0,
+     0,
+     10
+    ],
+    "look_to": [
+     0,
+     0,
+     4
+    ],
+    "fov": 50
+   },
+   "sfx": [
+    {
+     "type": "horn",
+     "t": 0.6,
+     "gain": 0.35
+    },
+    {
+     "type": "horn",
+     "t": 1.6,
+     "gain": 0.3
+    }
+   ]
+  },
+  {
+   "id": "B",
+   "world": "street",
+   "camera": {
+    "from": [
+     6.6,
+     0.75,
+     -6.4
+    ],
+    "to": [
+     6.4,
+     0.85,
+     -6.0
+    ],
+    "look_from": [
+     1.6,
+     0.9,
+     -22
+    ],
+    "look_to": [
+     1.6,
+     0.9,
+     -3
+    ],
+    "fov": 52,
+    "ease": "linear"
+   },
+   "props": [
+    {
+     "type": "car",
+     "model": "sportscar",
+     "at": [
+      1.6,
+      0,
+      -26
+     ],
+     "rot": -90,
+     "color": "#b8282c",
+     "driver": "driver",
+     "driverHeight": 1.0,
+     "driverActions": [
+      {
+       "t": 0,
+       "do": "drive",
+       "expr": "evil",
+       "steer": 0.15
+      }
+     ],
+     "keys": [
+      {
+       "t": 0,
+       "at": [
+        1.6,
+        0,
+        -26
+       ],
+       "ease": "linear"
+      },
+      {
+       "t": 1.8,
+       "at": [
+        1.6,
+        0,
+        6
+       ],
+       "ease": "linear"
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    {
+     "type": "horn",
+     "t": 0.2,
+     "gain": 0.3
+    }
+   ]
+  },
+  {
+   "id": "C",
+   "world": "street",
+   "camera": {
+    "from": [
+     11.6,
+     1.4,
+     28.0
+    ],
+    "to": [
+     11.0,
+     1.4,
+     27.2
+    ],
+    "look": [
+     4.6,
+     1.4,
+     20.0
+    ],
+    "fov": 50
+   },
+   "props": [
+    {
+     "type": "car",
+     "model": "sportscar",
+     "at": [
+      1.6,
+      0,
+      14.8
+     ],
+     "rot": -90,
+     "color": "#e0e0e0",
+     "driver": "driver2",
+     "driverHeight": 1.0,
+     "driverActions": [
+      {
+       "t": 0,
+       "do": "drive",
+       "expr": "furious",
+       "steer": 0.05
+      }
+     ]
+    }
+   ],
+   "actors": [
+    {
+     "who": "walker",
+     "at": [
+      7.6,
+      0.25,
+      20.5
+     ],
+     "actions": [
+      {
+       "t": 0,
+       "do": "walk",
+       "to": [
+        -2.5,
+        0,
+        20.5
+       ],
+       "dur": 4.0,
+       "expr": "bored"
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    {
+     "type": "horn",
+     "t": 0.5,
+     "gain": 0.45
+    },
+    {
+     "type": "horn",
+     "t": 1.1,
+     "gain": 0.45
+    }
+   ]
+  },
+  {
+   "id": "D",
+   "world": "office",
+   "camera": {
+    "from": [
+     -2.2,
+     1.5,
+     4.0
+    ],
+    "to": [
+     -1.9,
+     1.45,
+     3.5
+    ],
+    "look": [
+     0.9,
+     1.35,
+     -0.6
+    ],
+    "fov": 48
+   },
+   "actors": [
+    {
+     "who": "mayor",
+     "at": [
+      1.3,
+      0,
+      -2.4
+     ],
+     "height": 2.3,
+     "actions": [
+      {
+       "t": 0,
+       "do": "point",
+       "side": true,
+       "expr": "angry"
+      }
+     ]
+    },
+    {
+     "who": "cop",
+     "at": [
+      0.4,
+      0,
+      0.2
+     ],
+     "height": 2.3,
+     "actions": [
+      {
+       "t": 0.2,
+       "do": "walk",
+       "to": [
+        4.6,
+        0,
+        2.6
+       ],
+       "dur": 2.4,
+       "expr": "sad"
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    {
+     "type": "womp",
+     "t": 0.6,
+     "gain": 0.3
+    }
+   ]
+  },
+  {
+   "id": "E",
+   "world": "street",
+   "camera": {
+    "from": [
+     0.3,
+     0.95,
+     -13.6
+    ],
+    "to": [
+     0.2,
+     1.1,
+     -12.4
+    ],
+    "look": [
+     0,
+     1.6,
+     -8.3
+    ],
+    "fov": 50
+   },
+   "actors": [
+    {
+     "who": "mime",
+     "at": [
+      0,
+      0,
+      -8.6
+     ],
+     "actions": [
+      {
+       "t": 0,
+       "do": "jump",
+       "height": 0.8,
+       "expr": "excited"
+      },
+      {
+       "t": 0.9,
+       "do": "dance"
+      }
+     ]
+    },
+    {
+     "who": "mime2",
+     "at": [
+      -2.3,
+      0,
+      -8.0
+     ],
+     "actions": [
+      {
+       "t": 0.15,
+       "do": "jump",
+       "height": 0.6,
+       "expr": "happy"
+      },
+      {
+       "t": 1.0,
+       "do": "wave"
+      }
+     ]
+    },
+    {
+     "who": "mime3",
+     "at": [
+      2.3,
+      0,
+      -8.0
+     ],
+     "actions": [
+      {
+       "t": 0.3,
+       "do": "jump",
+       "height": 0.7,
+       "expr": "smug"
+      },
+      {
+       "t": 1.1,
+       "do": "stop_sign"
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    {
+     "type": "pop",
+     "t": 0.1,
+     "gain": 0.5
+    },
+    {
+     "type": "pop",
+     "t": 0.3,
+     "gain": 0.4
+    },
+    {
+     "type": "pop",
+     "t": 0.45,
+     "gain": 0.4
+    }
+   ]
+  },
+  {
+   "id": "F",
+   "world": "street",
+   "camera": {
+    "from": [
+     1.2,
+     1.0,
+     6.4
+    ],
+    "to": [
+     1.6,
+     1.05,
+     7.2
+    ],
+    "look_from": [
+     6.0,
+     1.5,
+     13
+    ],
+    "look_to": [
+     3.6,
+     1.5,
+     13
+    ],
+    "fov": 50
+   },
+   "actors": [
+    {
+     "who": "walker",
+     "at": [
+      7.2,
+      0.25,
+      13
+     ],
+     "actions": [
+      {
+       "t": 0,
+       "do": "walk",
+       "to": [
+        -4,
+        0,
+        13
+       ],
+       "dur": 5.0,
+       "expr": "bored"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "G",
+   "world": "street",
+   "camera": {
+    "from": [
+     -2.2,
+     1.0,
+     5.0
+    ],
+    "to": [
+     -1.6,
+     1.1,
+     6.4
+    ],
+    "look_from": [
+     2.6,
+     1.6,
+     13
+    ],
+    "look_to": [
+     0.2,
+     1.6,
+     13.2
+    ],
+    "fov": 48
+   },
+   "actors": [
+    {
+     "who": "walker",
+     "at": [
+      3.4,
+      0,
+      13
+     ],
+     "actions": [
+      {
+       "t": 0,
+       "do": "walk",
+       "to": [
+        -0.4,
+        0,
+        13
+       ],
+       "dur": 2.0,
+       "expr": "bored"
+      },
+      {
+       "t": 1.2,
+       "do": "walk",
+       "to": [
+        -0.4,
+        0,
+        13
+       ],
+       "dur": 0.8,
+       "turn": 0.8,
+       "expr": "confused",
+       "emote": "?"
+      }
+     ]
+    },
+    {
+     "who": "mime",
+     "at": [
+      5.6,
+      0,
+      13.6
+     ],
+     "actions": [
+      {
+       "t": 0,
+       "do": "mimic",
+       "to": [
+        1.6,
+        0,
+        13.6
+       ],
+       "dur": 2.0
+      },
+      {
+       "t": 2.0,
+       "do": "bow"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H",
+   "world": "street",
+   "camera": {
+    "from": [
+     1.0,
+     1.3,
+     9.0
+    ],
+    "to": [
+     1.6,
+     1.4,
+     10.0
+    ],
+    "look": [
+     8.0,
+     1.7,
+     14.5
+    ],
+    "fov": 52
+   },
+   "actors": [
+    {
+     "who": "walker",
+     "at": [
+      3.6,
+      0,
+      13.6
+     ],
+     "actions": [
+      {
+       "t": 0,
+       "do": "facepalm",
+       "expr": "annoyed"
+      }
+     ]
+    },
+    {
+     "who": "mime",
+     "at": [
+      4.6,
+      0,
+      12.4
+     ],
+     "actions": [
+      {
+       "t": 0,
+       "do": "laugh"
+      }
+     ]
+    }
+   ],
+   "crowds": [
+    {
+     "at": [
+      8.2,
+      0.25,
+      15.0
+     ],
+     "count": 16,
+     "radius": 4.5,
+     "spreadX": 0.35,
+     "spreadZ": 1.6,
+     "looks": [
+      {
+       "outfit": "shirt"
+      },
+      {
+       "outfit": "suit"
+      },
+      {
+       "outfit": "dress",
+       "color": "#d1495b"
+      },
+      {
+       "outfit": "hoodie",
+       "color": "#3d8a5a"
+      },
+      {
+       "outfit": "overalls"
+      },
+      {
+       "hat": "cap",
+       "outfit": "shirt",
+       "accent": "#2b5aa8"
+      }
+     ],
+     "actions": [
+      "laugh",
+      "laugh",
+      "clap",
+      "point",
+      "laugh"
+     ],
+     "exprs": [
+      "laugh",
+      "happy"
+     ]
+    }
+   ],
+   "sfx": [
+    {
+     "type": "crowd",
+     "t": 0.0,
+     "gain": 0.5
+    }
+   ]
+  }
+ ]
+}

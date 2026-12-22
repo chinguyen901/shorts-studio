@@ -1,0 +1,391 @@
+import * as THREE from 'three';
+import { facialHair, hat, outfit, item } from './draw.js';
+import { face, headShape, hairBack, hairFront, EXPR, sf, ln, INK, CX, CY, R, shade } from './face.js';
+export { EXPR };
+
+// =====================================================================================================
+// Animated cartoon character (v3). Canvas 768x1024; the body is drawn in a 512-wide frame offset by
+// X0 so arms, props and feet can reach sideways. Rig state (all optional):
+//   armL/armR: [upper, lower] radians from straight down (+ = away from body)   OR   handL/handR: [x, y] IK target
+//   footL/footR: [x, y] IK targets   |   legL/legR: {dx, lift, bend} (legacy)   |   sit: true (front-view seated)
+//   body: {x, y, tilt}   head: {tilt, dy, turn -1..1}   face: {expr, mouth, blink, gaze, gazeY, emote, browLift, lidAdd}
+//   front: arms over the head   prop2d: {type: wheel|handlebar|bike|newspaper, x, y, r, rot}   item rotation: itemRot
+// =====================================================================================================
+const X0 = 128, W = 768;
+const SH = [[192, 440], [320, 440]], HIP = [[228, 700], [284, 700]], FLOOR = 984;
+const UA = 112, FA = 104, TH = 142, SN = 142;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
+const clone = (s) => JSON.parse(JSON.stringify(s));
+
+const SLEEVE = { suit: '#2f3644', police_vest: '#2c3442', uniform_ww2: '#6b6a45', uniform_grey: '#6c7276', armor: '#7a4a2a', tunic: '#7a5a3a', robe: '#4a3f8c', king_robe: '#9c1f2e', labcoat: '#f8f8f6', kimono: '#2b4f8e', hoodie: '#3f4a5a', peasant: '#a88a5c', sailor: '#f4f4f2', overalls: '#d9534f', mime: '#ffffff', jacket: '#5c6b3c', blouse: '#d12c2c', delivery: '#8a6232', vest_brown: '#8a6232' };
+
+// two-bone IK: returns elbow/knee point; bend = +1/-1 picks the side the joint bulges to
+function ik(a, t, L1, L2, bend) {
+  const dx = t[0] - a[0], dy = t[1] - a[1]; let d = Math.hypot(dx, dy);
+  const reach = L1 + L2 - 0.5; let tt = t;
+  if (d > reach) { tt = [a[0] + dx / d * reach, a[1] + dy / d * reach]; d = reach; }
+  d = Math.max(d, Math.abs(L1 - L2) + 1);
+  const ang = Math.atan2(tt[1] - a[1], tt[0] - a[0]);
+  const c = clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1);
+  const k = ang + bend * Math.acos(c);
+  return [[a[0] + Math.cos(k) * L1, a[1] + Math.sin(k) * L1], tt];
+}
+
+// ---------------- painter ----------------
+function upperM(b) { const by = b.y || 0, tl = b.tilt || 0; return { by, tl, c: Math.cos(tl), s: Math.sin(tl) }; }
+const toCanvas = (M, p) => { const x = p[0] - 256, y = p[1] - 700; return [256 + x * M.c - y * M.s, 700 + M.by + x * M.s + y * M.c]; };
+const toLocal = (M, p) => { const x = p[0] - 256, y = p[1] - 700 - M.by; return [256 + x * M.c + y * M.s, 700 - x * M.s + y * M.c]; };
+
+function armPoints(side, st, M) {
+  const sh = st.sideDir ? [256 + (side < 0 ? -12 : 12) * st.sideDir, 440] : SH[side < 0 ? 0 : 1], tgt = side < 0 ? st.handL : st.handR;
+  if (tgt) { const [e, h] = ik(sh, toLocal(M, tgt), UA, FA, side < 0 ? -1 : 1); return [sh, e, h]; }
+  const a = (side < 0 ? st.armL : st.armR) || [0.2, 0.12];
+  const e = [sh[0] + side * Math.sin(a[0]) * UA, sh[1] + Math.cos(a[0]) * UA];
+  return [sh, e, [e[0] + side * Math.sin(a[1]) * FA, e[1] + Math.cos(a[1]) * FA]];
+}
+function drawArm(g, p, skin, sleeve, fist) {
+  ln(g, p, 17, INK); ln(g, p, 9, sleeve);
+  g.beginPath(); g.arc(p[2][0], p[2][1], fist ? 19 : 16, 0, 7); sf(g, skin, 7);
+}
+function drawLeg(g, side, st, M, color, shoe) {
+  if (st.sideDir) return drawSideLeg(g, side, st, M, color, shoe);
+  const hip = toCanvas(M, HIP[side < 0 ? 0 : 1]);
+  const L = (side < 0 ? st.legL : st.legR) || {};
+  let foot = side < 0 ? st.footL : st.footR;
+  if (!foot) foot = [HIP[side < 0 ? 0 : 1][0] + (L.dx ?? side * 10), FLOOR - (L.lift || 0) * 170];
+  let knee;
+  if (st.sit && !(side < 0 ? st.footL : st.footR)) { knee = [hip[0] + side * 26, hip[1] + 34]; foot = [knee[0] + side * 6, Math.max(knee[1] + 60, foot[1])]; }
+  else { const r = ik(hip, foot, TH, SN, side < 0 ? 1 : -1); knee = r[0]; foot = r[1]; if (L.bend) knee = [knee[0] + side * L.bend * 30, knee[1]]; }
+  ln(g, [hip, knee, foot], 15, color || INK);
+  g.beginPath(); g.ellipse(foot[0] + side * 14, foot[1], 34, 15, 0, 0, 7); sf(g, shoe);
+}
+
+// profile leg: hip at the body centre, knee bends forward (toward the walking direction), shoe points forward
+function drawSideLeg(g, side, st, M, color, shoe) {
+  const d = st.sideDir, far = side < 0;
+  const hip = toCanvas(M, [256 + (far ? -6 : 6) * d, 700]);
+  const foot = far ? st.footL : st.footR;
+  const [knee, f] = ik(hip, foot, TH, SN, d > 0 ? -1 : 1);
+  const col = far ? '#3a3640' : (color || INK);
+  ln(g, [hip, knee, f], 15, col);
+  const toe = (st.toe?.[far ? 0 : 1]) || 0;
+  g.save(); g.translate(f[0], f[1]); g.rotate(toe * d); g.beginPath(); g.ellipse(d * 16, 0, 36, 14, 0, 0, 7); sf(g, far ? '#2e2c33' : shoe); g.restore();
+}
+
+function prop2d(g, P) {
+  if (!P) return;
+  const { x = 256, y = 600, r = 95, rot = 0 } = P;
+  g.save(); g.translate(x, y); g.rotate(rot);
+  if (P.type === 'wheel') {
+    g.beginPath(); g.ellipse(0, 0, r, r * 0.92, 0, 0, 7); g.strokeStyle = INK; g.lineWidth = 30; g.stroke(); g.strokeStyle = '#2b2a30'; g.lineWidth = 20; g.stroke();
+    for (const a of [Math.PI / 2, Math.PI + 0.35, -0.35]) ln(g, [[0, 0], [Math.cos(a) * r * 0.9, Math.sin(a) * r * 0.85]], 16, '#2b2a30');
+    g.beginPath(); g.arc(0, 0, r * 0.28, 0, 7); sf(g, '#3a3a42', 7);
+  } else if (P.type === 'handlebar' || P.type === 'bike') {
+    if (P.type === 'bike') { g.beginPath(); g.ellipse(0, 300, 22, 128, 0, 0, 7); g.strokeStyle = INK; g.lineWidth = 16; g.stroke(); ln(g, [[0, 30], [0, 300]], 12, P.color || '#c8303c'); }
+    ln(g, [[-118, 0], [118, 0]], 14, '#3a3a42'); ln(g, [[0, 0], [0, 40]], 14, '#3a3a42');
+    for (const s of [-1, 1]) { g.beginPath(); g.roundRect(s * 118 - 18, -12, 36, 24, 8); sf(g, '#1d1a1f', 5); }
+  } else if (P.type === 'newspaper') { g.rotate(-rot); item(g, 'newspaper', 0, 0, {}); }
+  g.restore();
+}
+
+function emote(g, kind, t) {
+  if (!kind || kind === 'sweat' || kind === 'anger') return;
+  const x = CX + R * 1.1, y = CY - R * 0.95 + Math.sin(t * 6) * 6;
+  g.save(); g.font = 'bold 120px "Archivo Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 12; g.strokeStyle = INK;
+  if (['!', '?', '!?', '!!', '?!'].includes(kind)) { g.fillStyle = kind.startsWith('?') ? '#5ab0ff' : '#ffcf2e'; g.strokeText(kind, x, y); g.fillText(kind, x, y); }
+  else if (kind === 'heart') { g.beginPath(); g.moveTo(x, y + 40); g.bezierCurveTo(x - 60, y, x - 30, y - 50, x, y - 18); g.bezierCurveTo(x + 30, y - 50, x + 60, y, x, y + 40); g.fillStyle = '#e5344a'; g.fill(); g.stroke(); }
+  else if (kind === 'zzz') { g.font = 'bold 70px "Archivo Black", sans-serif'; g.fillStyle = '#fff'; ['z', 'z', 'Z'].forEach((c, i) => { g.strokeText(c, x - 30 + i * 30, y + 30 - i * 30); g.fillText(c, x - 30 + i * 30, y + 30 - i * 30); }); }
+  else if (kind === 'sparkle') { for (let i = 0; i < 3; i++) { const a = i * 2.1 + t * 2, px = x + Math.cos(a) * 40, py = y + Math.sin(a) * 30; g.beginPath(); for (let k = 0; k < 8; k++) { const r = k % 2 ? 6 : 22, an = k * Math.PI / 4; g.lineTo(px + Math.cos(an) * r, py + Math.sin(an) * r); } g.closePath(); g.fillStyle = '#ffe27a'; g.fill(); } }
+  else if (kind === 'shock') { for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i - 2) * 0.45; ln(g, [[CX + Math.cos(a) * R * 1.2, CY - 30 + Math.sin(a) * R * 1.2], [CX + Math.cos(a) * R * 1.5, CY - 30 + Math.sin(a) * R * 1.5]], 9); } }
+  else if (kind === 'idea') { g.beginPath(); g.arc(x, y - 10, 34, 0, 7); g.fillStyle = '#ffe27a'; g.fill(); g.stroke(); g.beginPath(); g.rect(x - 16, y + 22, 32, 22); g.fillStyle = '#9aa0a8'; g.fill(); g.stroke(); }
+  else if (kind === 'music') { g.fillStyle = INK; g.fillText('♪', x, y); }
+  g.restore();
+}
+
+export function paint(g, look, st, t = 0, sway = 0) {
+  g.clearRect(0, 0, W, 1024);
+  const skin = look.skin || '#fbfaf6';
+  const sleeve = look.sleeve || (['toga', 'chiton', 'dress'].includes(look.outfit) ? skin : SLEEVE[look.outfit] || look.color || '#9fc8ec');
+  const shoe = look.shoe || (['toga', 'chiton'].includes(look.outfit) ? '#8a5a32' : '#24242a');
+  const b = st.body || {}, hd = st.head || {}, M = upperM(b);
+  g.save(); g.translate(X0 + (b.x || 0), 0);
+  drawLeg(g, -1, st, M, look.legColor, shoe); drawLeg(g, 1, st, M, look.legColor, shoe);
+  if (st.prop2d?.behind) prop2d(g, st.prop2d);
+  // upper body frame
+  g.save(); g.translate(256, 700 + M.by); g.rotate(M.tl); g.translate(-256, -700);
+  if (look.cape) { g.beginPath(); g.moveTo(170, 410); g.lineTo(342, 410); g.lineTo(400 - sway * 120, 900); g.lineTo(112 - sway * 120, 900); g.closePath(); sf(g, look.cape); }
+  const headT = () => { g.translate(256, 395 + (hd.dy || 0)); g.rotate(hd.tilt || 0); g.translate(-256, -395); };
+  g.save(); headT(); hairBack(g, look.hair, look.hairColor, sway); g.restore();
+  const pL0 = armPoints(-1, st, M);
+  if (st.sideDir) { drawArm(g, pL0, skin, shade(sleeve.startsWith('#') ? sleeve : '#888888', 0.7), st.fistL); g.save(); g.translate(256, 0); g.scale(0.84, 1); g.translate(-256, 0); }
+  outfit(g, look.outfit || 'shirt', look, skin);
+  if (st.sideDir) g.restore();
+  // soft side shading on the torso
+  g.save(); g.beginPath(); g.roundRect(168, 395, 176, 330, 70); g.clip(); const sg = g.createLinearGradient(200, 0, 344, 0); sg.addColorStop(0, 'rgba(0,0,0,0)'); sg.addColorStop(0.6, 'rgba(0,0,0,0)'); sg.addColorStop(1, 'rgba(20,10,40,0.22)'); g.fillStyle = sg; g.fillRect(160, 390, 200, 340); g.restore();
+  const pL = armPoints(-1, st, M), pR = armPoints(1, st, M);
+  const arms = () => {
+    if (!st.sideDir) drawArm(g, pL, skin, sleeve, st.fistL);
+    if (look.item && st.showItem !== false) { g.save(); g.translate(pR[2][0], pR[2][1]); g.rotate(st.itemRot || 0); item(g, look.item, 0, 0, look); g.restore(); }
+    drawArm(g, pR, skin, sleeve, st.fistR);
+  };
+  const late = st.front || (st.prop2d && !st.prop2d.behind);
+  if (!late) arms();
+  // head
+  g.save(); headT();
+  headShape(g, skin);
+  hairFront(g, look.hair, look.hairColor, sway, hd.turn || 0);
+  face(g, { ...st.face, turn: hd.turn, t }, skin, look);
+  if (look.facial) { g.save(); g.translate((hd.turn || 0) * R * 0.32, 0); facialHair(g, look.facial, look.facialColor || look.hairColor); g.restore(); }
+  if (look.glasses) { const cx = CX + (hd.turn || 0) * R * 0.32; for (const s of [-1, 1]) { g.beginPath(); g.arc(cx + s * R * 0.32, CY + 18, R * 0.2, 0, 7); g.strokeStyle = INK; g.lineWidth = 8; g.stroke(); } ln(g, [[cx - R * 0.12, CY + 14], [cx + R * 0.12, CY + 14]], 7); }
+  if (look.hat && look.hat !== 'none') { g.save(); g.translate((hd.turn || 0) * R * 0.08, 0); hat(g, look.hat, look); g.restore(); }
+  emote(g, st.face?.emote, t);
+  g.restore();
+  if (st.binoculars) for (const dx of [-26, 26]) { g.beginPath(); g.roundRect(256 + dx - 22, 232, 44, 64, 10); sf(g, '#2b2b2b', 7); }
+  g.restore(); // upper body
+  if (st.prop2d && !st.prop2d.behind) prop2d(g, st.prop2d);
+  if (late) { g.save(); g.translate(256, 700 + M.by); g.rotate(M.tl); g.translate(-256, -700); arms(); g.restore(); }
+  g.restore();
+}
+
+// ---------------- poses ----------------
+const P = (o) => ({ armL: [0.2, 0.12], armR: [0.2, 0.12], body: {}, head: {}, ...o });
+export const POSES = {
+  stand: P({}), point: P({ armL: [2.3, 2.95], fistL: true }), point_side: P({ armR: [1.55, 1.6] }), point_down: P({ armR: [0.9, 0.7] }),
+  hips: P({ armL: [0.95, -0.75], armR: [0.95, -0.75] }), crossed: P({ armL: [0.45, -1.62], armR: [0.45, -1.55], front: true }),
+  shrug: P({ armL: [1.15, 2.4], armR: [1.15, 2.4], head: { tilt: 0.12 } }), raise: P({ armL: [2.6, 2.95], armR: [2.6, 2.95] }),
+  lift: P({ armL: [2.55, 2.95], armR: [2.55, 2.95], legL: { dx: -40 }, legR: { dx: 40 } }), hold: P({ armR: [0.85, 2.5] }),
+  wave: P({ armR: [2.1, 2.9] }), salute: P({ armR: [2.2, -2.35], front: true }),
+  binoculars: P({ armL: [0.55, -2.55], armR: [0.55, -2.55], front: true, binoculars: true }),
+  facepalm: P({ armR: [0.45, -2.75], front: true, head: { tilt: 0.12, dy: 6 } }), think: P({ armR: [0.35, -2.95], armL: [0.5, -1.6], front: true, head: { tilt: -0.1 } }),
+  fist: P({ armL: [2.0, 3.05], fistL: true }), push: P({ armL: [1.35, 1.85], armR: [1.35, 1.85], legL: { dx: -46 }, legR: { dx: 40 } }),
+  clap: P({ armL: [0.35, -1.75], armR: [0.35, -1.75], front: true }), belly: P({ armL: [0.4, -1.2], armR: [0.4, -1.2], front: true }),
+  cover: P({ armL: [0.5, -2.3], armR: [0.5, -2.3], front: true }), behind_head: P({ handL: [150, 200], handR: [362, 200], front: false }),
+  sit: P({ sit: true }), mic: P({ handR: [470, 430], itemRot: 0.3 }),
+};
+
+function blend(a, b, k) {
+  if (k <= 0) return a; if (k >= 1) return b;
+  const out = { ...a, ...b };
+  for (const key of ['armL', 'armR']) if (a[key] && b[key]) out[key] = [lerp(a[key][0], b[key][0], k), lerp(a[key][1], b[key][1], k)];
+  for (const key of ['handL', 'handR', 'footL', 'footR']) if (a[key] && b[key]) out[key] = [lerp(a[key][0], b[key][0], k), lerp(a[key][1], b[key][1], k)];
+  for (const key of ['legL', 'legR', 'body', 'head']) { const A = a[key] || {}, B = b[key] || {}; out[key] = {}; for (const f of new Set([...Object.keys(A), ...Object.keys(B)])) out[key][f] = lerp(A[f] || 0, B[f] || 0, k); }
+  out.front = k < 0.5 ? a.front : b.front; out.binoculars = k < 0.5 ? a.binoculars : b.binoculars;
+  return out;
+}
+
+// ---------------- actions ----------------
+const idle = (s, τ, p = {}) => { s.body.y = (s.body.y || 0) + Math.sin(τ * 2.4 + (p.phase || 0)) * 3; if (s.armL && !s.handL) s.armL[0] += Math.sin(τ * 1.7) * 0.03; if (s.armR && !s.handR) s.armR[0] += Math.sin(τ * 1.9 + 1) * 0.03; s.head.tilt = (s.head.tilt || 0) + Math.sin(τ * 0.9 + (p.phase || 0)) * 0.025; return s; };
+function gait(s, τ, p, running) {
+  const H = p.heightM || 2.6, pxm = 1024 / H;
+  const stepM = (p.stride ?? (running ? 0.95 : 0.6)) * H / 2.6;
+  const cycleM = stepM * 2;
+  let φ = p.dist != null ? p.dist / cycleM : τ / (running ? 0.36 : 0.6);
+  φ = ((φ % 1) + 1) % 1;
+  const mode = p.motion?.mode || 'front', d = p.motion?.dir || 1;
+  const liftPx = (running ? 95 : 52), S = Math.min(stepM * pxm, running ? 300 : 230);
+  const footAt = (ph) => { // stance 0..0.5 (planted, slides back with the ground), swing 0.5..1 (arc forward)
+    ph = ((ph % 1) + 1) % 1;
+    if (ph < 0.5) { const u = ph / 0.5; return { x: S / 2 - S * u, y: 0, toe: u > 0.8 ? (u - 0.8) * 2.5 : 0 }; }
+    const u = (ph - 0.5) / 0.5, e = u * u * (3 - 2 * u);
+    return { x: -S / 2 + S * e, y: -Math.sin(Math.PI * u) * liftPx * (running ? 1 : 1) - (u < 0.25 ? u * 40 : 0), toe: u < 0.3 ? -0.5 * (1 - u / 0.3) : (u > 0.85 ? (0.15 - (u - 0.85)) : 0) };
+  };
+  const A = footAt(φ), B = footAt(φ + 0.5);
+  if (mode === 'side') {
+    s.sideDir = d;
+    s.footR = [256 + d * A.x, FLOOR + A.y]; s.footL = [256 + d * B.x, FLOOR + B.y]; s.toe = [B.toe, A.toe];
+    s.body.y = (running ? 16 : 8) - Math.cos(φ * 4 * Math.PI) * (running ? 14 : 7);
+    s.body.tilt = d * (running ? 0.16 : 0.05); s.head.turn = d * 0.9; s.head.tilt = -d * (running ? 0.08 : 0.02);
+    const sw = Math.sin(φ * 2 * Math.PI) * (running ? 0.9 : 0.5);
+    const hand = (sh, a, bend) => { const L = running ? 150 : 200; return [sh[0] + d * Math.sin(a) * L + d * bend, sh[1] + Math.cos(a) * L - Math.abs(bend) * 0.3]; };
+    s.handR = hand([256 + 12 * d, 440], -sw, running ? 50 : 12); s.handL = hand([256 - 12 * d, 440], sw, running ? 50 : 12);
+    if (running) { s.fistL = s.fistR = true; }
+  } else {
+    // facing the camera: the swinging foot lifts and comes closer (a little lower on screen), hips sway over the planted foot
+    const L = { x: -14, ...A }, Rr = { x: 14, ...B };
+    s.footL = [228 - 10 + A.x * 0.08, FLOOR + A.y * 0.6 + (A.y < 0 ? 0 : 0) + (φ < 0.5 ? -6 * (1 - φ / 0.5) : 10 * Math.sin(Math.PI * (φ - 0.5) / 0.5))];
+    s.footR = [284 + 10 - B.x * 0.08, FLOOR + B.y * 0.6 + (((φ + 0.5) % 1) < 0.5 ? -6 * (1 - ((φ + 0.5) % 1) / 0.5) : 10 * Math.sin(Math.PI * (((φ + 0.5) % 1) - 0.5) / 0.5))];
+    s.body.x = Math.sin(φ * 2 * Math.PI) * (running ? 6 : 5);
+    s.body.y = (running ? 16 : 8) - Math.cos(φ * 4 * Math.PI) * (running ? 14 : 6);
+    s.body.tilt = Math.sin(φ * 2 * Math.PI) * 0.025 + (running ? 0.04 : 0);
+    s.head.tilt = -Math.sin(φ * 2 * Math.PI) * 0.025; s.head.turn = p.turn ?? 0;
+    const sw = Math.sin(φ * 2 * Math.PI);
+    if (!s.handL) s.armL = running ? [0.45 + 0.3 * sw, -0.7 - 0.6 * Math.max(0, sw)] : [0.2 + 0.12 * Math.max(0, sw), 0.12 + 0.45 * Math.max(0, sw)];
+    if (!s.handR) s.armR = running ? [0.45 - 0.3 * sw, -0.7 - 0.6 * Math.max(0, -sw)] : [0.2 + 0.12 * Math.max(0, -sw), 0.12 + 0.45 * Math.max(0, -sw)];
+  }
+  return s;
+}
+
+const sitBase = (s, y = 150) => { s.sit = true; s.body.y = (s.body.y || 0) + y; return s; };
+export const ACTIONS = {
+  idle,
+  talk(s, τ, p) { idle(s, τ, p); s.head.tilt += Math.sin(τ * 3.1) * 0.05; s.head.dy = (s.head.dy || 0) + Math.abs(Math.sin(τ * 5)) * 3; if (!p.still && !s.handR) s.armR = [0.75 + 0.35 * Math.sin(τ * 2.6), 1.5 + 0.7 * Math.sin(τ * 2.6 + 0.6)]; s.talking = true; return s; },
+  shout(s, τ, p) { s.talking = true; s.armL = [2.1 + 0.2 * Math.sin(τ * 9), 3.0]; s.fistL = true; s.head.tilt = 0.05 * Math.sin(τ * 9); s.body.x = Math.sin(τ * 18) * 2; s.head.turn = p.turn ?? 0.3; s.suggest = { expr: 'shouting' }; return s; },
+  // Walk cycle driven by distance travelled, so feet stay planted (no sliding).
+  // p.motion = {mode: 'side'|'front', dir: ±1} is set by the Actor from the screen-space direction of travel.
+  walk(s, τ, p) { return gait(s, τ, p, false); },
+  march(s, τ, p) { ACTIONS.walk(s, τ, { ...p, stride: 0.5 }); if (!s.sideDir) { const sw = Math.sin(τ / 0.5 * Math.PI * 2); s.armL = [0.2 + 0.6 * Math.max(0, -sw), 0.2 + 0.6 * Math.max(0, -sw)]; s.armR = [0.2 + 0.6 * Math.max(0, sw), 0.2 + 0.6 * Math.max(0, sw)]; } return s; },
+  run(s, τ, p) { return gait(s, τ, p, true); },
+  sneak(s, τ, p) { ACTIONS.walk(s, τ, { ...p, stride: 0.45 }); s.body.y += 40; s.handL = null; s.handR = null; s.armL = [0.7, -1.3]; s.armR = [0.7, -1.3]; s.front = true; s.face = { ...s.face, gaze: Math.sin(τ * 2) }; s.head.turn = Math.sin(τ * 2) * 0.4; return s; },
+  mimic(s, τ, p) { ACTIONS.walk(s, τ, { ...p, stride: 0.75 }); s.handL = null; s.handR = null; s.armL = [1.4 + 0.3 * Math.sin(τ * 9), 2.2]; s.armR = [1.4 - 0.3 * Math.sin(τ * 9), 0.6]; s.body.tilt = 0.12 * Math.sin(τ * 4.5); s.head.tilt = -0.1 * Math.sin(τ * 4.5); s.suggest = { expr: 'smug' }; return s; },
+  jump(s, τ, p) { const h = p.height ?? 1.2, air = p.air ?? 0.6, pre = 0.14, w = {}; if (τ < pre) { const k = τ / pre; s.body.y = 34 * k; s.legL = { dx: -24, bend: k }; s.legR = { dx: 24, bend: k }; s.armL = [0.4 + k * 0.5, 0.3]; s.armR = [0.4 + k * 0.5, 0.3]; w.sy = 1 - 0.08 * k; w.sx = 1 + 0.05 * k; } else if (τ < pre + air) { const u = (τ - pre) / air; w.y = h * 4 * u * (1 - u); s.armL = [2.6, 2.9]; s.armR = [2.6, 2.9]; s.legL = { dx: -20, lift: 0.35 }; s.legR = { dx: 20, lift: 0.35 }; w.sy = 1.06 - 0.06 * u; w.sx = 0.97; } else { const k = clamp((τ - pre - air) / 0.18); s.body.y = 30 * (1 - k); w.sy = 1 - 0.1 * (1 - k); w.sx = 1 + 0.06 * (1 - k); s.legL = { dx: -24 }; s.legR = { dx: 24 }; } s.world = w; return s; },
+  hop(s, τ, p) { const per = p.cycle || 0.42, u = (τ % per) / per; s.world = { y: (p.height ?? 0.35) * 4 * u * (1 - u), sy: 1 + 0.05 * Math.sin(u * Math.PI) }; s.legL = { dx: -10, lift: 0.15 * Math.sin(u * Math.PI) }; s.legR = { dx: 10, lift: 0.15 * Math.sin(u * Math.PI) }; return s; },
+  wave(s, τ) { s.armR = [2.1, 2.85 + 0.35 * Math.sin(τ * 11)]; s.handR = null; return idle(s, τ); },
+  point(s, τ, p) { const k = smooth(τ / 0.18); if (p.side) { s.armR = [lerp(s.armR?.[0] ?? 0.2, 1.55, k), lerp(s.armR?.[1] ?? 0.1, 1.58, k) + 0.08 * Math.sin(τ * 14) * (τ < 0.8 ? 1 : 0)]; s.head.turn = 0.4 * k; } else { s.armL = [lerp(s.armL?.[0] ?? 0.2, 2.3, k), lerp(s.armL?.[1] ?? 0.1, 2.95, k)]; s.fistL = true; } return idle(s, τ); },
+  lift(s, τ) { s.armL = [2.55, 2.95]; s.armR = [2.55, 2.95]; s.legL = { dx: -42 }; s.legR = { dx: 42 }; s.body.y = 24 + Math.sin(τ * 3) * 4; s.body.x = Math.sin(τ * 47) * 3; s.head.dy = 8; return s; },
+  strain(s, τ, p) { ACTIONS.lift(s, τ, p); s.face = { ...s.face, emote: s.face.emote || 'sweat' }; s.body.x = Math.sin(τ * 61) * 5; return s; },
+  carry(s, τ, p) { ACTIONS.walk(s, τ, p); s.handL = null; s.handR = null; s.armL = [2.55, 2.95]; s.armR = [2.55, 2.95]; return s; },
+  push(s, τ, p) { s.armL = [1.35, 1.85]; s.armR = [1.35, 1.85]; s.legL = { dx: -46 }; s.legR = { dx: 40 }; s.body.tilt = (p.dir ?? 1) * 0.14; s.body.x = Math.sin(τ * 40) * 3; s.body.y = 14; return s; },
+  laugh(s, τ) { s.body.y = (s.body.y || 0) - Math.abs(Math.sin(τ * 13)) * 14 + 6; s.head.tilt = -0.12 + 0.05 * Math.sin(τ * 13); if (!s.sit) { s.armL = [0.4, -1.2]; s.armR = [0.4, -1.2]; s.front = true; } s.suggest = { expr: 'laugh' }; return s; },
+  cheer(s, τ, p) { const u = Math.sin(τ * 9); s.armL = [2.5 + 0.25 * u, 2.95]; s.armR = [2.5 - 0.25 * u, 2.95]; s.fistL = s.fistR = true; ACTIONS.hop(s, τ, { height: p.height ?? 0.4, cycle: 0.4 }); s.suggest = { expr: 'excited' }; return s; },
+  clap(s, τ) { const k = (Math.sin(τ * 14) + 1) / 2; s.armL = [0.35, -1.25 - 0.55 * k]; s.armR = [0.35, -1.25 - 0.55 * k]; s.front = true; s.body.y = (s.body.y || 0) + Math.sin(τ * 7) * 3; return s; },
+  dance(s, τ) { const u = Math.sin(τ * 6.5); s.armL = u > 0 ? [2.4, 2.9] : [0.9, -0.7]; s.armR = u > 0 ? [0.9, -0.7] : [2.4, 2.9]; s.body.tilt = 0.14 * u; s.body.y = -Math.abs(Math.sin(τ * 6.5)) * 16 + 8; s.legL = { dx: -14, lift: Math.max(0, u) * 0.3 }; s.legR = { dx: 14, lift: Math.max(0, -u) * 0.3 }; s.suggest = { expr: 'happy' }; return s; },
+  tremble(s, τ) { s.body.x = Math.sin(τ * 70) * 5; s.body.y = (s.body.y || 0) + 10; s.armL = [0.55, -2.2]; s.armR = [0.55, -2.2]; s.front = true; s.legL = { dx: 8 }; s.legR = { dx: -8 }; s.suggest = { expr: 'scared' }; return s; },
+  shrug(s, τ) { return blend(s, { ...clone(POSES.shrug), face: s.face, sit: s.sit, body: { ...s.body, ...POSES.shrug.body } }, smooth(τ / 0.3)); },
+  nod(s, τ) { s.head.dy = Math.max(0, Math.sin(τ * 10)) * 14; return idle(s, τ); },
+  headshake(s, τ) { s.head.turn = Math.sin(τ * 11) * 0.7; s.head.tilt = Math.sin(τ * 11) * 0.05; return idle(s, τ); },
+  look_around(s, τ) { s.head.turn = Math.sin(τ * 2.2) * 0.8; s.face = { ...s.face, gaze: Math.sin(τ * 2.2) }; return idle(s, τ); },
+  facepalm(s, τ) { const k = smooth(τ / 0.3); s = blend(s, { ...clone(POSES.facepalm), face: s.face, sit: s.sit, body: s.body }, k); s.head.dy = (s.head.dy || 0) + 8 * k; return s; },
+  think(s, τ) { s = blend(s, { ...clone(POSES.think), face: s.face, sit: s.sit, body: s.body }, smooth(τ / 0.3)); s.face = { ...s.face, gaze: 0.6, gazeY: -1 }; s.head.tilt = -0.1 + 0.03 * Math.sin(τ * 2); return s; },
+  salute(s, τ) { return blend(s, { ...clone(POSES.salute), face: s.face, sit: s.sit, body: s.body }, smooth(τ / 0.2)); },
+  fist_shake(s, τ) { s.armL = [2.1 + 0.15 * Math.sin(τ * 22), 3.0]; s.fistL = true; s.body.x = Math.sin(τ * 22) * 2; s.suggest = { expr: 'angry' }; return s; },
+  throw(s, τ) { if (τ < 0.3) { const k = smooth(τ / 0.3); s.armR = [lerp(0.2, 2.8, k), lerp(0.1, 3.1, k)]; s.body.tilt = -0.1 * k; } else { const k = smooth((τ - 0.3) / 0.15); s.armR = [lerp(2.8, 1.1, k), lerp(3.1, 0.6, k)]; s.body.tilt = lerp(-0.1, 0.12, k); s.showItem = false; } return s; },
+  fall(s, τ, p) { const k = clamp(τ / 0.45); s.world = { rotZ: (p.dir ?? 1) * (Math.PI / 2) * (k * k + (k === 1 ? Math.sin(Math.min((τ - 0.45) * 12, Math.PI)) * 0.04 : 0)) }; s.armL = [2.2, 2.6]; s.armR = [2.2, 2.6]; s.suggest = { expr: 'shocked' }; return s; },
+  faint(s, τ, p) { ACTIONS.fall(s, τ, p); s.suggest = { expr: 'dead' }; return s; },
+  bow(s, τ) { const k = smooth(Math.min(τ / 0.3, 1)) * (τ > 1.0 ? 1 - smooth((τ - 1.0) / 0.3) : 1); s.body.y += 20 * k; s.head.dy = 26 * k; s.armL = [0.1, 0]; s.armR = [0.1, 0]; return s; },
+  sleep(s, τ) { s.head.tilt = 0.25; s.head.dy = 10; s.body.y = (s.body.y || 0) + 6 + Math.sin(τ * 1.5) * 4; s.suggest = { expr: 'sleepy', emote: 'zzz' }; return s; },
+  binoculars(s, τ) { const f = s.face; s = clone(POSES.binoculars); s.face = f; s.head.turn = Math.sin(τ * 1.3) * 0.3; s.body.x = Math.sin(τ * 1.3) * 6; return s; },
+  type(s, τ) { s.handL = [215 + Math.sin(τ * 25) * 6, 640]; s.handR = [297 + Math.sin(τ * 23 + 1) * 6, 640]; s.head.dy = 6; s.face = { ...s.face, gazeY: 0.8 }; return s; },
+  hold(s, τ) { s.armR = [0.85, 2.5 + 0.05 * Math.sin(τ * 2)]; return idle(s, τ); },
+  pump(s, τ) { const k = (Math.sin(τ * 9) + 1) / 2; s.armR = [0.85, 2.5]; s.body.y = 30 * k; s.legL = { dx: -30 }; s.legR = { dx: 30 }; return s; },
+  // ----- seated & tool actions (hands reach real positions with IK) -----
+  sit(s, τ, p) { sitBase(s, p.seat ?? 150); return idle(s, τ, p); },
+  sit_back(s, τ, p) { sitBase(s, p.seat ?? 150); s.body.tilt = -(p.lean ?? 0.22); const side = p.side ?? 1; s.footL = [256 + side * 300, 690 + Math.sin(τ * 1.2) * 4]; s.footR = [256 + side * 330, 660 + Math.sin(τ * 1.2) * 4]; s.handL = [150, 215]; s.handR = [362, 215]; s.head.tilt = -0.08 + Math.sin(τ * 1.1) * 0.03; s.suggest = { expr: 'bored' }; return s; },
+  drive(s, τ, p) {
+    sitBase(s, p.seat ?? 120); const amp = p.steer ?? 0.35, rot = amp * Math.sin(τ * (p.speed ?? 1.4)) + (p.turnWheel ?? 0);
+    const cx = 256 + (p.wx ?? 0), cy = p.wy ?? 600, r = 96;
+    s.prop2d = { type: 'wheel', x: cx, y: cy, r, rot };
+    s.handL = [cx + Math.cos(Math.PI + 0.45 + rot) * r * 0.98, cy + Math.sin(Math.PI + 0.45 + rot) * r * 0.9]; s.handR = [cx + Math.cos(-0.45 + rot) * r * 0.98, cy + Math.sin(-0.45 + rot) * r * 0.9];
+    s.body.tilt = rot * 0.12; s.head.tilt = -rot * 0.08; s.body.y += Math.sin(τ * 9) * 1.5; s.fistL = s.fistR = true;
+    if (p.wheel === false) s.prop2d = null; return s;
+  },
+  pedal(s, τ, p) {
+    sitBase(s, 70); const sp = p.speed ?? 7, a = τ * sp;
+    s.prop2d = { type: p.bike === false ? 'handlebar' : 'bike', x: 256, y: 520, color: p.color, behind: false };
+    s.handL = [256 - 116, 520]; s.handR = [256 + 116, 520]; s.fistL = s.fistR = true;
+    s.footL = [236 + Math.cos(a) * 10, 860 + Math.sin(a) * 60]; s.footR = [276 + Math.cos(a + Math.PI) * 10, 860 + Math.sin(a + Math.PI) * 60];
+    s.body.tilt = 0.03 * Math.sin(a); s.body.y += Math.sin(a * 2) * 3; return s;
+  },
+  wrench(s, τ, p) {
+    const cx = p.bx ?? 420, cy = p.by ?? 560, a = τ * (p.speed ?? 5);
+    s.handR = [cx + Math.cos(a) * 34, cy + Math.sin(a) * 34]; s.itemRot = a + Math.PI / 2; s.handL = [cx - 60, cy + 30];
+    s.body.tilt = 0.08; s.head.turn = 0.4; s.face = { ...s.face, gaze: 0.8, gazeY: 0.4 }; s.body.y += 10 + Math.sin(a) * 4; return s;
+  },
+  hammer(s, τ, p) { const per = p.cycle || 0.55, u = (τ % per) / per, k = u < 0.6 ? smooth(u / 0.6) : 1 - smooth((u - 0.6) / 0.15); s.armR = [lerp(0.7, 2.7, k), lerp(0.2, 3.3, k)]; s.itemRot = lerp(0.6, -0.3, k); s.body.tilt = lerp(0.1, -0.06, k); s.handL = [330, 620]; s.face = { ...s.face, gazeY: 0.6 }; return s; },
+  dig(s, τ, p) { const per = p.cycle || 0.9, u = (τ % per) / per, k = Math.sin(u * Math.PI * 2); s.handR = [330, 520 + k * 50]; s.handL = [300, 610 + k * 50]; s.itemRot = 0.25; s.body.tilt = 0.12 + k * 0.05; s.body.y += 20 + k * 10; return s; },
+  sweep(s, τ, p) { const k = Math.sin(τ * (p.speed ?? 5)); s.handR = [300 + k * 70, 520]; s.handL = [290 + k * 70, 630]; s.itemRot = k * 0.35; s.body.tilt = k * 0.05; return s; },
+  drink(s, τ, p) { const per = p.cycle || 2.2, u = (τ % per) / per, k = u < 0.2 ? smooth(u / 0.2) : u < 0.6 ? 1 : 1 - smooth((u - 0.6) / 0.2); s.handR = [lerp(350, 300, k), lerp(600, 340, k)]; s.itemRot = -0.6 * k; s.head.tilt = -0.15 * k; s.face = { ...s.face, gazeY: -0.5 * k }; return s; },
+  phone(s, τ, p) { s.handR = [372, 262]; s.itemRot = -0.2; s.head.tilt = 0.1; s.talking = p.talk !== false; s.face = { ...s.face, gaze: -0.4 }; return idle(s, τ, p); },
+  mic(s, τ, p) { const side = p.side ?? 1, k = smooth(τ / 0.25); s.handR = [lerp(330, 256 + side * 230, k), lerp(620, 430, k) + Math.sin(τ * 2) * 4]; s.itemRot = side * 0.25; s.head.turn = side * 0.5; s.face = { ...s.face, gaze: side * 0.8 }; return idle(s, τ, p); },
+  write(s, τ) { s.handR = [330 + Math.sin(τ * 18) * 10 + (τ % 1) * 30, 640 + Math.sin(τ * 31) * 4]; s.handL = [220, 650]; s.head.dy = 10; s.head.tilt = 0.06; s.face = { ...s.face, gazeY: 1, gaze: 0.4 }; return s; },
+  read(s, τ) { s.prop2d = { type: 'newspaper', x: 256, y: 560 + Math.sin(τ * 1.3) * 3, behind: false }; s.handL = [170, 560]; s.handR = [342, 560]; s.face = { ...s.face, gazeY: 0.7, gaze: Math.sin(τ * 1.5) * 0.6 }; s.head.dy = 8; return s; },
+  row(s, τ, p) { const k = Math.sin(τ * (p.speed ?? 3.5)); s.handL = [200 + k * 20, 560 + k * 50]; s.handR = [312 - k * 20, 560 + k * 50]; s.body.tilt = 0; s.body.y += 20 + k * 20; return s; },
+  pull(s, τ, p) { const k = (Math.sin(τ * (p.speed ?? 4)) + 1) / 2; s.handL = [420 + k * 40, 520]; s.handR = [470 + k * 40, 480]; s.body.tilt = -0.2 - k * 0.08; s.legL = { dx: -40 }; s.legR = { dx: 50 }; s.suggest = { expr: 'determined' }; return s; },
+  lean(s, τ, p) { s.body.tilt = (p.dir ?? 1) * 0.1; s.footL = [262, FLOOR]; s.footR = [222, FLOOR]; s.armL = [0.45, -1.62]; s.armR = [0.45, -1.55]; s.front = true; return idle(s, τ, p); },
+  stop_sign(s, τ, p) { s.armR = [1.5, 2.9]; s.handR = null; s.armL = [0.2, 0.1]; s.body.tilt = -0.04; s.head.turn = 0.2; s.suggest = { expr: 'determined' }; return idle(s, τ, p); },
+  pose: idle,
+};
+export const ACTION_NAMES = Object.keys(ACTIONS);
+const MOVERS = ['walk', 'run', 'march', 'sneak', 'carry', 'mimic'];
+
+// ---------------- Actor ----------------
+export class Actor {
+  constructor(look, a, height = 2.6, res = 1) {
+    this.look = look; this.a = a; this.seed = a.seed ?? 7; this.res = res;
+    this.c = document.createElement('canvas'); this.c.width = W * res; this.c.height = 1024 * res;
+    this.g = this.c.getContext('2d');
+    this.tex = new THREE.CanvasTexture(this.c); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 4;
+    const geo = new THREE.PlaneGeometry(height * W / 1024, height); geo.translate(0, height / 2, 0);
+    // lit card: mostly self-lit (flat cartoon look) but it darkens in shadow and warms in sunlight, so characters sit in the scene
+    const flat = a.flat ?? 0.74; this.flat = flat;
+    this.mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: this.tex, color: new THREE.Color(0.24, 0.24, 0.24), emissive: '#ffffff', emissiveMap: this.tex, emissiveIntensity: flat,
+      roughness: 1, metalness: 0, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, envMapIntensity: 0.25 }));
+    this.mesh.receiveShadow = a.receiveShadow !== false;
+    this.h = height; this.mesh.castShadow = true; this.mesh.userData.cutout = true;
+    this.mesh.onBeforeRender = (rr, sc, cam, geo, mat) => { if (mat === this.mesh.material) { const gn = sc.userData.charLight ?? 1; mat.color.setScalar(0.24 * gn); mat.emissiveIntensity = this.flat * (sc.userData.charFlat ?? 1); } if (mat.userData?.cutoutAware) { mat.uniforms.uMap.value = this.tex; mat.uniforms.uUseMap.value = 1; mat.uniformsNeedUpdate = true; } };
+    this.mesh.onAfterRender = (rr, sc, cam, geo, mat) => { if (mat.userData?.cutoutAware) { mat.uniforms.uUseMap.value = 0; mat.uniformsNeedUpdate = true; } };
+    this.mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: this.tex, alphaTest: 0.5 });
+  }
+  track(τ, resolve) {
+    const acts = this.a.actions || []; let pos = resolve(this.a.at), dist = null;
+    for (let i = 0; i < acts.length; i++) {
+      const ac = acts[i]; if (τ < ac.t) break; dist = null;
+      if (ac.to) { const tt = Math.min(τ, acts[i + 1]?.t ?? Infinity), to = resolve(ac.to), dur = ac.dur || 1.0, k = clamp((tt - ac.t) / dur);
+        const m = MOVERS.includes(ac.do) ? k : smooth(k), L = Math.hypot(to[0] - pos[0], to[2] - pos[2]);
+        if (MOVERS.includes(ac.do) && tt === τ) dist = L * m;
+        pos = pos.map((v, j) => v + (to[j] - v) * m); }
+    }
+    return { pos, dist };
+  }
+  rigAt(τ, tg, mouthAt, resolve) {
+    const a = this.a, acts = a.actions || [];
+    let pos = resolve(a.at), cur = null, expr = a.expr || 'neutral', emote = a.emote, pose = a.pose || 'stand';
+    // each move starts wherever the previous one was when it got interrupted
+    for (let i = 0; i < acts.length; i++) {
+      const ac = acts[i]; if (τ < ac.t) break;
+      cur = ac; if (ac.expr) expr = ac.expr; if (ac.emote !== undefined) emote = ac.emote; if (ac.pose) pose = ac.pose;
+      if (ac.to) {
+        const tt = Math.min(τ, acts[i + 1]?.t ?? Infinity), to = resolve(ac.to), dur = ac.dur || 1.0, k = clamp((tt - ac.t) / dur);
+        const m = MOVERS.includes(ac.do) ? k : smooth(k);
+        pos = pos.map((v, j) => v + (to[j] - v) * m);
+      }
+    }
+    for (const ch of a.changes || []) if (τ >= ch.t) { expr = ch.expr || expr; pose = ch.pose || pose; if (ch.emote !== undefined) emote = ch.emote; }
+    let st = clone(POSES[pose] || POSES.stand); st.body ||= {}; st.head ||= {};
+    st.face = { expr, emote, mouth: 0, blink: 0 };
+    let name = cur?.do || a.do || (a.talk === true ? 'talk' : 'idle');
+    const τa = cur ? τ - cur.t : τ;
+    if (cur?.to && MOVERS.includes(cur.do) && τa > (cur.dur || 1.0)) name = cur.after || 'idle';
+    const tr = this.track(τ, resolve);
+    st = (ACTIONS[name] || idle)(st, τa, { ...(cur || {}), phase: this.seed, dist: tr.dist ?? (cur?.to ? null : undefined), motion: this.motion, heightM: this.h }) || st;
+    if (st.suggest && !cur?.expr && !a.exprLock && !(a.expr && !cur)) st.face.expr = st.suggest.expr || st.face.expr;
+    if (st.suggest?.emote && !st.face.emote) st.face.emote = st.suggest.emote;
+    if (cur?.expr) st.face.expr = cur.expr;
+    if (a.turn != null) st.head.turn = (st.head.turn || 0) + a.turn;
+    const talking = st.talking || a.talk === true || (Array.isArray(a.talk) && a.talk.some(([t0, t1]) => τ >= t0 && τ <= t1));
+    if (talking) st.face.mouth = mouthAt ? mouthAt(tg) : Math.abs(Math.sin(τ * 11)) * 0.7;
+    st.face.blink = ((τ + this.seed * 0.37) % 3.3) < 0.12 ? 1 : 0;
+    return { st, pos, cur, acts };
+  }
+  update(τ, tg, camera, resolve, mouthAt) {
+    // direction of travel on screen decides profile (side) or front-facing gait
+    const p0 = this.track(Math.max(0, τ - 0.06), resolve).pos, p1 = this.track(τ + 0.0001, resolve).pos;
+    const v = new THREE.Vector3(p1[0] - p0[0], 0, p1[2] - p0[2]), sp = v.length();
+    this.motion = { mode: 'front', dir: 1 };
+    if (sp > 0.004) { const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0).setY(0).normalize(); const lat = v.dot(right) / sp; if (this.a.gait === 'side' || (this.a.gait !== 'front' && Math.abs(lat) > 0.55)) this.motion = { mode: 'side', dir: Math.sign(lat) || 1 }; }
+    const { st, pos, acts } = this.rigAt(τ, tg, mouthAt, resolve);
+    // secondary motion: hair / cape lag behind body motion
+    const pr = this.rigAt(Math.max(0, τ - 0.1), tg - 0.1, null, resolve).st;
+    const dTilt = ((st.body.tilt || 0) + (st.head.tilt || 0)) - ((pr.body.tilt || 0) + (pr.head.tilt || 0));
+    const dx = (st.body.x || 0) - (pr.body.x || 0), dy = ((st.world?.y) || 0) - ((pr.world?.y) || 0), dTurn = (st.head.turn || 0) - (pr.head.turn || 0);
+    const sway = clamp(-(dTilt * 4 + dx * 0.01 + dTurn * 0.6) + dy * 0.8 + Math.sin(tg * 2.1 + this.seed) * 0.04, -0.5, 0.5);
+    const w = st.world || {};
+    this.mesh.position.set(pos[0], pos[1] + (w.y || 0), pos[2]);
+    let pop = 1; for (const ch of [...acts, ...(this.a.changes || [])]) if ((ch.expr || ch.emote) && τ >= ch.t && τ < ch.t + 0.25) pop = 1 + 0.07 * Math.sin((τ - ch.t) / 0.25 * Math.PI);
+    const sc = this.a.scale || 1;
+    this.mesh.scale.set((this.a.flip ? -1 : 1) * sc * (w.sx || 1) * pop, sc * (w.sy || 1) * pop, sc);
+    this.mesh.rotation.z = w.rotZ || 0;
+    // facing: camera (default) or a fixed world yaw in degrees ("cardboard cut-out" look)
+    const p = this.mesh.position, toCam = Math.atan2(camera.position.x - p.x, camera.position.z - p.z);
+    if (typeof this.a.facing === 'number') { const f = THREE.MathUtils.degToRad(this.a.facing); let d = toCam - f; d = Math.atan2(Math.sin(d), Math.cos(d)); this.mesh.rotation.y = f + clamp(d, -1.0, 1.0) * 0.35; }
+    else this.mesh.rotation.y = toCam;
+    // background characters (lower resolution) repaint 15x per second; they still move every frame
+    if (this.res < 1) { const key = Math.floor(tg * 15); if (key === this.lastKey) return; this.lastKey = key; }
+    this.g.save(); this.g.scale(this.res, this.res); paint(this.g, this.look, st, τ, sway); this.g.restore();
+    this.tex.needsUpdate = true;
+  }
+}
+
+// friendly aliases
+Object.assign(ACTIONS, { shiver: ACTIONS.tremble, look: ACTIONS.look_around, scared: ACTIONS.tremble, celebrate: ACTIONS.cheer, yell: ACTIONS.shout, greet: ACTIONS.wave, stand: ACTIONS.idle });
