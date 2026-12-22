@@ -236,7 +236,16 @@ function mulberry(a) { return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = 
 
 // voice level for lip-sync (timing.env: 30 values per second, 0..1)
 const ENV = timing?.env || null;
-const mouthAt = ENV ? (t) => { const i = t * 30, a = ENV[Math.floor(i)] || 0, b = ENV[Math.floor(i) + 1] || 0; return Math.min(1, (a + (b - a) * (i % 1)) * 1.25); } : null;
+const curve = (E) => (t) => { const i = t * 30, a = E[Math.floor(i)] || 0, b = E[Math.floor(i) + 1] || 0; return Math.min(1, (a + (b - a) * (i % 1)) * 1.25); };
+const mouthAt = ENV ? curve(ENV) : null;
+// dialogue ({{who: line}} in the script): the cast member with that id talks on its own voice level during its line,
+// whatever its action says (timing.lines [{who,t0,t1}], timing.envs {who: curve})
+const LINES = timing?.lines || [];
+const LINE_MOUTH = Object.fromEntries(Object.entries(timing?.envs || {}).map(([k, E]) => [k, curve(E)]));
+for (const s of shots) for (const x of s._actors) if (!x.extra && LINE_MOUTH[x.who]) {
+  x.lineAt = (t) => LINES.some(l => l.who === x.who && t >= l.t0 - 0.05 && t <= l.t1 + 0.05);
+  x.lineMouth = LINE_MOUTH[x.who];
+}
 
 // ---------- render one moment ----------
 function shotAt(t) { for (let i = shots.length - 1; i >= 0; i--) if (t >= shots[i].t0) return shots[i]; return shots[0]; }

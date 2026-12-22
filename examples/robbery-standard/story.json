@@ -1,0 +1,14 @@
+{
+ "score": {
+  "relatable": 4,
+  "paradox": 4,
+  "picture": 3,
+  "debate": 3,
+  "concept": 5
+ },
+ "total": 19,
+ "concept": "If you can't get it back, make it worthless",
+ "template": "explainer",
+ "hook_type": "paradox",
+ "reveal_at": 0.68
+}

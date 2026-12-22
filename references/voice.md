@@ -43,10 +43,32 @@ The env vars `CHATTERBOX_PY`, `HF_HOME` and `KOKORO_DIR` override it. Without `-
 - Keep one voice (same `ref_audio`/seed settings) for the whole channel.
 
 ## Kokoro (draft)
-Installed by `setup.ps1` by default (skip with `-NoKokoro`; on macOS/Linux use `setup.sh --kokoro`). It needs
+Installed by `setup.ps1` / `setup.sh` by default (skip with `-NoKokoro` / `--no-kokoro`). It needs
 `kokoro-onnx` in the main python plus two model files in `<DataDir>\kokoro`. Select it with `"provider": "kokoro"`,
 `--voice kokoro`, or the dashboard's draft tick box.
 `"kokoro_voice": "am_puck"`, `speed` 1.12 (default). Timings are estimated from syllables.
+
+## Character dialogue (Kokoro, one voice per character)
+A line inside the script, `{{g1: Spend it slowly, lads.}}`, is spoken by cast member `g1` in its own Kokoro voice,
+whatever provider reads the narration. `tts.py` makes the narration in one pass, cuts it at the word boundary, and
+splices each line in with a short pause, matched to the narration's loudness. Set the voice in the cast:
+`"cast": {"g1": {..., "voice": "bm_george", "voice_speed": 1.05, "caption": "#FFE680"}}`.
+
+| voice | sounds like | good for |
+|---|---|---|
+| `am_michael` | American man, warm, middle-aged | boss, officer, dad |
+| `am_fenrir` | American man, deep, rough | villain, tough guy |
+| `am_eric` | American man, crisp | reporter, official |
+| `am_puck` | American man, bright, playful | joker, young guy (the default narrator voice, avoid for lines) |
+| `bm_george` | British man, older | British boss, banker, butler |
+| `bm_lewis` | British man, deep | British police, soldier |
+| `af_bella` | American woman, warm | mum, presenter |
+| `af_nicole` | American woman, soft, close | secret, whisper |
+| `af_sarah` | American woman, clear | officer, expert |
+| `bf_emma` | British woman | British official, teacher |
+
+Without a `voice`, cast members get distinct voices from this list in order. Lines for a British story use `bm_`/`bf_`.
+Dialogue needs the Kokoro model files even when Chatterbox reads the narration.
 
 ## ElevenLabs (optional)
 - Key: `ELEVENLABS_API_KEY` in the user's shell profile. Never put it in spec.json, a script, or the chat.

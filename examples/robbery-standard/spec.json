@@ -28,18 +28,19 @@
   "highlight": {
    "words": [
     "twenty-six",
-    "useless.",
     "million",
     "brand-new",
     "green.",
     "blue.",
     "paper.",
-    "locks"
+    "locks",
+    "worthless,",
+    "nothing."
    ],
    "color": "&H0035C8F5"
   }
  },
- "script": "[[A]] A gang walks off with twenty-six and a half million pounds\u2026 [[B]] and the bank just prints new money to make most of it useless. [[C]] Belfast, December 2004. [[D]] A gang turns up at the homes of two Northern Bank workers [[E]] and holds their families, so the workers will do as they're told. [[F]] The two workers load the cash themselves, trolley after trolley. [[G]] Out it goes, to a white van. [[H]] The van leaves\u2026 and comes back for a second load. [[I]] Total: twenty-six and a half million pounds. [[J]] Over sixteen million of it is brand-new Northern Bank notes. [[K]] The gang must be laughing. [[L]] But the bank can't chase the robbers. So it chases the paper. [[M]] It recalls almost all of its notes, [[N]] and reissues them with new colours, a new logo and new serial numbers. [[O]] The brown ten becomes green. [[P]] The purple twenty becomes blue. [[Q]] You see, it's like changing the locks after someone steals your keys. [[R]] From March 14th, 2005, the new notes roll out. [[S]] And the gang's brand-new fortune\u2026 [[T]] is now very expensive scrap paper.",
+ "script": "[[A]] A gang steals twenty-six and a half million pounds. [[B]] Weeks later, most of it is worthless, and nobody ever touched it. [[C]] Belfast, December 2004. [[D]] Masked men turn up at the homes of two Northern Bank workers and hold their families hostage. [[E]] The next evening, one worker gets the call: load the cash. [[F]] So they load it themselves, trolley after trolley, [[G]] into a plain white van. [[H]] It drives off… and comes back for a second load. [[I]] Twenty-six and a half million. Gone. [[J]] {{g1: Spend it slowly, lads.}} [[K]] Police search farms, garages and vans. Not one note turns up. The gang must be laughing. [[L]] Here's the thing. Over sixteen million of it is brand-new Northern Bank notes, the kind you only see in Northern Ireland. So the boss makes a strange call. [[M]] {{boss: We can't chase the robbers. So we chase the paper.}} [[N]] Every note gets recalled: new colours, new logo, new serials. [[O]] The brown ten turns green. [[P]] The purple twenty, blue. [[Q]] You see, it's like changing the locks after a burglar steals your keys. [[R]] Their keys open nothing. [[S]] And the gang's fortune? [[T]] Very expensive scrap paper. Turns out, slowly was too slow.",
  "cast": {
   "g1": {
    "hat": "beanie",
@@ -47,7 +48,9 @@
    "color": "#2d2f36",
    "hair": "stubble",
    "hairColor": "#3a2a22",
-   "item": "money"
+   "item": "money",
+   "voice": "bm_lewis",
+   "caption": "#FFE680"
   },
   "g2": {
    "hat": "beanie",
@@ -87,7 +90,9 @@
    "accent": "#2b8a5a",
    "facial": "mustache",
    "facialColor": "#9a9a9a",
-   "glasses": true
+   "glasses": true,
+   "voice": "bm_george",
+   "caption": "#9FE8B0"
   }
  },
  "worlds": {
@@ -412,9 +417,9 @@
      "w": 3.2,
      "h": 1.1,
      "text": [
-      "PRINT NEW MONEY"
+      "WORTHLESS?"
      ],
-     "bg": "#2b8a5a",
+     "bg": "#c8303c",
      "fg": "#ffffff",
      "fontSize": 110
     }
@@ -1171,7 +1176,7 @@
      "w": 5.2,
      "h": 1.5,
      "text": [
-      "\u00a326,500,000"
+      "£26,500,000"
      ],
      "bg": "#f2c230",
      "fg": "#1d1d22",
@@ -2082,7 +2087,7 @@
      "w": 1.25,
      "h": 0.8,
      "text": [
-      "\u00a310"
+      "£10"
      ],
      "bg": "#8a5a32",
      "fg": "#ffffff",
@@ -2099,7 +2104,7 @@
      "w": 0.6,
      "h": 0.5,
      "text": [
-      "\u2192"
+      "→"
      ],
      "bg": "#3f6b4a",
      "fg": "#ffffff",
@@ -2116,7 +2121,7 @@
      "w": 1.25,
      "h": 0.8,
      "text": [
-      "\u00a310"
+      "£10"
      ],
      "bg": "#2e9e4f",
      "fg": "#ffffff",
@@ -2187,7 +2192,7 @@
      "w": 1.25,
      "h": 0.8,
      "text": [
-      "\u00a320"
+      "£20"
      ],
      "bg": "#6b3d8a",
      "fg": "#ffffff",
@@ -2204,7 +2209,7 @@
      "w": 0.6,
      "h": 0.5,
      "text": [
-      "\u2192"
+      "→"
      ],
      "bg": "#3f6b4a",
      "fg": "#ffffff",
@@ -2221,7 +2226,7 @@
      "w": 1.25,
      "h": 0.8,
      "text": [
-      "\u00a320"
+      "£20"
      ],
      "bg": "#2b5aa8",
      "fg": "#ffffff",

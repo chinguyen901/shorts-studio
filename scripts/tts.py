@@ -10,12 +10,22 @@ Providers:
                          CHATTERBOX_PY). Word times from faster-whisper, aligned to the script words.
   elevenlabs           - needs env ELEVENLABS_API_KEY. Uses /with-timestamps, so captions are exact.
   kokoro               - free offline draft voice (pip install kokoro-onnx soundfile; model files in ~/.cache/kokoro).
+
+Character dialogue: write a spoken line inside the script as {{cop: Give it a month.}}. "cop" is a cast id; its
+Kokoro voice is spec.cast.cop.voice (e.g. "am_michael"; list in references/voice.md), optional voice_speed. The
+narration is still made in one pass by the provider above; each line is made with Kokoro and spliced in at its word
+boundary. words.json words of a line carry "who"; timing.json gets "lines" [{who,t0,t1,text}] and "envs" {who: level
+curve} so that character's mouth moves on its own line (and the narration "env" leaves it out).
 """
 import base64, json, os, re, subprocess, sys, pathlib, io
 
 MARK = re.compile(r"\[\[([A-Za-z0-9_\-]+)\]\]")
+LINE = re.compile(r"\{\{\s*([A-Za-z0-9_\-]+)\s*:\s*(.+?)\}\}", re.S)  # {{who: spoken line}}
+LINE_VOICES = ["am_michael", "af_bella", "bm_george", "af_nicole", "am_fenrir", "bf_emma", "am_eric", "af_sarah"]
 TAG = re.compile(r"\[[^\[\]]*\]")  # eleven v3 audio tags like [excited] - spoken as direction, not shown
 SKILL = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "post"))
+import util  # noqa: E402,F401  (finds a winget ffmpeg/ffprobe when the shell started before it was installed)
 
 
 def local_paths():
@@ -98,13 +108,17 @@ def eleven(text, v, out_wav):
 
 
 # ---------------- Kokoro (offline fallback) ----------------
+_KOKORO = None
+
+
 def kokoro(text, v, out_wav):
     import numpy as np, soundfile as sf
     from kokoro_onnx import Kokoro
     cache = pathlib.Path(os.environ.get("KOKORO_DIR") or local_paths().get("kokoro_dir") or pathlib.Path.home() / ".cache/kokoro")
     if not (cache / "voices-v1.0.bin").exists():
-        sys.exit(f"Kokoro model files not found in {cache}. Run scripts/setup.ps1 (or setup.sh --kokoro).")
-    k = Kokoro(str(cache / "kokoro-v1.0.onnx"), str(cache / "voices-v1.0.bin"))
+        sys.exit(f"Kokoro model files not found in {cache}. Run scripts/setup.ps1 (or scripts/setup.sh).")
+    global _KOKORO
+    k = _KOKORO = _KOKORO or Kokoro(str(cache / "kokoro-v1.0.onnx"), str(cache / "voices-v1.0.bin"))
     sents = re.split(r"(?<=[.!?])\s+", TAG.sub("", text).strip())
     sr, audio, words, t = 24000, [], [], 0.0
     for sent in sents:
@@ -154,33 +168,120 @@ def chatterbox(text, v, out_wav):
 PROVIDERS = {"chatterbox": chatterbox, "elevenlabs": eleven, "kokoro": kokoro}
 
 
+def split_lines(script):
+    """Script -> pieces in order: ("narr", text) or ("line", who, text). Both may hold [[X]] marks."""
+    out, pos = [], 0
+    for m in LINE.finditer(script):
+        if script[pos:m.start()].strip(): out.append(("narr", script[pos:m.start()]))
+        out.append(("line", m.group(1), m.group(2).strip())); pos = m.end()
+    if script[pos:].strip(): out.append(("narr", script[pos:]))
+    return out
+
+
+def line_voice(spec, who, order):
+    c = (spec.get("cast") or {}).get(who) or {}
+    return c.get("voice") or LINE_VOICES[order.index(who) % len(LINE_VOICES)], c.get("voice_speed", 1.05)
+
+
+def level_curve(a, sr):
+    """loudness envelope for lip-sync: 30 values per second, 0..1"""
+    import numpy as np
+    hop = sr // 30; n = len(a) // hop
+    if n == 0: return np.zeros(0)
+    rms = np.sqrt(np.mean(a[: n * hop].reshape(n, hop) ** 2, axis=1))
+    env = np.clip(rms / (np.percentile(rms[rms > 1e-4], 95) + 1e-9), 0, 1) if np.any(rms > 1e-4) else rms
+    return np.where(env < 0.12, 0, env)
+
+
+def voice_with_lines(spec, pieces, provider, v, build):
+    """Narration in one provider pass, each {{who: line}} in Kokoro, spliced at word boundaries.
+    Returns (audio, sr, words, markers, lines, tracks{who: audio})."""
+    import numpy as np, soundfile as sf
+    from scipy.signal import resample_poly
+    narr = [(parse_script(p[1])) for p in pieces if p[0] == "narr"]
+    ntext = " ".join(t for t, _ in narr).strip()
+    if ntext:
+        nwav = build / "narration.wav"
+        nwords = PROVIDERS[provider](ntext, v, nwav)
+        na, sr = sf.read(str(nwav)); na = na.mean(1) if na.ndim > 1 else na
+    else:
+        nwords, na, sr = [], np.zeros(0), 24000
+    N = len(nwords)
+    def cut(k):  # sample index between narration word k-1 and word k
+        if k <= 0: return 0
+        if k >= N: return len(na)
+        return int((nwords[k - 1]["e"] + nwords[k]["s"]) / 2 * sr)
+    ref = np.sqrt(np.mean(na[np.abs(na) > 0.02] ** 2)) if np.any(np.abs(na) > 0.02) else 0.1
+    order = list(dict.fromkeys(p[1] for p in pieces if p[0] == "line"))
+    out, words, markers, lines, owner = [], [], {}, [], []   # owner: (who or None, n samples) per chunk
+    t, off, ni = 0.0, 0, 0
+    for p in pieces:
+        if p[0] == "narr":
+            text, mk = parse_script(p[1]); n = len(text.split())
+            a0, a1 = cut(off), cut(off + n)
+            for sid, wi in mk.items(): markers[sid] = len(words) + wi
+            shift = t - a0 / sr
+            for w in nwords[off: off + n]: words.append({"w": w["w"], "s": round(w["s"] + shift, 3), "e": round(w["e"] + shift, 3)})
+            out.append(na[a0:a1]); owner.append((None, a1 - a0)); t += (a1 - a0) / sr; off += n
+        else:
+            who, raw = p[1], p[2]
+            text, mk = parse_script(raw)
+            voice, speed = line_voice(spec, who, order)
+            lw = build / f"line_{ni:02d}.wav"; ni += 1
+            lwords = kokoro(text, {"kokoro_voice": voice, "speed": speed}, lw)
+            la, lsr = sf.read(str(lw)); la = la.mean(1) if la.ndim > 1 else la
+            if lsr != sr: la = resample_poly(la, sr, lsr)
+            lr = np.sqrt(np.mean(la[np.abs(la) > 0.02] ** 2)) if np.any(np.abs(la) > 0.02) else ref
+            la = np.clip(la * min(3.0, ref / max(lr, 1e-4)), -1, 1)
+            gap = np.zeros(int(0.14 * sr))
+            for sid, wi in mk.items(): markers[sid] = len(words) + wi
+            t0 = t + len(gap) / sr
+            for w in lwords: words.append({"w": w["w"], "s": round(w["s"] + t0, 3), "e": round(w["e"] + t0, 3), "who": who})
+            lines.append({"who": who, "t0": round(t0, 3), "t1": round(t0 + len(la) / sr, 3), "text": text})
+            for chunk, o in ((gap, None), (la, who), (gap, None)): out.append(chunk); owner.append((o, len(chunk)))
+            t += (2 * len(gap) + len(la)) / sr
+    audio = np.concatenate(out) if out else np.zeros(1)
+    tracks, pos = {}, 0
+    for o, n in owner:
+        key = o or "__narr__"
+        tracks.setdefault(key, np.zeros(len(audio)))[pos:pos + n] = audio[pos:pos + n]; pos += n
+    return audio, sr, words, markers, lines, tracks
+
+
 def main(proj, provider=None):
     proj = pathlib.Path(proj); build = proj / "build"; build.mkdir(exist_ok=True)
-    spec = json.loads((proj / "spec.json").read_text())
+    spec = json.loads((proj / "spec.json").read_text(encoding="utf-8"))
     v = spec.get("voice", {})
     provider = provider or v.get("provider", "chatterbox")
     if provider not in PROVIDERS:
         sys.exit(f"Unknown voice provider '{provider}'. Use one of: " + ", ".join(PROVIDERS))
-    text, markers = parse_script(spec["script"])
+    import numpy as np, soundfile as sf
     wav = build / "voice.wav"
-    words = PROVIDERS[provider](text, v, wav)
+    pieces = split_lines(spec["script"])
+    lines, envs = [], {}
+    if any(p[0] == "line" for p in pieces):
+        audio, sr, words, markers, lines, tracks = voice_with_lines(spec, pieces, provider, v, build)
+        sf.write(str(wav), audio, sr)
+        env = level_curve(tracks.get("__narr__", np.zeros(len(audio))), sr)
+        envs = {who: [round(float(x), 2) for x in level_curve(tr, sr)] for who, tr in tracks.items() if who != "__narr__"}
+    else:
+        text, markers = parse_script(spec["script"])
+        words = PROVIDERS[provider](text, v, wav)
+        a, sr = sf.read(str(wav)); a = a.mean(1) if a.ndim > 1 else a
+        env = level_curve(a, sr)
     dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(wav)], capture_output=True, text=True).stdout)
     shots = {}
     for sid, wi in markers.items():
         shots[sid] = 0.0 if wi == 0 else round(max(0.0, words[min(wi, len(words) - 1)]["s"] - 0.08), 3)
-    # loudness envelope for lip-sync (30 per second, 0..1)
-    import numpy as np, soundfile as sf
-    a, sr = sf.read(str(wav)); a = a.mean(1) if a.ndim > 1 else a
-    hop = sr // 30; n = len(a) // hop
-    rms = np.sqrt(np.mean(a[: n * hop].reshape(n, hop) ** 2, axis=1))
-    env = np.clip(rms / (np.percentile(rms[rms > 1e-4], 95) + 1e-9), 0, 1) if np.any(rms > 1e-4) else rms
-    env = np.where(env < 0.12, 0, env)
     (build / "words.json").write_text(json.dumps({"duration": dur, "words": words}, indent=0))
-    (build / "timing.json").write_text(json.dumps({"duration": dur, "shots": shots, "env": [round(float(x), 2) for x in env]}))
+    timing = {"duration": dur, "shots": shots, "env": [round(float(x), 2) for x in env]}
+    if lines: timing.update(lines=lines, envs=envs)
+    (build / "timing.json").write_text(json.dumps(timing))
     # what this voice was made from: lets the dashboard reuse it when only visuals changed
     import hashlib
-    (build / "voice_meta.json").write_text(json.dumps({"script_hash": hashlib.sha1(json.dumps([spec["script"], v], sort_keys=True).encode()).hexdigest(), "provider": provider}))
-    print(f"voice {dur:.2f}s, {len(words)} words, shots: " + ", ".join(f"{k}@{t:.2f}" for k, t in shots.items()))
+    cast_voices = {k: [c.get("voice"), c.get("voice_speed")] for k, c in (spec.get("cast") or {}).items() if isinstance(c, dict)}
+    (build / "voice_meta.json").write_text(json.dumps({"script_hash": hashlib.sha1(json.dumps([spec["script"], v] + ([cast_voices] if lines else []), sort_keys=True).encode()).hexdigest(), "provider": provider}))
+    print(f"voice {dur:.2f}s, {len(words)} words, {len(lines)} dialogue line(s), shots: " + ", ".join(f"{k}@{t:.2f}" for k, t in shots.items()))
 
 
 if __name__ == "__main__":

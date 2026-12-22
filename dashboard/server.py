@@ -289,6 +289,32 @@ def credits_text(slug):
     return "\n".join(sorted(set(lines)))
 
 
+STORY_MIN = 17   # story score gate (references/story-formula.md section 1)
+
+
+def story_risks(p, spec, add):
+    """Story checks from story.json (Claude writes it) and build/timing.json: score, hook, reveal, first shot."""
+    st = rjson(p / "story.json", {}) or {}
+    if not st:
+        add("warn", "Câu chuyện", "Chưa có story.json (điểm câu chuyện, khái niệm, kiểu mở đầu, lúc lộ đáp án)",
+            "Nhờ Claude chấm điểm theo references/story-formula.md và ghi story.json")
+    else:
+        tot = st.get("total") or sum(v for v in (st.get("score") or {}).values() if isinstance(v, (int, float)))
+        if tot < STORY_MIN: add("high", "Câu chuyện", f"Điểm câu chuyện {tot}/25 (cần ≥ {STORY_MIN})", "Đổi góc kể (khái niệm khác, nghịch lý rõ hơn) rồi chấm lại")
+        else: add("ok", "Câu chuyện", f"Điểm {tot}/25 · khái niệm: {st.get('concept') or '?'}")
+        if st.get("hook_type") not in ("paradox", "question"):
+            add("warn", "Mở đầu", "Câu đầu không phải nghịch lý hay câu hỏi", "Viết lại câu 1: kết quả lạ, giấu nguyên nhân")
+        ra = st.get("reveal_at")
+        if isinstance(ra, (int, float)) and ra < 0.65:
+            add("warn", "Mở đầu", f"Đáp án lộ ở {ra:.0%} video (nên 70–80%)", "Giấu cách giải tới gần cuối; thêm một lần leo thang trước đó")
+    tm = rjson(p / "build/timing.json", {}) or {}
+    sh = sorted((tm.get("shots") or {}).values())
+    if len(sh) > 1 and sh[1] - sh[0] > 1.2:
+        add("warn", "Nhịp mở đầu", f"Cảnh 1 dài {sh[1] - sh[0]:.1f} s (nên dưới 1,2 s)", "Đặt mốc [[X]] thứ hai sớm hơn: 2–3 cảnh cắt nhanh trong 5 s đầu")
+    if "{{" not in (spec.get("script") or ""):
+        add("warn", "Thoại nhân vật", "Không có câu thoại nào của nhân vật", "Thêm 1–2 câu {{vai: ...}} ngắn (story-formula.md mục 4)")
+
+
 def risk_items(slug):
     p = proj_dir(slug); r = review(slug); spec = rjson(p / "spec.json", {}) or {}; items = []
     def add(level, area, detail, fix="", rid=None):
@@ -302,6 +328,7 @@ def risk_items(slug):
     if len(links) >= 2: add("ok", "Nguồn tin", f"{len(links)} nguồn trong sources.md")
     elif links: add("warn", "Nguồn tin", "Chỉ có 1 nguồn cho các số liệu trong kịch bản", "Thêm ít nhất 1 nguồn độc lập")
     else: add("high", "Nguồn tin", "Không có sources.md / link nguồn", "Yêu cầu Claude kiểm chứng và ghi nguồn")
+    if not retired(p): story_risks(p, spec, add)
     # sensitive words
     scene_src = " ".join((p / f).read_text(encoding="utf-8", errors="ignore") for f in ("scene.py", "scene.js", "props.js") if (p / f).exists())
     text = (spec.get("script", "") + " " + json.dumps(spec.get("cast", {})) + " " + json.dumps(spec.get("shots", [])) + " " + scene_src).lower()
@@ -374,7 +401,12 @@ def words_for(length):
     return {30: "85-95", 45: "130-145", 60: "180-200"}.get(n, f"{round(n * 3.0)}-{round(n * 3.3)}")
 
 
-WRITING = ("Write the script by the six beats and the 'Writing rules' in references/story-formula.md: varied sentence rhythm "
+WRITING = ("First score the story with the table in references/story-formula.md section 1 (five points, 1-5 each); under 17/25 find a "
+           "better angle and score again. Follow the hook rules (line 1 a paradox or question, the answer hidden until 70-80 % of the video, "
+           "shot 1 under 1.2 s with fast cuts after it), pick the six-beat or the concept-explainer template, and give 1-2 short lines to "
+           "characters in their own voices ({{castid: line}} in the script, a Kokoro \"voice\" on that cast member; section 4). Write "
+           "story.json next to spec.json (section 5). Read references/lessons.md for what worked in successful reference videos. "
+           "Write the script by the 'Writing rules' in references/story-formula.md: varied sentence rhythm "
            "(short punches mixed with flowing 15-25 word sentences), concrete sensory detail, one number with an everyday "
            "comparison, a different transition phrase at every beat, a callback in the last line, none of the banned clichés.")
 
@@ -430,7 +462,8 @@ IDEA_SPEC = ('{"ideas": [{"title_en": English YouTube title in the channel title
              '"hot_links": [urls of the Reddit/Wikipedia/Google Trends/news signal], "category": "history"|"crime"|"drama", '
              '"sources": [{"title", "url"}] (at least 2 reliable sources you opened), "fit": 1-10, "fit_vi": why that score, '
              '"risk": "ok"|"warn"|"high", "risk_vi": Vietnamese explanation, "worlds": [exact theme ids from references/catalog.md, e.g. "urban", "interior", "trenches" - no extra words], '
-             '"length": 30|45|60}]}')
+             '"length": 30|45|60, "score": {"relatable", "paradox", "picture", "debate", "concept"} each 1-5 (references/story-formula.md section 1), '
+             '"total": sum, "concept_en": the one idea a viewer can repeat to a friend}]}')
 
 
 def ideas_prompt(d, o):
@@ -454,7 +487,8 @@ def ideas_prompt(d, o):
             "Categories wanted: " + "; ".join(IDEA_CATS[c] for c in cats) + ".\n"
             + (f"Extra keyword / angle from the user: {o['keyword']}\n" if o.get("keyword") else "")
             + "Prefer ideas that are timely (linked to a signal) AND fit the story formula: a strange visual action, a doubter/mocker, "
-            "a counter-intuitive mechanism, a satisfying reveal. A hot topic may be the doorway to an older true story (e.g. a film in the "
+            "a counter-intuitive mechanism, a satisfying reveal. Score every candidate with the five-point table (story-formula.md "
+            "section 1); drop or re-angle anything under 17/25, and order the final list by score. A hot topic may be the doorway to an older true story (e.g. a film in the "
             "news -> the real event behind it).\n"
             "Verify every idea: search the web, then open (WebFetch) at least 2 reliable sources and check the key facts, the twist and "
             "the exact number there - search snippets alone are not enough. Drop anything you cannot verify.\n"
@@ -513,7 +547,10 @@ def run_job(j):
         cmd = [sys.executable, str(SKILL / "scripts/build.py"), str(p)]
         vm = rjson(p / "build/voice_meta.json", {}) or {}
         want = "kokoro" if o.get("draft") else (spec.get("voice") or {}).get("provider", "chatterbox")
-        same = vm.get("script_hash") == hashlib.sha1(json.dumps([spec.get("script"), spec.get("voice", {})], sort_keys=True).encode()).hexdigest()
+        key = [spec.get("script"), spec.get("voice", {})]
+        if "{{" in (spec.get("script") or ""):   # dialogue lines: the cast voices are part of the voice track too (same key as tts.py)
+            key.append({k: [c.get("voice"), c.get("voice_speed")] for k, c in (spec.get("cast") or {}).items() if isinstance(c, dict)})
+        same = vm.get("script_hash") == hashlib.sha1(json.dumps(key, sort_keys=True).encode()).hexdigest()
         if same and vm.get("provider") == want and (p / "build/voice.wav").exists(): cmd.append("--skip-voice")   # reuse: voice unchanged, skip the slow/paid step
         elif o.get("draft"): cmd += ["--voice", "kokoro"]
         if o.get("softwareGl"): cmd.append("--software-gl")

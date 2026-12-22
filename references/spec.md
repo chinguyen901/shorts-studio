@@ -26,11 +26,14 @@ seconds from the start of that shot.
   "quality": {"post": true, "ao": true, "bloom": 0.32},   // film look: contact shadows, glow, colour grade (set post:false for fast drafts)
   "captions": {"font": "Poppins", "size": 150, "y": 0.70, "max_words": 2,
                "highlight": {"words": ["zero", "1944"], "color": "&H0035C8F5"}},  // ASS colour &HBBGGRR
-  "script": "[[A]] Four American soldiers just picked up a forty-ton tank. [[B]] And two French farmers ...",
+  "script": "[[A]] Four American soldiers just picked up a forty-ton tank. [[B]] And two French farmers ... [[F]] {{farmer: It's made of rubber!}}",
+                                     // {{castid: line}} = that character says the line in its own Kokoro voice; its mouth
+                                     // moves on that voice and the caption shows it in quotes, in its colour
 
   "cast": {                          // reusable looks (see catalog.md for every option)
     "gi": {"hat": "helmet_ww2", "outfit": "uniform_ww2"},
-    "farmer": {"hat": "beret", "outfit": "overalls", "facial": "mustache"}
+    "farmer": {"hat": "beret", "outfit": "overalls", "facial": "mustache",
+               "voice": "bm_george", "voice_speed": 1.05, "caption": "#FFE680"}   // dialogue voice (references/voice.md)
   },
 
   "worlds": {                        // each world is built once and reused by many shots

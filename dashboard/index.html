@@ -367,12 +367,13 @@ async function renderIdeas(full) {
   body.innerHTML = (skipped.length ? `<div class="alert info small">Nguồn bị bỏ qua: ${skipped.map(esc).join(' · ')}</div>` : '') +
     (d.ideas.length ? d.ideas.map((i, n) => `<div class="card sect" style="margin-bottom:12px">
       <div class="row" style="align-items:flex-start;gap:10px"><div style="flex:1"><h3 style="margin:0">${esc(i.title_en || i.title_vi || '')}</h3>${i.title_en && i.title_vi ? `<div class="small">${esc(i.title_vi)}</div>` : ''}
-        <div class="small muted">${esc(IDEA_ERAS[i.era] || IDEA_CATS[i.category] || i.category || '')} · hợp công thức <b>${esc(String(i.fit ?? '?'))}/10</b>${i.length ? ' · ~' + esc(String(i.length)) + ' giây' : ''}</div></div>
+        <div class="small muted">${esc(IDEA_ERAS[i.era] || IDEA_CATS[i.category] || i.category || '')} · ${i.total != null ? `điểm chuyện <b style="color:${i.total >= 17 ? 'var(--ok)' : 'var(--high)'}">${esc(String(i.total))}/25</b> · ` : ''}hợp công thức <b>${esc(String(i.fit ?? '?'))}/10</b>${i.length ? ' · ~' + esc(String(i.length)) + ' giây' : ''}</div></div>
         <div class="lvl ${['ok', 'warn', 'high'].includes(i.risk) ? i.risk : 'warn'}" style="padding:3px 8px">${RISK_LBL[i.risk] || 'CẦN LƯU Ý'}</div></div>
       <p style="font-style:italic;margin:10px 0 6px">“${esc(i.hook_en || '')}”</p>
       <p style="margin:0 0 8px">${esc(i.summary_vi || '')}</p>
       ${i.why_hot_vi ? `<p class="small" style="margin:0 0 6px">🔥 ${esc(i.why_hot_vi)} ${(i.hot_links || []).map((u, k) => `<a href="${esc(safeUrl(u))}" target="_blank" rel="noopener">[${k + 1}]</a>`).join(' ')}</p>` : ''}
       ${i.fit_vi ? `<p class="small muted" style="margin:0 0 6px">🎬 ${esc(i.fit_vi)}</p>` : ''}
+      ${i.score ? `<p class="small muted" style="margin:0 0 6px">📊 gần gũi ${esc(String(i.score.relatable ?? '?'))} · nghịch lý ${esc(String(i.score.paradox ?? '?'))} · hình lạ ${esc(String(i.score.picture ?? '?'))} · tranh luận ${esc(String(i.score.debate ?? '?'))} · khái niệm ${esc(String(i.score.concept ?? '?'))}${i.concept_en ? ' — “' + esc(i.concept_en) + '”' : ''}</p>` : ''}
       ${i.risk_vi ? `<p class="small" style="margin:0 0 6px">⚠️ ${esc(i.risk_vi)}</p>` : ''}
       <div class="small" style="margin-bottom:10px">Nguồn: ${(i.sources || []).map(s => `<a href="${esc(safeUrl(s.url || s))}" target="_blank" rel="noopener">${esc(s.title || s.url || s)}</a>`).join(' · ') || '—'}</div>
       <button class="btn primary sm" onclick="ideaToVideo(${n})">🎬 Tạo video từ ý tưởng này</button></div>`).join('')

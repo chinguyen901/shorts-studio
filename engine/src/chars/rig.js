@@ -353,8 +353,10 @@ export class Actor {
     if (st.suggest?.emote && !st.face.emote) st.face.emote = st.suggest.emote;
     if (cur?.expr) st.face.expr = cur.expr;
     if (a.turn != null) st.head.turn = (st.head.turn || 0) + a.turn;
-    const talking = st.talking || a.talk === true || (Array.isArray(a.talk) && a.talk.some(([t0, t1]) => τ >= t0 && τ <= t1));
-    if (talking) st.face.mouth = mouthAt ? mouthAt(tg) : Math.abs(Math.sin(τ * 11)) * 0.7;
+    const line = mouthAt && this.lineAt?.(tg);   // own dialogue line: own voice level (mouthAt is null for the lag pose)
+    const talking = line || st.talking || a.talk === true || (Array.isArray(a.talk) && a.talk.some(([t0, t1]) => τ >= t0 && τ <= t1));
+    if (line) st.face.mouth = this.lineMouth(tg);
+    else if (talking) st.face.mouth = mouthAt ? mouthAt(tg) : Math.abs(Math.sin(τ * 11)) * 0.7;
     st.face.blink = ((τ + this.seed * 0.37) % 3.3) < 0.12 ? 1 : 0;
     return { st, pos, cur, acts };
   }

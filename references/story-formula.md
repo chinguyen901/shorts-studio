@@ -2,7 +2,77 @@
 
 Length **60 s** including pauses, **180-200 words**, told by a gripping storyteller talking to a friend. Present tense,
 contractions (it's, they'd, won't), and now and then straight to the viewer ("you"). No dates in the hook, at most one
-name, one exact number in the setup. The structure stays the same six beats; the words get richer.
+name, one exact number in the setup.
+
+What a 3-million-view Short does that a flat one does not (learned from a reference clip, `references/lessons.md`):
+the first line is a paradox the viewer must resolve, the answer stays hidden until about three quarters in, the story
+leaves the viewer with an idea they can repeat to a friend, it escalates three times, characters speak in their own
+voices, and the last line is a joke that calls back the opening.
+
+## 1. Score the story before writing (gate)
+
+Score every candidate 1-5 on five points. **Write only stories with 17/25 or more**; below that, find a different angle
+on the same facts and score again (the angle usually matters more than the facts).
+
+| Point | 1 | 5 |
+|---|---|---|
+| Relatable | needs special knowledge | everyday thing (keys, queues, a phone, money, traffic) |
+| Paradox | a plain sequence of events | "the fix made it worse", "they won by losing", an obvious move that fails |
+| Strange picture | talking heads | an image nobody has seen (spikes on steering wheels, a fake pipeline) |
+| Debate | everyone agrees | viewers will argue in the comments ("genius" vs "insane") |
+| Takeaway concept | nothing to repeat | one named idea the viewer can explain to a friend (cobra effect, "make it worthless") |
+
+Example. "Gang robs a bank, bank prints new money": relatable 3, paradox 3, picture 3, debate 2, concept 2 = 13, too
+weak. New angle: **"If you can't get it back, make it worthless"**: relatable 4 (changing the locks), paradox 4
+(stolen and worthless, nobody touched it), picture 3, debate 3, concept 5 = **19**. Write that one.
+
+## 2. Hook rules
+
+- Line 1 is a **paradox or a question**, never the answer: "A gang steals twenty-six and a half million pounds. Weeks
+  later, most of it is worthless, and nobody ever touched it." Not: "...and the bank prints new money to make it useless."
+- **Hide the answer until 70-80 % of the video** (`reveal_at` in `story.json`). Everything before it builds the question.
+- **Shot 1 lasts under 1.2 s** and is the strangest picture of the story, close up. Then two or three more quick cuts
+  (under ~1.5 s each) inside the first 5 s.
+- No date, no name, no "this is the story of" in the first line.
+
+## 3. Two templates
+
+**A. Six beats (a story with a doubter):** the table below. Use it when the story has a hero, a mocker and a twist.
+
+**B. Concept explainer (a strange solution to a common problem):** use it when the story teaches an idea.
+
+| Beat | Share | What happens |
+|---|---|---|
+| Paradox hook | 0-8 % | The strange result, the cause hidden. |
+| Setup | 8-25 % | Where, who, the problem everyone knows. |
+| Three escalations | 25-70 % | The obvious fixes fail or the problem gets bigger, three times. 1-2 lines of **character dialogue** here (the doubter, the boss, the victim). |
+| Reveal | 70-80 % | The strange solution, spoken by a character if possible. One visible reward (a counter, a pile, a colour change). |
+| "You see," | 80-90 % | The concept in everyday words, with one comparison the viewer has lived. 2-3 quick examples are fine. |
+| Comic callback | 90-100 % | A joke that turns the opening line or the dialogue line around. No moral. |
+
+## 4. Character dialogue
+
+Characters speak their own lines in their own voices: `{{g1: Spend it slowly, lads.}}` in the script. `g1` is a cast id;
+give it a Kokoro voice in the cast (`"voice": "am_michael"`, list in `references/voice.md`). The narrator stays on the
+main voice. Rules:
+- 1-2 lines per video, 3-10 words each, a speaker the viewer can see in that shot (put the line inside that shot's mark).
+- A line is something a person in that role would plausibly say, never an invented quote by a real, named person.
+- The best line is the one the ending can turn around ("Spend it slowly" → "Turns out, slowly was too slow").
+- The speaker's mouth moves on its own voice; captions show the line in quotes, in its own colour (`cast.<id>.caption`).
+
+## 5. story.json (write it next to spec.json)
+
+```json
+{"score": {"relatable": 4, "paradox": 4, "picture": 3, "debate": 3, "concept": 5}, "total": 19,
+ "concept": "If you can't get it back, make it worthless", "template": "explainer",
+ "hook_type": "paradox", "reveal_at": 0.68}
+```
+
+`hook_type`: `paradox`, `question` or `other`. `reveal_at`: share of the script's words before the answer is first
+said. The dashboard warns when the total is under 17, the hook is `other`, `reveal_at` is under 0.65, or shot 1 is
+longer than 1.2 s.
+
+## Six-beat template
 
 | Beat | Time | Words | What happens |
 |---|---|---|---|
@@ -28,7 +98,7 @@ sentences in a row starting with the same word.
 - One exact number plus one everyday comparison, so it can be pictured ("Two thousand tons of petrol, roughly an
   Olympic pool of it.").
 - Call back an early detail in the last line (the hook's object, the mocker's words).
-- Dialogue lines are short and in quotes, with a speaker the viewer can see: `The captain just says, "Give it a month."`
+- Dialogue: short lines spoken by the character in their own voice, `{{captain: Give it a month.}}` (section 4).
 - Verbs do the work: "vanish", "drag", "pop up", "stack" instead of "is/has/there are" sentences.
 
 **Vary the joins.** Each transition between beats uses a different turn of phrase, never repeated in one video:
@@ -81,9 +151,40 @@ What makes it work: the hook hides why anyone would build junk; the setup states
 person; three escalations each add a bigger fake; the loading-bar comparison is something every viewer knows; the last
 line calls back the hook's pipe.
 
+## Full example, concept explainer (189 words, `examples/robbery-standard`)
+
+Score 19/25, concept "if you can't get it back, make it worthless", reveal at 0.68, two dialogue lines.
+
+```
+[[A]] A gang steals twenty-six and a half million pounds. 
+[[B]] Weeks later, most of it is worthless, and nobody ever touched it. 
+[[C]] Belfast, December 2004. 
+[[D]] Masked men turn up at the homes of two Northern Bank workers and hold their families hostage. 
+[[E]] The next evening, one worker gets the call: load the cash. 
+[[F]] So they load it themselves, trolley after trolley, 
+[[G]] into a plain white van. 
+[[H]] It drives off… and comes back for a second load. 
+[[I]] Twenty-six and a half million. Gone. 
+[[J]] {{g1: Spend it slowly, lads.}} 
+[[K]] Police search farms, garages and vans. Not one note turns up. The gang must be laughing. 
+[[L]] Here's the thing. Over sixteen million of it is brand-new Northern Bank notes, the kind you only see in Northern Ireland. So the boss makes a strange call. 
+[[M]] {{boss: We can't chase the robbers. So we chase the paper.}} 
+[[N]] Every note gets recalled: new colours, new logo, new serials. 
+[[O]] The brown ten turns green. 
+[[P]] The purple twenty, blue. 
+[[Q]] You see, it's like changing the locks after a burglar steals your keys. 
+[[R]] Their keys open nothing. 
+[[S]] And the gang's fortune? 
+[[T]] Very expensive scrap paper. Turns out, slowly was too slow.
+```
+
+What makes it work: line 1 is a paradox (stolen, worthless, untouched) that only the bank's plan resolves; the plan is
+held back while the robbery escalates (hostages, two van loads, a nationwide search); the gang's line "Spend it slowly"
+is turned around by the last line; the locks-and-keys comparison is the takeaway viewers repeat.
+
 ## Shot planning (per beat)
 
-- Hook: tight, dramatic, mid-action (prop animation + dust/sfx).
+- Hook: under 1.2 s, tight, the strangest picture mid-action (prop animation + dust/sfx), then fast cuts.
 - Setup: one wide/high establishing shot of the world, then medium shots.
 - Mocker: close-up, low angle, `smug`/`laugh` expression, maybe `point`.
 - Escalation: same location, bigger each time (more props, crowd grows, sign counter changes).
@@ -97,6 +198,7 @@ do-not-remake list.
 Good sources: odd military deceptions, economics paradoxes (Peltzman effect, cobra effect), inventions by
 accident, historical pranks, animal behaviour, engineering tricks, sports loopholes, myths with a real origin.
 Check each candidate has: a visual strange action, a doubter, a counter-intuitive mechanism, a satisfying reveal.
+Score each one with the table in section 1 and show the score; drop anything under 17/25 or re-angle it.
 
 What is hot right now: `python <skill>/scripts/trends.py <out.json> [--geo US]` collects key-free signals:
 - Wikipedia most-read and "on this day";

@@ -29,9 +29,13 @@ def captions(proj, spec):
     groups, i, maxw = [], 0, c.get("max_words", 2)
     while i < len(words):  # 1-2 words per caption; never join across a sentence end
         g = [words[i]]
-        while len(g) < maxw and i + len(g) < len(words) and g[-1]["w"][-1] not in ",.?!;:" and len(" ".join(x["w"] for x in g)) + len(words[i + len(g)]["w"]) <= c.get("max_chars", 12) and len(words[i + len(g)]["w"].strip(",.?!")) <= 4:
+        while len(g) < maxw and i + len(g) < len(words) and g[-1]["w"][-1] not in ",.?!;:" and words[i + len(g)].get("who") == g[0].get("who") and len(" ".join(x["w"] for x in g)) + len(words[i + len(g)]["w"]) <= c.get("max_chars", 12) and len(words[i + len(g)]["w"].strip(",.?!")) <= 4:
             g.append(words[i + len(g)])
-        groups.append({"w": " ".join(x["w"] for x in g), "s": g[0]["s"], "e": g[-1]["e"]}); i += len(g)
+        who = g[0].get("who"); txt = " ".join(x["w"] for x in g)
+        if who:  # dialogue: open the quote on the line's first word, close it on its last
+            if i == 0 or words[i - 1].get("who") != who: txt = "\u201c" + txt
+            if i + len(g) >= len(words) or words[i + len(g)].get("who") != who: txt += "\u201d"
+        groups.append({"w": txt, "s": g[0]["s"], "e": g[-1]["e"], "who": who}); i += len(g)
     font, size, y = c.get("font", "Poppins"), c.get("size", 150), int(H * c.get("y", 0.70))
     hdr = f"""[Script Info]
 ScriptType: v4.00+
@@ -47,13 +51,17 @@ Style: Cap,{font},{size},&H00FFFFFF,&H00FFFFFF,&H00101014,&H80000000,-1,0,0,0,10
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
     hl = c.get("highlight")  # optional {"words": ["zero","1944"], "color": "&H0035C8F5"}
+    cast = spec.get("cast") or {}
+    def line_col(who):  # dialogue caption colour: cast.<who>.caption ("#RRGGBB"), default warm yellow
+        h = ((cast.get(who) or {}).get("caption") or "#FFE680").lstrip("#")
+        return f"\\c&H00{h[4:6]}{h[2:4]}{h[0:2]}&"
     lines = []
     for j, g in enumerate(groups):
         end = min(groups[j + 1]["s"] if j + 1 < len(groups) else g["e"] + 0.5, g["e"] + 0.35)
         txt = g["w"].replace("{", "(").replace("}", ")")
-        col = f"\\c{hl['color']}" if hl and any(w.strip(",.?!").lower() in [x.lower() for x in hl["words"]] for w in g["w"].split()) else ""
+        col = line_col(g["who"]) if g.get("who") else f"\\c{hl['color']}" if hl and any(w.strip(",.?!").lower() in [x.lower() for x in hl["words"]] for w in g["w"].split()) else ""
         lines.append(f"Dialogue: 0,{ts(g['s'])},{ts(end)},Cap,,0,0,0,,{{\\pos({W // 2},{y})\\fscx82\\fscy82\\t(0,90,\\fscx100\\fscy100){col}}}{txt}")
-    p = proj / "build/captions.ass"; p.write_text(hdr + "\n".join(lines) + "\n"); return p
+    p = proj / "build/captions.ass"; p.write_text(hdr + "\n".join(lines) + "\n", encoding="utf-8"); return p
 
 def main():
     ap = argparse.ArgumentParser()
@@ -61,7 +69,7 @@ def main():
     ap.add_argument("--skip-voice", action="store_true"); ap.add_argument("--shot"); ap.add_argument("--software-gl", action="store_true")
     a = ap.parse_args()
     proj = pathlib.Path(a.project).resolve(); (proj / "build").mkdir(exist_ok=True)
-    spec = json.loads((proj / "spec.json").read_text())
+    spec = json.loads((proj / "spec.json").read_text(encoding="utf-8"))
     env = dict(**__import__("os").environ);
     if a.software_gl: env["SOFTWARE_GL"] = "1"
     if not a.skip_voice and not (a.shot and (proj / "build/voice.wav").exists()):

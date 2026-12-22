@@ -28,7 +28,7 @@ re-rendered.
    real-world asset library: HDR skies, photo textures, a real car model — `scripts/get_assets.py`).
    It also installs the default voice, **Chatterbox** (Resemble AI, MIT licence, offline, OK for monetised channels),
    into its own venv `~/.venvs/chatterbox` (Python 3.11 + torch; CUDA build if an NVIDIA GPU is found).
-   Add `--kokoro` (setup.sh) to also install the fast draft voice.
+   It also installs Kokoro (fast draft voice and the character dialogue voices; skip with `--no-kokoro` / `-NoKokoro`).
    `setup.sh` runs `get_assets.py --polyhaven`, which also downloads the curated **Poly Haven (CC0) model packs**
    (real fir/pine trees, stumps, rocks, palms, hydrants, barrels, crates, pier…). Real models replace the procedural
    props of the same kind automatically. More: `get_assets.py --search <word>`, then add ids to
@@ -42,7 +42,8 @@ re-rendered.
    grass, sand, mud, dirt, cobblestone, snow, marble; and the CC0 model packs, ~250 MB) lives in `<data>/assets`,
    joined to `engine/assets` by a junction on Windows. `get_assets.py` re-downloads any file that came down broken
    (a Git LFS pointer or the wrong size).
-4. Channel badge: fill `<skill>/channel.json` (`name`, optional `avatar` image path).
+4. Channel badge: fill `<skill>/channel.json` (`name`, optional `avatar` image path). Setup creates it from
+   `channel.example.json`; it is per computer and not in git.
 5. Fonts: Poppins (captions) and Archivo Black (signs). The setup script downloads them into `engine/assets/fonts`
    and installs them for the user. `build.py` also hands that folder to ffmpeg, so captions never fall back to Arial.
 
@@ -65,7 +66,8 @@ area/detail/fix in Vietnamese).
 ## Commands the user may type
 
 - `/findstory <topic>` → research 5 candidate stories (web search, real sources), each with hook, the "mocker",
-  the twist and one exact number. Mark anything unverified. Let the user pick. With no topic (or "what's hot"), first run
+  the twist, one exact number and the **story score** (`references/story-formula.md` section 1, five points, 17/25 to
+  pass) with the one concept a viewer could repeat. Mark anything unverified. Let the user pick. With no topic (or "what's hot"), first run
   `scripts/trends.py` for today's signals and follow "Finding stories" in `references/story-formula.md` (risk rules included).
   For the World History channel, also follow `references/channel-world-history.md` (pillars, idea filter, titles, do-not-remake list).
 - `/makevideo <story or number>` → the full workflow below, in a new folder `videos/<slug>/`.
@@ -74,8 +76,12 @@ area/detail/fix in Vietnamese).
 
 1. **Facts first.** Search the web and confirm every number, date and name the script will say; two independent
    sources per fact in `videos/<slug>/sources.md`. If a famous anecdote is disputed, drop it or say "legend says".
-2. **Story + script** with the beat formula and the *Writing rules* in `references/story-formula.md` (180-200 words,
-   60 s): `spec.json` with the script, a `[[A]]` … `[[T]]` mark before every shot (16-20 a minute), `voice`, `music`.
+2. **Score, then script** (`references/story-formula.md`): score the angle (17/25 or more, else re-angle), write the
+   hook as a paradox or question with the answer hidden until 70-80 %, pick the six-beat or concept-explainer template,
+   give 1-2 short lines to characters (`{{g1: Spend it slowly, lads.}}` + a Kokoro `voice` on that cast member), and
+   end on a comic callback. 180-200 words, 60 s: `spec.json` with the script, a `[[A]]` … `[[T]]` mark before every
+   shot (16-20 a minute; the first two marks under 1.2 s apart), `voice`, `music`. Write `story.json` (score, concept,
+   hook_type, reveal_at). Read `references/lessons.md` (what worked in successful reference videos).
 3. **Cast and worlds** like the standard: each person a distinct silhouette (hat or hair, outfit colour, facial hair,
    glasses), worlds chosen from the table below, two or three looks of one place (night/day, inside/outside).
 4. **Camera brief for the hardest shot** (from animation-engine): in two lines, where the camera starts, what it
