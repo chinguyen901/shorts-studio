@@ -543,8 +543,15 @@ window.audit = (t) => {
       const dir = c.clone().sub(camera.position), dist = dir.length(); ray.set(camera.position, dir.normalize()); ray.near = 0.05; ray.far = Math.max(0.1, dist - r * 1.3); ray.camera = camera;
       try { hidden = ray.intersectObject(w.scene, true).some(hit => solid(hit.object)); } catch (e) { console.warn('audit raycast', e.message); }
     }
+    // the chest (55 % up: above counters and desks): a box or a chair in front of it hides what the actor is doing
+    let bodyHidden = false;
+    const chest = x.mesh.position.clone().add(new THREE.Vector3(0, h * 0.55, 0)), cs = scr(chest);
+    if (inView && !hidden && !x.back && cs.front && cs.y < 0.95 && cs.x > 0 && cs.x < 1) {
+      const dir = chest.clone().sub(camera.position), dist = dir.length(); ray.set(camera.position, dir.normalize()); ray.near = 0.05; ray.far = Math.max(0.1, dist - h * 0.12);
+      try { bodyHidden = ray.intersectObject(w.scene, true).some(hit => solid(hit.object)); } catch (e) { /* same as above */ }
+    }
     actors.push({ who: x.who || 'actor', x: +mid.x.toFixed(3), y: +mid.y.toFixed(3), size: +(bot.y - top.y).toFixed(3), inView,
-      cut: inView && (top.y < 0 || bot.y > 1 || L.x < 0 || Rt.x > 1), hidden, back: !!x.back });
+      cut: inView && (top.y < 0 || bot.y > 1 || L.x < 0 || Rt.x > 1), hidden, bodyHidden, back: !!x.back });
   }
   // set dressing in view: props and theme objects (groups) whose middle is on screen within 30 m (walls, floor, sky
   // and people do not count). Under 5 in a non-detail shot reads as an empty set ("sparse").

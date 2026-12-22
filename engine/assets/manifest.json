@@ -377,6 +377,37 @@
    ],
    "credit": "Poly Haven flood_lights (CC0)",
    "license": "CC0"
+  },
+  "potted_plant_01": {
+   "src": "models/potted_plant_01/potted_plant_01_1k.gltf",
+   "kind": "pot_plant",
+   "themes": [
+    "interior"
+   ],
+   "height": 1.2,
+   "credit": "Poly Haven potted_plant_01 (CC0)",
+   "license": "CC0"
+  },
+  "potted_plant_02": {
+   "src": "models/potted_plant_02/potted_plant_02_1k.gltf",
+   "kind": "pot_plant",
+   "themes": [
+    "interior"
+   ],
+   "height": 1.1,
+   "credit": "Poly Haven potted_plant_02 (CC0)",
+   "license": "CC0"
+  },
+  "drawer_cabinet": {
+   "src": "models/drawer_cabinet/drawer_cabinet_1k.gltf",
+   "kind": "cabinet",
+   "themes": [
+    "interior"
+   ],
+   "height": 1.3,
+   "rot": 90,
+   "credit": "Poly Haven drawer_cabinet (CC0)",
+   "license": "CC0"
   }
  },
  "surfaces": {

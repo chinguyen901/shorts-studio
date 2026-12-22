@@ -1,6 +1,6 @@
 ---
 name: shorts-studio
-description: Make 60-second animated story Shorts in the "Ricks Clips" style with one engine (three.js in headless Chrome, spec.json). The house standard is "The Robbery That Became Scrap Paper" (examples/robbery-standard) - ink-outlined cartoon characters with expressive faces, varied hair, hats, outfits and facial hair, a real action on every line (run, carry, cheer, hammer, phone...), acting in full 3D worlds (city streets, offices, vaults, history eras) with real photo surfaces, HDR skies and real CC0 models. Auto-framed cameras (close/medium/full/wide, eye/low/high/top) that land settled and keep moving, a per-shot framing board and a measured camera check. Chatterbox narration (MIT, offline, monetisation-safe), word-timed captions, generated background music and an animated Subscribe badge in the corner over the last seconds. Use for /makevideo, /findstory, YouTube Shorts or TikTok story cartoons.
+description: Make 60-second animated story Shorts in the "Ricks Clips" style with one engine (three.js in headless Chrome, spec.json). The house standard is "The Robbery That Became Scrap Paper" (examples/robbery-standard) - ink-outlined cartoon characters with expressive faces, varied hair, hats, outfits and facial hair, a real action on every line (run, carry, cheer, hammer, phone...), acting in full 3D worlds (city streets, offices, vaults, history eras) with real photo surfaces, HDR skies and real CC0 models. Auto-framed cameras (close/medium/full/wide, eye/low/high/top) that land settled and keep moving, a per-shot framing board and a measured camera check. Chatterbox narration (MIT, offline, monetisation-safe), word-timed captions, generated background music and an animated Subscribe badge in the corner over the last seconds. Use for /makevideo, /findstory, /learnfrom (measure a successful Short and compare ours with it), YouTube Shorts or TikTok story cartoons.
 ---
 
 # Shorts Studio
@@ -59,6 +59,9 @@ re-rendered.
 - **Duyệt video cuối**: every render is kept as `versions/vN.mp4`; approve, or write feedback → Claude revises → re-render.
   The voice is reused when only visuals changed.
 - **Đăng tải**: title, description, hashtags and the CC-BY credits ready to copy; download the approved file.
+- **Video mẫu**: add a successful reference Short (a path or an upload). It runs `scripts/analyze.py` (cuts, pace,
+  light, loudness, speech, sheet), then Claude fills `seen` (shot sizes, angles, text on things, story build). Compare
+  any project that has a board; Claude can add the lessons to `references/lessons.md`.
 When Claude Code runs from the dashboard it gets a brief in the prompt: follow it, never run the full render, and always
 write `publish.json` (`title`, `description`, `hashtags`) and `risk.json` (list of `{level: ok|warn|high, area, detail, fix}`,
 area/detail/fix in Vietnamese).
@@ -71,6 +74,10 @@ area/detail/fix in Vietnamese).
   `scripts/trends.py` for today's signals and follow "Finding stories" in `references/story-formula.md` (risk rules included).
   For the World History channel, also follow `references/channel-world-history.md` (pillars, idea filter, titles, do-not-remake list).
 - `/makevideo <story or number>` → the full workflow below, in a new folder `videos/<slug>/`.
+- `/learnfrom <video file>` → run `python <skill>/scripts/analyze.py <file> --name <name>`.
+  1. Look at `sheet.jpg`. Fill `seen` in `profile.json` and the "Seen on the sheet" part of `profile.md`.
+  2. Compare with the latest project: `analyze.py --compare videos/<slug> <name>`.
+  3. Add only the lessons that can be acted on to the top of `references/lessons.md`.
 
 ## Workflow
 
@@ -79,7 +86,7 @@ area/detail/fix in Vietnamese).
 2. **Score, then script** (`references/story-formula.md`): score the angle (17/25 or more, else re-angle), write the
    hook as a paradox or question with the answer hidden until 70-80 %, pick the six-beat or concept-explainer template,
    give 1-2 short lines to characters (`{{g1: Spend it slowly, lads.}}` + a Kokoro `voice` on that cast member), and
-   end on a comic callback. 180-200 words, 60 s: `spec.json` with the script, a `[[A]]` … `[[T]]` mark before every
+   end on a comic callback. 190-215 words, 60 s: `spec.json` with the script, a `[[A]]` … `[[T]]` mark before every
    shot (16-20 a minute; the first two marks under 1.2 s apart), `voice`, `music`. Write `story.json` (score, concept,
    hook_type, reveal_at). Read `references/lessons.md` (what worked in successful reference videos).
 3. **Cast and worlds** like the standard: each person a distinct silhouette (hat or hair, outfit colour, facial hair,
@@ -107,8 +114,9 @@ area/detail/fix in Vietnamese).
   - a `pov` or `ots` shot when two people face each other;
   - one `wide` establishing shot per new place (with a person in it);
   - `low` for threats and heroes, `high`/`top` for crowds and maps, a little `roll` for unease or a joke.
-- **Cut rhythm:** the first shot under 1.2 s, 3-4 cuts in the first 5 s; then shots of 1.5-3.5 s mixed with longer
-  holds; never over 5 s; slow down only on the reveal. The board's `pace` and `variety` checks measure this.
+- **Cut rhythm (measured on riskclip):** the first shot under 1.2 s, at least 2 cuts in the first 5 s; then mix
+  0.7-1.3 s punches with 2-4 s shots and the odd 5-8 s camera flight (an aerial, a push along a street), never a
+  static hold over 5 s. Vary the lengths (riskclip's spread is 65 %). The board's `pace` and `variety` checks measure this.
 - **Act with things.** In every shot someone acts on an object: `count_money`, `push_cart` (+ `trolley`), `load`,
   `hand_over`, `hold_up`, `phone`, `write`, `hammer`… Two people react to each other at least once
   (`look_at` + `react`), and there is a crowd or group shot.
@@ -218,7 +226,10 @@ If nothing fits (e.g. a space station, a Japanese castle, a jungle), write a sma
 - `engine/src/...` – the three.js engine (`main.js`: framing, beat ease, sun modes, audit, board; `core/textures.js`:
   photo surfaces); `engine/assets` (junction to `<data>/assets`), `scripts/get_assets.py`, `scripts/sketchfab.py`.
 - `scripts/tts.py` (Chatterbox via `tts_chatterbox.py` / ElevenLabs / Kokoro), `scripts/trends.py`, `channel.json`.
+- `scripts/analyze.py`: measures a reference Short into `<data>/samples/<name>/` (`profile.json`, `profile.md`,
+  `sheet.jpg`). `--compare <project> <name>` writes `build/compare.md`.
+- `references/lessons.md`: what worked in successful reference videos. Every video reads it.
 - `examples/robbery-standard/` (the standard), `examples/{ghost-army,christmas-truce,bogota-mimes,theme-reel}/`.
 - `dashboard/server.py` + `dashboard/index.html` – the Media Risk Skill dashboard (Python standard library only).
 - `references/spec.md`, `references/catalog.md`, `references/story-formula.md`, `references/channel-world-history.md`,
-  `references/voice.md`.
+  `references/voice.md`, `references/lessons.md`.

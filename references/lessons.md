@@ -7,8 +7,24 @@ against it. Add new lessons at the top.
 
 ## riskclip (3 M views): police put spikes on steering wheels
 
-Compared with "The Robbery That Became Scrap Paper". Both are technically equal: −14.2 LUFS loudness and about 150
-words a minute. The gap is in five places.
+Compared with "The Robbery That Became Scrap Paper". Loudness is equal (−14.2 LUFS). The gap is in the places below.
+
+Measured by `analyze.py` (profile in `<data>/samples/riskclip`). "Before" is the old robbery video; "after" is the
+rebuilt standard (`--compare`):
+
+| measure | riskclip | robbery before | robbery after |
+|---|---|---|---|
+| shots, cuts a minute | 29, 28.9 | 20, ~20 | 28, 26.9 |
+| first shot / cuts in the first 5 s | 0.9 s / 2 | 2.6 s / 1 | 0.5 s / 4 |
+| mean / longest shot | 2.1 s / 7.1 s (an aerial flight) | 3.1 s / 8.4 s (static) | 2.2 s / 4.5 s |
+| variety of shot length (cv) | 0.65 | low | 0.44 (still too even) |
+| tight shots (close, detail, pov, ots) | 34 % | ~15 % | 54 % |
+| brightness / contrast | 0.43 / 0.21 | dark at night | 0.41 / 0.23 |
+| words a minute | 225 | ~185 | 186 (too slow) |
+
+Still to fix in the next videos:
+- **Vary the shot lengths more.** Use 0.7-1 s punches next to one 5-8 s camera flight.
+- **Write denser scripts:** 190-215 words. Do not speed the voice up instead.
 
 1. **Story.**
    - The first line is a paradox that the viewer wants resolved, and the answer comes late.

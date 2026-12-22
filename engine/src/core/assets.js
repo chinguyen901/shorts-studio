@@ -112,6 +112,8 @@ export function pickModel(kind, r) {
     A.scene.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; if (m.material?.map) m.material.map.anisotropy = 4; } });
   }
   const g = new THREE.Group(), inner = A.scene.clone(true);
-  inner.scale.setScalar(A.norm.k); inner.position.copy(A.norm.off); g.add(inner);
+  inner.scale.setScalar(A.norm.k); inner.position.copy(A.norm.off);
+  if (A.def.rot) { const pivot = new THREE.Group(); pivot.rotation.y = THREE.MathUtils.degToRad(A.def.rot); pivot.add(inner); g.add(pivot); }   // engine props face +x
+  else g.add(inner);
   g.userData.model = name; return g;
 }

@@ -6,7 +6,7 @@ command -v ffmpeg >/dev/null || { echo "Install ffmpeg first (brew install ffmpe
 cd "$HERE/engine" && npm install && npx playwright install chromium
 python3 -m pip install --user numpy scipy soundfile requests truststore pillow || python3 -m pip install --break-system-packages numpy scipy soundfile requests truststore pillow
 # real-world assets: HDR skies, photo textures, car model + Poly Haven CC0 textures, skies and 3D model packs
-# (only some packs: --packs forest,urban,history,island,desert,war)
+# (only some packs: --packs forest,urban,history,island,desert,war,interior)
 python3 "$HERE/scripts/get_assets.py" --polyhaven || true
 # fonts: Poppins (captions) + Archivo Black (signs), SIL OFL. Bundled for ffmpeg + installed for the user (Chrome).
 FD="$HERE/engine/assets/fonts"; mkdir -p "$FD"

@@ -57,6 +57,13 @@ In Claude Code:
 
 Or use the dashboard: Ideas → Brief → Render → Review → Revise.
 
+To learn from a Short that did well:
+
+1. Measure it on the dashboard's **Video mẫu** page, or run `python scripts/analyze.py <video.mp4> --name <name>`.
+   This measures cuts, pace, light, loudness and speech, and makes a numbered frame sheet.
+2. Compare one of your videos with it: `python scripts/analyze.py --compare videos/<slug> <name>`.
+3. Lessons go to `references/lessons.md`, which every new video reads.
+
 The house standard is `examples/robbery-standard/`. Read `SKILL.md` for the workflow, `references/spec.md` for the
 `spec.json` schema and `references/catalog.md` for every character, world, prop and action you can use.
 
@@ -90,3 +97,12 @@ vào file trong thư mục này.
 
 **Dùng:** trong Claude Code gõ `/findstory <chủ đề>` để tìm chuyện, rồi `/makevideo <chuyện>` để làm video. Cũng có thể
 làm tất cả trên dashboard.
+
+**Học từ video thành công:** trên trang **Video mẫu** của dashboard:
+
+1. Thêm một video (dán đường dẫn hoặc chọn file). Máy sẽ đo điểm cắt, nhịp, sáng tối, âm lượng và lời đọc, rồi
+   Claude xem từng cảnh.
+2. Chọn một dự án để so sánh. Bảng so sánh chỉ ra chỗ nào lệch so với mẫu.
+3. Claude ghi bài học vào `references/lessons.md`. Mọi video làm sau đều đọc file này.
+
+Video mẫu lưu trong `<DataDir>\samples`.

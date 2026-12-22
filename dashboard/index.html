@@ -90,6 +90,7 @@ pre.log{background:#16181d;color:#d7dae0;padding:14px;border-radius:8px;font-siz
     <div class="brand"><div class="logo">MR</div><div><b>Media Risk Skill</b><small>Studio video ngắn</small></div></div>
     <a class="nav" data-r="projects" href="#/">▦ Dự án</a>
     <a class="nav" data-r="ideas" href="#/ideas">💡 Tìm ý tưởng</a>
+    <a class="nav" data-r="samples" href="#/samples">🎯 Video mẫu</a>
     <a class="nav" data-r="queue" href="#/queue">⏱ Hàng đợi render <span class="count" id="qcount" hidden></span></a>
     <a class="nav" onclick="openCreate()">＋ Tạo video mới</a>
     <div class="health" id="health"></div>
@@ -104,7 +105,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const api = async (path, body) => { const r = await fetch('/api/' + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}); const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j; };
 const toast = (m) => { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 2600); };
 const STATUS = { new: 'Mới', writing: 'Claude đang viết', checking: 'Đang kiểm tra', rendering: 'Đang render', draft: 'Chờ render', review: 'Chờ duyệt', changes: 'Cần sửa', approved: 'Đã duyệt', failed: 'Lỗi' };
-const KIND = { create: 'Viết kịch bản', revise: 'Sửa theo góp ý', render: 'Render', risk: 'Kiểm tra rủi ro', ideas: 'Tìm ý tưởng' };
+const KIND = { create: 'Viết kịch bản', revise: 'Sửa theo góp ý', render: 'Render', risk: 'Kiểm tra rủi ro', ideas: 'Tìm ý tưởng', sample: 'Phân tích video mẫu', compare: 'So với video mẫu', lessons: 'Rút bài học' };
 const JST = { queued: 'Đang chờ', running: 'Đang chạy', done: 'Xong', failed: 'Lỗi', cancelled: 'Đã hủy' };
 const THEMES = ['urban', 'countryside', 'trenches', 'ancient', 'medieval', 'desert', 'forest', 'snow', 'jungle', 'beach', 'east_asia', 'frontier', 'olympus', 'sea', 'interior'];
 const pill = s => `<span class="pill ${s}">${STATUS[s] || s}</span>`;
@@ -128,9 +129,10 @@ async function health() {
 // ---------- router ----------
 function route() {
   const h = location.hash.slice(1) || '/'; const parts = h.split('/').filter(Boolean);
-  document.querySelectorAll('.nav[data-r]').forEach(n => n.classList.toggle('on', n.dataset.r === (parts[0] === 'queue' ? 'queue' : parts[0] === 'ideas' ? 'ideas' : parts[0] === 'p' ? '' : 'projects')));
+  document.querySelectorAll('.nav[data-r]').forEach(n => n.classList.toggle('on', n.dataset.r === (parts[0] === 'queue' ? 'queue' : parts[0] === 'ideas' ? 'ideas' : parts[0] === 'samples' ? 'samples' : parts[0] === 'p' ? '' : 'projects')));
   clearInterval(STATE.timer);
   if (parts[0] === 'ideas') { STATE.route = 'ideas'; STATE.ideaRun = parts[1] || null; renderIdeas(true); STATE.timer = setInterval(() => renderIdeas(false), 3000); }
+  else if (parts[0] === 'samples') { STATE.route = 'samples'; STATE.sample = parts[1] || null; renderSamples(true); STATE.timer = setInterval(() => renderSamples(false), 4000); }
   else if (parts[0] === 'queue') { STATE.route = 'queue'; renderQueue(); STATE.timer = setInterval(renderQueue, 2500); }
   else if (parts[0] === 'p' && parts[1]) { if (STATE.slug !== parts[1]) { STATE.tab = parts[2] || 'video'; STATE.ver = null; } STATE.slug = parts[1]; STATE.route = 'project'; renderProject(true); STATE.timer = setInterval(() => renderProject(false), 3000); }
   else { STATE.route = 'projects'; renderProjects(); STATE.timer = setInterval(renderProjects, 4000); }
@@ -395,13 +397,94 @@ function ideaToVideo(n) {
 }
 
 // ---------- queue ----------
+// ---------- reference videos ("Video mẫu") ----------
+const VERDICT = { ok: ['ok', '#3fb27f'], 'too high': ['cao hơn mẫu', '#e0a030'], 'too low': ['thấp hơn mẫu', '#e0a030'], higher: ['cao hơn mẫu', '#e0a030'], lower: ['thấp hơn mẫu', '#e0a030'], '–': ['–', '#7c818b'] };
+const METRIC_VI = { 'first shot (s)': 'Cảnh đầu (s)', 'avg shot, first 5 s (s)': 'TB cảnh trong 5 s đầu (s)', 'cuts in first 5 s': 'Số lần cắt trong 5 s đầu',
+  'mean shot (s)': 'Độ dài cảnh TB (s)', 'longest shot (s)': 'Cảnh dài nhất (s)', 'cuts a minute': 'Số cắt / phút', 'evenness (cv; higher = more varied)': 'Độ biến thiên nhịp (cao = đa dạng)',
+  brightness: 'Độ sáng', contrast: 'Độ tương phản', 'dark shots (share)': 'Tỉ lệ cảnh tối', 'words a minute': 'Từ / phút', 'loudness (LUFS)': 'Âm lượng (LUFS)',
+  'tight shots (close/detail/pov/ots share)': 'Tỉ lệ cảnh cận (close/detail/pov/ots)' };
+async function renderSamples(full) {
+  if (STATE.sample) return renderSample(STATE.sample, full);
+  const d = await api('samples'); const jobs = (await api('jobs')).filter(j => j.kind === 'sample' && (j.status === 'running' || j.status === 'queued'));
+  const list = d.samples.map(x => `<tr><td><a href="#/samples/${x.name}"><b>${esc(x.name)}</b></a><div class="small muted">${esc(x.hook || '')}</div></td>
+      <td>${x.duration ? x.duration.toFixed(0) + ' s' : ''}</td><td>${x.shots ?? ''} cảnh · ${x.per_min ?? ''}/phút</td><td>${x.first ?? ''} s</td><td>${x.wpm ?? '–'}</td><td>${x.lufs ?? '–'}</td>
+      <td class="small">${esc(x.measured || '')}${x.seen ? '' : '<div class="muted">Claude chưa xem sheet</div>'}</td></tr>`).join('');
+  const body = `<div class="card"><table><tr><th>Video mẫu</th><th>Dài</th><th>Nhịp cắt</th><th>Cảnh đầu</th><th>Từ/phút</th><th>LUFS</th><th>Đo ngày</th></tr>${list || '<tr><td colspan="7" class="muted">Chưa có video mẫu nào</td></tr>'}</table></div>
+    ${jobs.length ? `<div class="alert">Đang phân tích: ${jobs.map(j => esc(j.slug)).join(', ')} — xem <a href="#/queue">Hàng đợi</a></div>` : ''}`;
+  if (!full && $('#s_list')) { $('#s_list').innerHTML = body; return; }
+  $('#view').innerHTML = `<div class="top"><h1>Video mẫu</h1><span class="muted">Đo một video thành công (điểm cắt, nhịp, sáng tối, âm lượng, lời đọc), Claude xem từng cảnh, rồi so với video của mình</span></div>
+    <div class="card sect" style="margin-bottom:14px">
+      <div class="row">
+        <div><label class="f">Tên mẫu</label><input type="text" id="s_name" placeholder="vd: riskclip"></div>
+        <div style="flex:2"><label class="f">Đường dẫn file video trên máy</label><input type="text" id="s_path" placeholder="D:\\videos\\mau.mp4"></div>
+      </div>
+      <div class="row" style="margin-top:8px;align-items:flex-end">
+        <div style="flex:2"><label class="f">…hoặc chọn file để tải lên</label><input type="file" id="s_file" accept="video/*"></div>
+        <div><button class="btn" style="background:var(--accent);border-color:var(--accent);color:#fff" onclick="addSample()">Phân tích</button></div>
+      </div>
+      <div class="small muted" style="margin-top:6px">Lưu ở ${esc(d.root)}. Chỉ phân tích trên máy, không tải video lên đâu cả.</div>
+    </div><div id="s_list">${body}</div>`;
+}
+async function addSample() {
+  const name = ($('#s_name').value || '').trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '');
+  if (!name) return toast('Hãy đặt tên mẫu (a-z, 0-9)');
+  const f = $('#s_file').files[0];
+  try {
+    if (f) {
+      toast('Đang tải file lên…');
+      const r = await fetch(`/api/samples/upload?name=${encodeURIComponent(name)}&file=${encodeURIComponent(f.name)}`, { method: 'POST', body: f });
+      const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status);
+    } else {
+      const path = ($('#s_path').value || '').trim(); if (!path) return toast('Hãy nhập đường dẫn hoặc chọn file');
+      await api('samples', { name, path });
+    }
+    toast('Đã xếp việc phân tích'); location.hash = '#/samples/' + name;
+  } catch (e) { toast(e.message); }
+}
+async function renderSample(name, full) {
+  let d; try { d = await api('samples/' + name); } catch (e) {
+    const busy = (await api('jobs')).some(j => j.kind === 'sample' && j.slug === name && (j.status === 'running' || j.status === 'queued'));
+    $('#view').innerHTML = `<div class="top"><h1>${esc(name)}</h1></div><div class="card">${busy ? 'Đang phân tích… (xem <a href="#/queue">Hàng đợi</a>)' : esc(e.message)}</div>`; return;
+  }
+  if (!full && $('#s_comp')) { $('#s_comp').innerHTML = compRows(d); return; }
+  const P = d.profile, pc = P.pace || {}, li = P.light || {}, sp = P.speech || {};
+  const projects = await api('projects');
+  const stat = (l, v) => `<div class="card" style="padding:10px 12px"><div class="small muted">${l}</div><div style="font-size:20px;font-weight:600">${v ?? '–'}</div></div>`;
+  $('#view').innerHTML = `<div class="top"><h1>🎯 ${esc(name)}</h1><span class="muted">${P.duration?.toFixed(1)} s · ${P.width}×${P.height} · đo ${esc(P.measured)}</span>
+      <span style="margin-left:auto;display:flex;gap:6px"><button class="btn sm" onclick="sampleAct('${name}','seen')">Claude xem lại sheet</button><button class="btn sm" onclick="sampleAct('${name}','reanalyze')">Đo lại</button></span></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:14px">
+      ${stat('Số cảnh', pc.shots)}${stat('Cắt / phút', pc.per_min)}${stat('Cảnh đầu (s)', pc.first)}${stat('Cắt trong 5 s đầu', pc.cuts_first5)}
+      ${stat('Cảnh TB / dài nhất', `${pc.mean} / ${pc.longest}`)}${stat('Biến thiên nhịp', pc.cv)}${stat('Sáng / tương phản', `${li.mean_luma} / ${li.mean_spread}`)}
+      ${stat('Từ / phút', sp.wpm)}${stat('LUFS', P.audio?.lufs)}</div>
+    ${sp.hook ? `<div class="card" style="margin-bottom:14px"><span class="small muted">Câu mở đầu</span><div style="font-size:16px">“${esc(sp.hook)}”</div></div>` : ''}
+    <div class="card sect" style="margin-bottom:14px"><h3 style="margin-top:0">So với video của mình</h3>
+      <div class="row" style="align-items:flex-end"><div style="flex:2"><label class="f">Dự án (cần có board)</label><select id="s_proj">${projects.map(p => `<option value="${p.slug}">${esc(p.title || p.slug)}</option>`).join('')}</select></div>
+      <div><label class="small"><input type="checkbox" id="s_lessons" checked> Claude rút bài học vào lessons.md</label></div>
+      <div><button class="btn" onclick="sampleCompare('${name}')">So sánh</button></div></div>
+      <div id="s_comp">${compRows(d)}</div></div>
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px">
+      <div class="card"><h3 style="margin-top:0">Hồ sơ</h3><div style="white-space:pre-wrap;font-size:13px;line-height:1.5">${esc(d.md)}</div></div>
+      <div class="card">${d.sheet ? `<a href="/sfiles/${name}/sheet.jpg" target="_blank"><img src="/sfiles/${name}/sheet.jpg?${Date.now()}" style="width:100%;border-radius:6px"></a>` : '<span class="muted">Chưa có sheet</span>'}</div>
+    </div>`;
+}
+function compRows(d) {
+  if (!d.compares.length) return '<div class="small muted" style="margin-top:8px">Chưa so sánh với dự án nào.</div>';
+  return d.compares.map(c => `<div style="margin-top:12px"><b><a href="#/p/${c.slug}">${esc(c.slug)}</a></b> <span class="small muted">${esc(c.made || '')}${c.story ? ` · câu chuyện ${c.story.total}/25, lộ đáp án ở ${c.story.reveal_at}` : ''}</span>
+    <table style="margin-top:6px"><tr><th>Chỉ số</th><th>Của mình</th><th>Mẫu</th><th></th></tr>${c.rows.map(r => { const v = VERDICT[r.verdict] || [r.verdict, '#7c818b'];
+      return `<tr><td>${esc(METRIC_VI[r.metric] || r.metric)}</td><td>${r.ours ?? '–'}</td><td>${r.sample ?? '–'}</td><td><span style="color:${v[1]};font-weight:600">${v[0]}</span></td></tr>`; }).join('')}</table></div>`).join('');
+}
+async function sampleAct(name, act) { try { await api(`samples/${name}/${act}`, {}); toast('Đã xếp việc'); } catch (e) { toast(e.message); } }
+async function sampleCompare(name) {
+  try { await api(`samples/${name}/compare`, { slug: $('#s_proj').value, lessons: $('#s_lessons').checked }); toast('Đã xếp việc so sánh — kết quả hiện ở đây khi xong'); } catch (e) { toast(e.message); }
+}
+
 async function renderQueue() {
   const jobs = await api('jobs'); const open = jobs.filter(j => j.status === 'running' || j.status === 'queued');
   const projects = Object.fromEntries((await api('projects')).map(p => [p.slug, p.title]));
   $('#view').innerHTML = `<div class="top"><h1>Hàng đợi</h1><span class="muted">${open.length ? `${open.length} việc đang chạy/chờ — chạy lần lượt từng việc` : 'Không có việc nào đang chạy'}</span></div>
     <div class="card"><table><tr><th>Dự án</th><th>Việc</th><th style="width:34%">Tiến độ</th><th>Thời gian</th><th></th></tr>
     ${jobs.map(j => { const pr = j.progress ? Math.round(j.progress[0] / j.progress[1] * 100) : null; return `<tr>
-      <td>${j.kind === 'ideas' ? `<a href="#/ideas/${j.id}">💡 Ý tưởng</a>` : `<a href="#/p/${j.slug}">${esc(projects[j.slug] || j.slug)}</a>`}</td><td>${KIND[j.kind]}${j.note ? `<div class="small muted">${esc(j.note)}</div>` : ''}</td>
+      <td>${j.kind === 'ideas' ? `<a href="#/ideas/${j.id}">💡 Ý tưởng</a>` : j.kind === 'sample' ? `<a href="#/samples/${j.slug}">🎯 ${esc(j.slug)}</a>` : `<a href="#/p/${j.slug}">${esc(projects[j.slug] || j.slug)}</a>`}</td><td>${KIND[j.kind]}${j.note ? `<div class="small muted">${esc(j.note)}</div>` : ''}</td>
       <td>${j.status === 'running' ? (pr != null ? `<div class="bar"><i style="width:${pr}%"></i></div><div class="small muted" style="margin-top:4px">${pr}%${j.eta != null ? ' · còn ' + fmtEta(j.eta) : ''}</div>` : '<span class="small">Đang chạy…</span>') : `<span class="pill ${{ done: 'approved', failed: 'failed', cancelled: 'draft', queued: 'review' }[j.status]}">${JST[j.status]}</span>`}</td>
       <td class="small">${esc(j.started || j.created)}${j.secs ? `<div class="muted">${fmtEta(j.secs)}</div>` : ''}</td>
       <td style="white-space:nowrap"><button class="btn sm" onclick="showLog('${j.id}')">Nhật ký</button> ${j.status === 'queued' || j.status === 'running' ? `<button class="btn sm danger" onclick="cancelJob('${j.id}')">Hủy</button>` : ''}</td></tr>`; }).join('') || '<tr><td colspan=5 class="muted">Chưa có việc nào</td></tr>'}</table></div>`;

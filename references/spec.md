@@ -146,11 +146,12 @@ automatically for `night` / `night_lit` skies and worlds with `"night": true` un
 `build.py --board` writes `stills/board.jpg` (a frame from the middle of each shot, red border = a problem, dashed
 lines = the caption band) and `stills/board_checks.txt`, one line per problem: `shot K t 26.20 g3 in-band`.
 Problems: `head-cut` (a head cut by the frame edge), `in-band` (a face in the caption band 64-77 %), `no-person`,
-`hidden` (something solid between the lens and a face), `tiny` (largest head under 6 % of the frame, not a `wide`
+`hidden` (something solid between the lens and a face), `body-hidden` (the chest is covered, e.g. boxes or a chair in front:
+the viewer cannot see what the actor is doing), `tiny` (largest head under 6 % of the frame, not a `wide`
 shot). `scripts/checks.py` adds the camera: `spike` (an isolated jolt), `whip` (faster than ~80°/s outside a planned
 `shake`), `still` (stopped dead for 1.5 s) → `build/checks.json`. A full render runs both.
-Pace and variety (from `build/board.json`, the size each shot is seen at): `slow-open` (shot 1 over 1.2 s or the first
-5 s averaging over 1.5 s), `even` (all cuts about the same length), `long` (a shot over 5 s), `no-tight` (4 shots in a
+Pace and variety (from `build/board.json`, the size each shot is seen at): `slow-open` (shot 1 over 1.2 s or fewer than
+2 cuts in the first 5 s), `even` (cut lengths vary under 35 %), `long` (a shot over 5 s, unless the camera flies 6 m+, then up to 8 s), `no-tight` (4 shots in a
 row without close/detail/pov/ots), `no-detail`, `no-wide`, `repeat` (3 shots in a row with the same world, size and angle).
 Set and light (board): `sparse` (under 5 objects in view, 3 in a close-up; detail and pov shots are exempt; walls,
 floors and people do not count), `dark` (mean brightness under 0.2: use `night_lit` and lamps), `flat` (no contrast).

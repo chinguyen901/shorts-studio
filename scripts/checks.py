@@ -15,9 +15,9 @@ Cuts and the frames of `shake` impulses are skipped.
 
 Pace and variety, from build/board.json (written by the board: every shot's length, world, angle and the shot size
 as seen - close / medium / full / wide, or the declared detail / pov / ots):
-  slow-open   - shot 1 longer than 1.2 s, or the shots of the first 5 s average over 1.5 s
-  even        - every cut about the same length (spread under 25 %): no rhythm
-  long        - a shot over 5 s
+  slow-open   - shot 1 longer than 1.2 s, or fewer than 2 cuts in the first 5 s
+  even        - every cut about the same length (spread under 35 %; riskclip: 65 %): no rhythm
+  long        - a shot over 5 s, unless the camera flies (over 6 m of travel, up to 8 s)
   no-tight    - 4 shots in a row without a close, detail, pov or over-the-shoulder shot
   no-detail   - no detail / pov / over-the-shoulder shot in the whole video
   no-wide     - no wide (establishing) shot
@@ -107,6 +107,22 @@ def framing_checks(proj):
 TIGHT = {"close", "detail", "pov", "ots"}
 
 
+def camera_travel(proj):
+    """Metres the camera moves in each shot (from build/camera.json)."""
+    f = proj / "build" / "camera.json"
+    if not f.exists():
+        return {}
+    out, last = {}, {}
+    for fr in json.loads(f.read_text(encoding="utf-8")).get("frames", []):
+        k, p = fr.get("s"), fr.get("p")
+        if k is None or p is None:
+            continue
+        if k in last:
+            out[k] = out.get(k, 0.0) + sum((a - b) ** 2 for a, b in zip(p, last[k])) ** 0.5
+        last[k] = p
+    return out
+
+
 def pace_variety(proj):
     f = proj / "build" / "board.json"
     if not f.exists():
@@ -116,16 +132,20 @@ def pace_variety(proj):
         return None, None
     L = [max(0.0, s["t1"] - s["t0"]) for s in sh]
     pace = []
+    # measured on riskclip (3 M views): first shot 0.9 s, 2 cuts in the first 5 s, then a 7 s fly-over
     if L[0] > 1.2: pace.append({"shot": sh[0]["id"], "what": "slow-open", "value": round(L[0], 2)})
     else:
-        first = [l for s, l in zip(sh, L) if s["t0"] < 5.0]
-        if first and sum(first) / len(first) > 1.5: pace.append({"shot": sh[0]["id"], "what": "slow-open", "value": round(sum(first) / len(first), 2)})
+        n5 = sum(1 for s in sh[1:] if s["t0"] < 5.0)
+        if n5 < 2: pace.append({"shot": sh[0]["id"], "what": "slow-open", "value": n5})
     body = L[:-1] if len(L) > 2 else L   # the last shot holds for the badge: not part of the rhythm
     if len(body) >= 6:
         m = sum(body) / len(body); sd = (sum((x - m) ** 2 for x in body) / len(body)) ** 0.5
-        if sd / m < 0.25: pace.append({"shot": "-", "what": "even", "value": round(sd / m, 2)})
+        if sd / m < 0.35: pace.append({"shot": "-", "what": "even", "value": round(sd / m, 2)})
+    travel = camera_travel(proj)
     for s, l in zip(sh[:-1], L[:-1]):
-        if l > 5.0: pace.append({"shot": s["id"], "what": "long", "value": round(l, 2)})
+        # a long shot is fine while the camera flies (riskclip holds a 7 s aerial): over 6 m of travel, up to 8 s
+        if l > 5.0 and not (l <= 8.0 and travel.get(s["id"], 0) > 6.0):
+            pace.append({"shot": s["id"], "what": "long", "value": round(l, 2)})
     var, run_ = [], 0
     for s in sh:
         run_ = 0 if s["size"] in TIGHT else run_ + 1

@@ -91,6 +91,13 @@ PACKS = {
     "war": {
         "flood_lights": {"kind": "lamp", "themes": ["trenches"]},
     },
+    # story rooms: only things that stand on the floor and fit any room (tables and desks stay procedural: lamps, cash and papers sit
+    # at their exact height). "rot" turns a model that faces +z to face +x like the engine props.
+    "interior": {
+        "potted_plant_01": {"kind": "pot_plant", "themes": ["interior"], "height": 1.2},
+        "potted_plant_02": {"kind": "pot_plant", "themes": ["interior"], "height": 1.1},
+        "drawer_cabinet": {"kind": "cabinet", "themes": ["interior"], "height": 1.3, "rot": 90},
+    },
 }
 
 

@@ -1,6 +1,6 @@
 # Story formula (true-story cartoon Shorts)
 
-Length **60 s** including pauses, **180-200 words**, told by a gripping storyteller talking to a friend. Present tense,
+Length **60 s** including pauses, **190-215 words**, told by a gripping storyteller talking to a friend. Present tense,
 contractions (it's, they'd, won't), and now and then straight to the viewer ("you"). No dates in the hook, at most one
 name, one exact number in the setup.
 
@@ -31,8 +31,8 @@ weak. New angle: **"If you can't get it back, make it worthless"**: relatable 4 
 - Line 1 is a **paradox or a question**, never the answer: "A gang steals twenty-six and a half million pounds. Weeks
   later, most of it is worthless, and nobody ever touched it." Not: "...and the bank prints new money to make it useless."
 - **Hide the answer until 70-80 % of the video** (`reveal_at` in `story.json`). Everything before it builds the question.
-- **Shot 1 lasts under 1.2 s** and is the strangest picture of the story, close up. Then two or three more quick cuts
-  (under ~1.5 s each) inside the first 5 s.
+- **Shot 1 lasts under 1.2 s** and is the strangest picture of the story, close up. Then at least two more cuts inside
+  the first 5 s (riskclip: 0.9 s, 1.3 s, then a 7 s fly-over that never stops moving).
 - No date, no name, no "this is the story of" in the first line.
 
 ## 3. Two templates
@@ -83,7 +83,7 @@ longer than 1.2 s.
 | 5. "You see," | 43-51 s | 22-28 | The trick explained once, through something the viewer has done themselves. |
 | 6. Payoff | 51-60 s | 20-26 | The reveal lands on the mocker. The final line is the biggest reveal. No moral after it. |
 
-For a 30 s video aim for 85-95 words, for 45 s 130-145 words (shrink every beat in proportion).
+For a 30 s video aim for 95-105 words, for 45 s 145-160 words (shrink every beat in proportion).
 
 ## Writing rules
 
@@ -118,7 +118,8 @@ per video, better never. No moral or lesson after the payoff. No date as the fir
 - Eleven v3 audio tags may be used sparingly for delivery: `[whispers]`, `[laughs]`, `[sarcastic]`, `[excited]`.
   They are spoken as direction and stripped from captions. Max 2-3 per video.
 - Put a `[[MARK]]` where shots change: about every 10-18 words, always at a sentence or clause break, never inside a word.
-- Pace: 180-200 words in 60 s is about 3.3 words per second, pauses included. Voice speed defaults to `chatterbox_speed` 1.08 and
+- Pace: 190-215 words in 60 s, about 3.4 words per second with pauses (riskclip, 3 M views, runs at 225 a minute;
+  write a denser script rather than speeding the voice). Voice speed defaults to `chatterbox_speed` 1.08 and
   Kokoro `speed` 1.12 (`references/voice.md`). Listen to the Kokoro draft: if it runs over 60 s, cut words. Never push
   the speed above 1.15.
 

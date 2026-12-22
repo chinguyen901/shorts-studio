@@ -31,7 +31,7 @@ The env vars `CHATTERBOX_PY`, `HF_HOME` and `KOKORO_DIR` override it. Without `-
   - `seed` (e.g. 7) makes a take repeatable. Change it to get a different read of the same script.
   - `ref_audio` is a path to a clean ~10 s wav of one speaker (relative to the project) to clone that voice.
     Only use a recording the user owns or has rights to. Leave it `null` for the built-in voice.
-  - `chatterbox_speed` changes the tempo after generation (ffmpeg atempo). Default 1.08 (180-200 word scripts in 60 s);
+  - `chatterbox_speed` changes the tempo after generation (ffmpeg atempo). Default 1.08 (190-215 word scripts in 60 s);
     1.12 if a calm voice still runs long. Never above 1.15: cut words instead.
 - Audio tags like `[excited]` are not understood. They are stripped. Use punctuation and `exaggeration` instead.
 - English only.

@@ -9,7 +9,7 @@ render it in a queue, check risks (facts, sensitive content, licences, secrets, 
 final video. Everything stays on this computer: the server only listens on 127.0.0.1.
 Keys (ELEVENLABS_API_KEY, SKETCHFAB_TOKEN) are read from the environment only and never shown or saved.
 """
-import argparse, hashlib, json, os, re, shutil, signal, subprocess, sys, threading, time, unicodedata, uuid, webbrowser
+import argparse, datetime, hashlib, json, os, re, shutil, signal, subprocess, sys, threading, time, unicodedata, uuid, webbrowser
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs, unquote
@@ -194,10 +194,10 @@ def studio_checks(p):
             rows.append({"group": f"cảnh {x['shot']}", "name": {"spike": "camera giật", "whip": "lia quá nhanh", "still": "camera đứng im"}.get(x["what"], x["what"]) + f" ({x['t']} s)", "passed": False})
     if frm:
         if frm.get("passed"): rows.append({"group": "khung hình", "name": "đầu, mặt, phụ đề, có người", "passed": True})
-        names = {"head-cut": "cắt đầu", "in-band": "mặt dưới phụ đề", "no-person": "không có người", "hidden": "mặt bị che", "tiny": "nhân vật quá nhỏ", "sparse": "bối cảnh trống (dưới 5 đồ vật)", "dark": "cảnh quá tối", "flat": "cảnh phẳng, thiếu tương phản"}
+        names = {"head-cut": "cắt đầu", "in-band": "mặt dưới phụ đề", "no-person": "không có người", "hidden": "mặt bị che", "body-hidden": "thân người bị đồ vật che (không thấy đang làm gì)", "tiny": "nhân vật quá nhỏ", "sparse": "bối cảnh trống (dưới 5 đồ vật)", "dark": "cảnh quá tối", "flat": "cảnh phẳng, thiếu tương phản"}
         for x in frm.get("issues", []):
             rows.append({"group": f"cảnh {x['shot']}", "name": names.get(x["what"], x["what"]) + ("" if x["who"] == "-" else f" ({x['who']})"), "passed": False})
-    names = {"slow-open": "mở đầu chậm (cảnh đầu nên < 1,2 s)", "even": "các cảnh dài đều nhau, không có nhịp", "long": "cảnh dài quá 5 s",
+    names = {"slow-open": "mở đầu chậm (cảnh đầu < 1,2 s, ít nhất 2 lần cắt trong 5 s đầu)", "even": "các cảnh dài đều nhau, không có nhịp", "long": "cảnh dài quá 5 s (camera bay thì tới 8 s)",
              "no-tight": "4 cảnh liền không có cận/chi tiết", "no-detail": "không có cảnh cận đồ vật, góc nhìn nhân vật hay qua vai",
              "no-wide": "không có cảnh toàn", "repeat": "3 cảnh liền cùng nơi, cùng cỡ, cùng góc",
              "lookalike": "hai nhân vật trông giống nhau", "no-signature": "nhân vật chính chưa có đặc điểm nhận diện (signature)",
@@ -409,7 +409,7 @@ def words_for(length):
     """Word target for a narration length (references/story-formula.md: ~3.5 words per second)."""
     try: n = int(length or 60)
     except (TypeError, ValueError): n = 60
-    return {30: "85-95", 45: "130-145", 60: "180-200"}.get(n, f"{round(n * 3.0)}-{round(n * 3.3)}")
+    return {30: "95-105", 45: "145-160", 60: "190-215"}.get(n, f"{round(n * 3.0)}-{round(n * 3.3)}")
 
 
 WRITING = ("First score the story with the table in references/story-formula.md section 1 (five points, 1-5 each); under 17/25 find a "
@@ -462,6 +462,68 @@ def risk_prompt(p):
     return (f"Review the video project in {p} (spec.json script and shots, sources.md, publish.json; look at stills/board.jpg and sheet.jpg if present) "
             f"for publishing risk. Verify the key facts with web search. Overwrite {p}/risk.json with {RISK_SPEC}. Do not change other files. "
             "Reply with a 2-line summary.")
+
+
+# ---------- reference videos ("Video mẫu"): scripts/analyze.py measures them, Claude reads the sheet ----------
+VIDEO_EXT = {".mp4", ".mov", ".webm", ".mkv", ".m4v"}
+
+
+def samples_root():
+    if os.environ.get("MRS_SAMPLES"): return Path(os.environ["MRS_SAMPLES"]).expanduser()
+    d = (rjson(SKILL / "voice_paths.json", {}) or {}).get("data_dir")   # setup writes the data folder (e.g. D:\\ShortsStudio)
+    return Path(d) / "samples" if d else HOME / "samples"
+
+
+def sample_dir(name):
+    if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,60}", name or ""): raise ValueError("tên video mẫu chỉ gồm a-z, 0-9, - và _")
+    return samples_root() / name
+
+
+def sample_video(d):
+    return next((f for f in sorted(d.iterdir()) if f.suffix.lower() in VIDEO_EXT), None) if d.exists() else None
+
+
+def samples_list():
+    out = []
+    root = samples_root()
+    for f in sorted(root.glob("*/profile.json")) if root.exists() else []:
+        j = rjson(f, {}) or {}; pc = j.get("pace") or {}
+        out.append({"name": f.parent.name, "duration": j.get("duration"), "shots": pc.get("shots"), "per_min": pc.get("per_min"), "first": pc.get("first"),
+                    "wpm": (j.get("speech") or {}).get("wpm"), "lufs": (j.get("audio") or {}).get("lufs"), "measured": j.get("measured"),
+                    "seen": bool(j.get("seen")), "hook": (j.get("speech") or {}).get("hook", "")})
+    return out
+
+
+def sample_detail(name):
+    d = sample_dir(name)
+    if not (d / "profile.json").exists(): raise ValueError("chưa có hồ sơ video mẫu này")
+    md = d / "profile.md"
+    comps = []
+    for c in videos().glob("*/build/compare.json"):
+        j = rjson(c, {}) or {}
+        if j.get("sample") == name:
+            comps.append({"slug": c.parents[1].name, "made": j.get("made"), "rows": j.get("rows", []), "story": j.get("story")})
+    return {"name": name, "profile": rjson(d / "profile.json", {}), "md": md.read_text(encoding="utf-8") if md.exists() else "",
+            "sheet": (d / "sheet.jpg").exists(), "dir": str(d), "compares": sorted(comps, key=lambda x: x.get("made") or "", reverse=True)}
+
+
+def sample_prompt(p):
+    return (f"A successful reference Short was measured into {p}: read {p}/profile.json (cuts, pace, light, loudness, the transcript in 'speech') "
+            f"and look at {p}/sheet.jpg (one numbered frame per shot). Count the shot sizes (close, detail, pov, ots, medium, full, wide) and "
+            "angles (eye, low, high, top), list the words that sit on things in the scene (signs, screens, papers), count night shots and "
+            "character dialogue lines, and note how the story is built (hook, escalation, proof, reveal, payoff) and how full the sets are. "
+            f"Write them into {p}/profile.json under \"seen\": {{\"sizes\": {{...}}, \"angles\": {{...}}, \"text_on_things\": [...], "
+            "\"night_shots\": n, \"dialogue_lines\": n, \"notes\": \"...\"} keeping every other key, and replace the section "
+            f"'## Seen on the sheet (Claude)' of {p}/profile.md with short English bullets. Do not change other files. "
+            "Reply with a 3-line summary in Vietnamese.")
+
+
+def lessons_prompt(proj, sp, name):
+    return (f"Compare our video {proj} with the reference Short {sp}: read {proj}/build/compare.md, {sp}/profile.md and look at "
+            f"{sp}/sheet.jpg and {proj}/stills/board.jpg. Add a new entry at the top of {SK}/references/lessons.md (right under the intro) "
+            f"titled '## {name} vs {proj.name} ({datetime.date.today().isoformat()})' with only lessons we can act on: what the reference does "
+            "that ours does not, each tied to the rule or setting that fixes it (SKILL.md shot rules, references/story-formula.md, spec "
+            "settings). Under 15 lines; skip lessons already in the file. Do not change other files. Reply with a 3-line summary in Vietnamese.")
 
 
 IDEA_CATS = {"worldhistory": "WORLD HISTORY channel ideas (see the channel profile): hidden mechanisms, tricks and reversals from world history",
@@ -543,15 +605,23 @@ def run_job(j):
     env = {**os.environ, "PYTHONUNBUFFERED": "1", "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
     o = j["opts"]
     if j["kind"] == "ideas": p = ideas_dir() / j["id"]; p.mkdir(exist_ok=True); b = {}
+    elif j["kind"] == "sample": p = sample_dir(j["slug"]); p.mkdir(parents=True, exist_ok=True); b = {}
+    elif j["kind"] in ("compare", "lessons"): p = proj_dir(j["slug"]); b = {}
     else: p = proj_dir(j["slug"]); b = review(j["slug"])["brief"]
-    if j["kind"] in ("create", "revise", "risk", "ideas"):
+    if j["kind"] in ("create", "revise", "risk", "ideas", "sample", "lessons"):
         prompt = (brief_prompt(p, b) if j["kind"] == "create" else revise_prompt(p, o.get("note", ""), b) if j["kind"] == "revise"
-                  else ideas_prompt(p, o) if j["kind"] == "ideas" else risk_prompt(p))
+                  else ideas_prompt(p, o) if j["kind"] == "ideas" else sample_prompt(p) if j["kind"] == "sample"
+                  else lessons_prompt(p, sample_dir(o.get("sample", "")), o.get("sample", "")) if j["kind"] == "lessons" else risk_prompt(p))
         exe = shutil.which(CLAUDE)
         if not exe: raise FileNotFoundError("không tìm thấy lệnh 'claude' — cài Claude Code rồi mở lại dashboard")
         cmd = [exe, "-p", "--output-format", "stream-json", "--verbose", "--permission-mode", "acceptEdits",
                "--add-dir", str(SKILL), "--allowedTools", *CLAUDE_TOOLS]   # the prompt goes in on stdin (safe on Windows)
+        if j["kind"] in ("sample", "lessons"): cmd[cmd.index("--allowedTools"):cmd.index("--allowedTools")] = ["--add-dir", str(samples_root())]
         cwd = HOME
+    elif j["kind"] == "compare":   # numbers only (scripts/analyze.py --compare), no Claude
+        prompt = None
+        cmd = [sys.executable, str(SKILL / "scripts/analyze.py"), "--compare", str(p), o.get("sample", ""), "--samples", str(samples_root())]
+        cwd = SKILL
     else:  # render
         prompt = None
         if not shutil.which("ffmpeg"): raise FileNotFoundError("không tìm thấy ffmpeg — cài ffmpeg rồi mở lại dashboard")
@@ -579,7 +649,14 @@ def run_job(j):
                                     capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, timeout=180)
                 lf.write((tr.stdout + tr.stderr).strip() + "\n"); lf.flush()
                 if j["status"] == "cancelled": raise OSError("đã hủy")
-            lf.write(f"$ {CLAUDE} -p \"{prompt[:160]}…\"\n" if j['kind'] != 'render' else f"$ {' '.join(cmd)}\n"); lf.flush()
+            if j["kind"] == "sample" and not o.get("seenOnly"):   # step 1: measure the video (cuts, light, loudness, speech, sheet)
+                lf.write("📏 Đang đo video mẫu (điểm cắt, độ sáng, âm lượng, lời đọc)…\n"); lf.flush()
+                an = subprocess.run([sys.executable, str(SKILL / "scripts/analyze.py"), o.get("video", ""), "--name", j["slug"], "--samples", str(samples_root())],
+                                    capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, timeout=1800)
+                lf.write("\n".join(l for l in (an.stdout + an.stderr).splitlines() if "warn" not in l.lower() and "symlink" not in l.lower()) + "\n"); lf.flush()
+                if an.returncode != 0: raise OSError("analyze.py lỗi")
+                if j["status"] == "cancelled": raise OSError("đã hủy")
+            lf.write(f"$ {CLAUDE} -p \"{prompt[:160]}…\"\n" if prompt else f"$ {' '.join(map(str, cmd))}\n"); lf.flush()
             kw = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
             proc = subprocess.Popen(cmd, cwd=cwd, env=env, stdin=subprocess.PIPE if prompt else subprocess.DEVNULL, stdout=subprocess.PIPE,
                                     stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", bufsize=1, **kw)
@@ -592,7 +669,7 @@ def run_job(j):
                     rate = (d - first[1]) / max(1e-6, time.time() - first[0])
                     with LOCK: j["progress"] = [d, n]; j["eta"] = round((n - d) / rate) if rate > 0 else None
                     continue
-                txt = readable(line) if j["kind"] != "render" else line.rstrip("\n")
+                txt = readable(line) if prompt else line.rstrip("\n")
                 if txt: lf.write(txt + "\n"); lf.flush()
             code = proc.wait()
     except (FileNotFoundError, OSError, subprocess.TimeoutExpired) as e:
@@ -605,7 +682,7 @@ def run_job(j):
         j["ended"] = now(); j["secs"] = round(time.time() - t0)
     save_jobs()
     if j["status"] == "done": after_job(j)
-    elif j["status"] == "failed" and j["kind"] != "ideas": log_event(j["slug"], f"{j['kind']} lỗi", f"mã {code}, xem nhật ký")
+    elif j["status"] == "failed" and j["kind"] not in ("ideas", "sample"): log_event(j["slug"], f"{j['kind']} lỗi", f"mã {code}, xem nhật ký")
 
 
 def after_job(j):
@@ -615,7 +692,10 @@ def after_job(j):
             if ideas: j["note"] = f"{len(ideas)} ý tưởng"
             else: j["status"] = "failed"; j["note"] = "Claude chưa ghi được ideas.json"
         save_jobs(); return
+    if j["kind"] == "sample": return
     p = proj_dir(j["slug"]); o = j["opts"]
+    if j["kind"] == "compare": log_event(j["slug"], f"So sánh với video mẫu {o.get('sample')}", "xem tab Video mẫu"); return
+    if j["kind"] == "lessons": log_event(j["slug"], f"Claude rút bài học từ {o.get('sample')}", "references/lessons.md"); return
     if j["kind"] in ("create", "revise"):
         if not (p / "spec.json").exists():
             r = review(j["slug"]); r["failed"] = True; save_review(j["slug"], r); log_event(j["slug"], "Claude chưa tạo spec.json", "xem nhật ký"); return
@@ -697,12 +777,17 @@ class H(BaseHTTPRequestHandler):
                 if parts[1] == "ideas" and len(parts) == 3:
                     t = rjson(ideas_dir() / parts[2] / "trends.json", {}) if re.fullmatch(r"[a-f0-9]{8}", parts[2]) else {}
                     return self.send(200, {"ideas": load_ideas(parts[2]), "trend_errors": (t or {}).get("errors", [])})
+                if parts[1:] == ["samples"]: return self.send(200, {"root": str(samples_root()), "samples": samples_list()})
+                if parts[1] == "samples" and len(parts) == 3: return self.send(200, sample_detail(parts[2]))
                 if parts[1:] == ["jobs"]:
                     with LOCK: return self.send(200, [{k: v for k, v in j.items() if not k.startswith("_")} for j in reversed(JOBS[-60:])])
                 if parts[1] == "jobs" and len(parts) == 4 and parts[3] == "log":
                     if not re.fullmatch(r"[a-f0-9]{8}", parts[2]): return self.send(400, {"error": "bad id"})
                     f = HOME / "logs" / f"{parts[2]}.log"; txt = f.read_text(encoding="utf-8", errors="replace") if f.exists() else ""
                     return self.send(200, {"log": txt[-60000:]})
+            if parts[0] == "sfiles" and len(parts) == 3 and parts[2] in ("sheet.jpg", "profile.md", "profile.json"):
+                f = sample_dir(parts[1]) / parts[2]
+                return self.file(f) if f.is_file() else self.send(404, {"error": "not found"})
             if parts[0] == "files" and len(parts) >= 3:
                 base = proj_dir(parts[1]).resolve(); f = (base / "/".join(parts[2:])).resolve()
                 if base not in f.parents or not f.is_file(): return self.send(404, {"error": "not found"})
@@ -714,7 +799,43 @@ class H(BaseHTTPRequestHandler):
         if not self.guard(): return self.send(403, {"error": "forbidden"})
         parts = [unquote(x) for x in urlparse(self.path).path.strip("/").split("/") if x]
         try:
+            if parts == ["api", "samples", "upload"]:   # raw video bytes: ?name=<sample>&file=<original name>
+                q = parse_qs(urlparse(self.path).query); name = (q.get("name") or [""])[0]; fn = Path((q.get("file") or ["video.mp4"])[0]).name
+                if Path(fn).suffix.lower() not in VIDEO_EXT: return self.send(400, {"error": "chỉ nhận file video (mp4, mov, webm, mkv)"})
+                n = int(self.headers.get("Content-Length") or 0)
+                if not 0 < n <= 1 << 30: return self.send(400, {"error": "file trống hoặc lớn hơn 1 GB"})
+                d = sample_dir(name); d.mkdir(parents=True, exist_ok=True); dst = d / re.sub(r"[^A-Za-z0-9._-]+", "-", fn)
+                with open(dst, "wb") as fh:
+                    left = n
+                    while left > 0:
+                        chunk = self.rfile.read(min(1 << 20, left))
+                        if not chunk: break
+                        fh.write(chunk); left -= len(chunk)
+                j = enqueue("sample", name, video=str(dst), label="phân tích video mẫu")
+                return self.send(200, {"name": name, "job": j["id"]})
             b = self.body()
+            if parts == ["api", "samples"]:   # a video already on this computer: copied into the samples folder, then measured
+                name = re.sub(r"[^a-z0-9_-]+", "-", unicodedata.normalize("NFKD", (b.get("name") or "").replace("đ", "d")).encode("ascii", "ignore").decode().lower()).strip("-")[:60]; src = Path((b.get("path") or "").strip().strip('"')).expanduser()
+                if not src.is_file() or src.suffix.lower() not in VIDEO_EXT: return self.send(400, {"error": "không thấy file video ở đường dẫn này"})
+                d = sample_dir(name); d.mkdir(parents=True, exist_ok=True); dst = d / src.name
+                if src.resolve() != dst.resolve(): shutil.copy2(src, dst)
+                j = enqueue("sample", name, video=str(dst), label="phân tích video mẫu")
+                return self.send(200, {"name": name, "job": j["id"]})
+            if parts[:2] == ["api", "samples"] and len(parts) == 4:
+                name, act = parts[2], parts[3]; d = sample_dir(name)
+                if not (d / "profile.json").exists(): return self.send(404, {"error": "chưa có hồ sơ video mẫu"})
+                if act == "reanalyze":
+                    v = sample_video(d)
+                    if not v: return self.send(400, {"error": "không còn file video trong thư mục mẫu"})
+                    j = enqueue("sample", name, video=str(v), label="đo lại video mẫu"); return self.send(200, {"job": j["id"]})
+                if act == "seen":
+                    j = enqueue("sample", name, seenOnly=True, label="Claude xem lại sheet"); return self.send(200, {"job": j["id"]})
+                if act == "compare":
+                    slug = b.get("slug") or ""; p = proj_dir(slug)
+                    if not (p / "build/board.json").exists(): return self.send(400, {"error": "dự án này chưa có board (chạy board hoặc render trước)"})
+                    enqueue("compare", slug, sample=name, label=f"so với {name}")
+                    if b.get("lessons"): enqueue("lessons", slug, sample=name, label=f"bài học từ {name}")
+                    return self.send(200, {"ok": True})
             if parts == ["api", "ideas"]:
                 o = {"cats": [c for c in (b.get("cats") or []) if c in IDEA_CATS] or list(IDEA_CATS),
                      "eras": [e for e in (b.get("eras") or []) if e in IDEA_ERAS],

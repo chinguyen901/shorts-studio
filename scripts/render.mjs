@@ -69,6 +69,7 @@ function issues(a) {
     if (x.cut && a.size !== 'detail') out.push([x.who, 'head-cut']);   // a detail shot crops people on purpose
     if (x.y > 0.64 && x.y < 0.77) out.push([x.who, 'in-band']);
     if (x.hidden) out.push([x.who, 'hidden']);
+    else if (x.bodyHidden && !['detail', 'pov'].includes(a.size)) out.push([x.who, 'body-hidden']);
   }
   // an empty set reads cheap; a close-up is mostly face, so it needs less around it
   if (a.objects != null && !['detail', 'pov'].includes(a.size) && a.objects < (a.size === 'close' ? 3 : 5)) out.push(['-', 'sparse']);

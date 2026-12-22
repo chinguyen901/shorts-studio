@@ -119,7 +119,7 @@ foreach ($f in $fonts.Keys) {
 if ($fontOk) { Write-Host "OK  Font (mo lai Chrome/dashboard neu dang mo de nhan font moi)" -ForegroundColor Green }
 
 # where tts.py / the dashboard find the voices (no secrets in here)
-@{ chatterbox_py = $VPy; hf_home = $env:HF_HOME; torch_home = $env:TORCH_HOME; kokoro_dir = "$DataDir\kokoro" } | ConvertTo-Json | ForEach-Object { [IO.File]::WriteAllText("$Root\voice_paths.json", $_) }   # UTF-8 without BOM
+@{ chatterbox_py = $VPy; hf_home = $env:HF_HOME; torch_home = $env:TORCH_HOME; kokoro_dir = "$DataDir\kokoro"; data_dir = "$DataDir" } | ConvertTo-Json | ForEach-Object { [IO.File]::WriteAllText("$Root\voice_paths.json", $_) }   # UTF-8 without BOM
 Write-Host "OK  Da luu duong dan giong vao voice_paths.json" -ForegroundColor Green
 if (-not (Test-Path "$Root\channel.json")) { Copy-Item "$Root\channel.example.json" "$Root\channel.json"; Write-Host "... da tao channel.json tu channel.example.json (sua ten kenh + avatar)" }
 
