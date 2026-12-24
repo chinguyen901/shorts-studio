@@ -5,20 +5,21 @@ import { useProjects, fileUrl, type ProjectSummary, type ProjectStatus } from '@
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
-import { Skeleton, EmptyState, Stat } from '@/components/ui/misc'
+import { Skeleton, EmptyState } from '@/components/ui/misc'
 import { PageHeader, StatusBadge } from '@/components/shared'
 import { useUI } from '@/components/ui-context'
 import { cn } from '@/lib/utils'
+const Overview = React.lazy(() => import('@/components/Overview'))
 
 const FILTERS: [string, string, ProjectStatus[] | null][] = [
-  ['all', 'Tất cả', null], ['review', 'Chờ duyệt', ['review']], ['work', 'Đang làm', ['new', 'writing', 'checking', 'rendering', 'draft']],
+  ['all', 'Tất cả', null], ['review', 'Chờ duyệt', ['pitch', 'review']], ['work', 'Đang làm', ['new', 'writing', 'checking', 'rendering', 'draft']],
   ['changes', 'Cần sửa', ['changes', 'failed']], ['approved', 'Đã duyệt', ['approved']],
 ]
 
 function ProjectCard({ p }: { p: ProjectSummary }) {
   return (
     <Link to={`/p/${p.slug}`} className="group">
-      <Card className="overflow-hidden transition-all group-hover:-translate-y-0.5 group-hover:shadow-md">
+      <Card className="overflow-hidden transition-all group-hover:-translate-y-0.5 group-hover:border-primary/60 group-hover:shadow-[0_12px_32px_-14px_var(--glow)]">
         <div className="relative aspect-[3/4] bg-muted">
           {p.thumb ? <img src={fileUrl(p.slug, p.thumb)} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
             : <div className="absolute inset-0 grid place-items-center text-muted-foreground"><ImageOff className="size-6 opacity-50" /></div>}
@@ -30,7 +31,7 @@ function ProjectCard({ p }: { p: ProjectSummary }) {
         </div>
         <div className="p-3.5">
           <div className="line-clamp-2 min-h-[2.6em] text-[13.5px] font-medium leading-snug">{p.title}</div>
-          <div className="mt-2 flex items-center gap-3 text-[11.5px] text-muted-foreground">
+          <div className="mt-2 flex items-center gap-2.5 whitespace-nowrap text-[11.5px] text-muted-foreground">
             {p.duration ? <span className="flex items-center gap-1"><Film className="size-3" />{Math.round(p.duration)} s</span> : null}
             {p.story != null && <span className={cn('flex items-center gap-1', p.story < 17 && 'text-danger')}><Star className="size-3" />{p.story}/25</span>}
             <span className="ml-auto flex items-center gap-1"><Clock className="size-3" />{p.updated.slice(5)}</span>
@@ -53,22 +54,15 @@ export default function Projects() {
 
   return (
     <>
-      <PageHeader title="Dự án video" description="Mỗi dự án đi qua: Claude viết kịch bản → board kiểm tra cảnh → render → kiểm tra rủi ro → anh duyệt."
+      <PageHeader title="Dự án video" description="Mỗi dự án đi qua: Claude đề xuất kịch bản → bạn duyệt → dựng cảnh và render → bạn duyệt video."
         actions={<Button onClick={() => ui.openCreate()}><Plus />Tạo video mới</Button>} />
-      {list.length > 0 && (
-        <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-          <Stat label="Tổng dự án" value={list.length} />
-          <Stat label="Chờ duyệt" value={count(['review'])} tone={count(['review']) ? 'text-warning' : ''} />
-          <Stat label="Đang làm" value={count(FILTERS[2][2])} tone={count(FILTERS[2][2]) ? 'text-info' : ''} />
-          <Stat label="Đã duyệt" value={count(['approved'])} tone="text-success" />
-        </div>
-      )}
+      {list.length > 0 && <React.Suspense fallback={<Skeleton className="mb-8 h-72" />}><Overview projects={list} /></React.Suspense>}
       {list.length > 0 && (
         <div className="mb-5 flex flex-wrap items-center gap-3">
-          <div className="flex rounded-lg border bg-card p-0.5">
+          <div className="surface flex max-w-full overflow-x-auto rounded-full border bg-card p-1">
             {FILTERS.map(([k, l, s]) => (
-              <button key={k} onClick={() => setF(k)} className={cn('rounded-md px-3 py-1.5 text-[13px] transition-colors cursor-pointer', f === k ? 'bg-accent font-medium' : 'text-muted-foreground hover:text-foreground')}>
-                {l}<span className="ml-1.5 text-xs text-muted-foreground tabular-nums">{count(s)}</span>
+              <button key={k} onClick={() => setF(k)} className={cn('whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] transition-colors cursor-pointer', f === k ? 'bg-primary font-medium text-primary-foreground' : 'text-muted-foreground hover:text-foreground')}>
+                {l}<span className="ml-1.5 text-xs opacity-70 tabular-nums">{count(s)}</span>
               </button>))}
           </div>
           <div className="relative ml-auto w-full sm:w-64">

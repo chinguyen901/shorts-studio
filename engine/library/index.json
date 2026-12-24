@@ -1,0 +1,6 @@
+[
+ {"file": "bridge.js", "themes": {"lib_bridge": "a long wooden bridge over a river, rotting mossy piles below, village and snow peaks behind; anchors deck, railing, far_end, near_end (on the deck), under (a jetty beneath it, among the piles), riverbank"}},
+ {"file": "temple.js", "themes": {"lib_temple": "a marble forum before a colonnaded temple, banners, braziers, cypresses (options bannerColor, bannerText); anchors plaza, steps, temple, banner, colonnade"}},
+ {"file": "village.js", "themes": {"lib_village": "a dirt street between tiled-roof houses, a well, a market stall, barrels, fences; anchors street, well, stall, doorway, street_end"}},
+ {"file": "mountains.js", "themes": {"lib_mountains": "an open mountain valley with a winding path, stream and footbridge, pines, boulders, snowy peaks; anchors path, boulder, bridge, meadow, far_path"}}
+]

@@ -1,22 +1,22 @@
 ---
 name: shorts-studio
-description: Make 60-second animated story Shorts in the "Ricks Clips" style with one engine (three.js in headless Chrome, spec.json). The house standard is "The Robbery That Became Scrap Paper" (examples/robbery-standard) - ink-outlined cartoon characters with expressive faces, varied hair, hats, outfits and facial hair, a real action on every line (run, carry, cheer, hammer, phone...), acting in full 3D worlds (city streets, offices, vaults, history eras) with real photo surfaces, HDR skies and real CC0 models. Auto-framed cameras (close/medium/full/wide, eye/low/high/top) that land settled and keep moving, a per-shot framing board and a measured camera check. Chatterbox narration (MIT, offline, monetisation-safe), word-timed captions, generated background music and an animated Subscribe badge in the corner over the last seconds. Use for /makevideo, /findstory, /learnfrom (measure a successful Short and compare ours with it), YouTube Shorts or TikTok story cartoons.
+description: Make 60-70 second animated story Shorts in the "Ricks Clips" style with one engine (three.js in headless Chrome, spec.json). The house standard is "The Robbery That Became Scrap Paper" (examples/robbery-standard) - ink-outlined cartoon characters with expressive faces, varied hair, hats, outfits and facial hair, a real action on every line (run, carry, cheer, hammer, phone...), acting in full 3D worlds (city streets, offices, vaults, history eras) with real photo surfaces, HDR skies and real CC0 models. Auto-framed cameras (close/medium/full/wide, eye/low/high/top) that land settled and keep moving, a per-shot framing board and a measured camera check. Chatterbox narration (MIT, offline, monetisation-safe), word-timed captions, generated background music and an animated Subscribe badge in the corner over the last seconds. Use for /makevideo, /findstory, /learnfrom (measure a successful Short and compare ours with it), YouTube Shorts or TikTok story cartoons.
 ---
 
 # Shorts Studio
 
-Turns one true, surprising story into a finished vertical video (1080×1920, 30 fps, about 60 s).
+Turns one true, surprising story into a finished vertical video (1080×1920, 30 fps, 60-70 s).
 
 **Pipeline:** story → `spec.json` (script with a `[[A]]` mark per shot, cast, worlds, shots, voice, music) → voice
 (Chatterbox; Kokoro for drafts; word times from TTS) → **board** (one frame per shot + framing check) → fix → full
 render → music + Subscribe badge → `final.mp4` → contact sheet + camera/framing checks (`build/checks.json`).
 Schema: **`references/spec.md`**, everything you can use: **`references/catalog.md`**.
 
-**The standard to match: `examples/robbery-standard/`** ("The Robbery That Became Scrap Paper"). Read its
-`spec.json` before writing a new one: how the cast is designed (beanies, flat caps, suit + glasses + moustache for the
-boss, a different colour per person), how every actor has an action timeline with expressions and emotes that change
-on the line's key word, how worlds are reused (night street, day street, vault, office), how boards and props put
-the story on screen (PRINT NEW MONEY, £10 brown → green), and how shots cut on the marks with shakes and SFX on beats.
+**The standard to match: `examples/junes-cake/`** ("Who Ate June's Cake?"): a story the viewer can follow with the
+sound off. Read its `spec.json` and `custom.js` before writing a new one: `"style": "story"`, one bright warm place,
+the story's things built as props that change on screen (the slice goes, the cake grows, the wall rises) and keep their
+state, small captions (size 100, 3 words), no labels stuck over the picture, a catchphrase and a twist.
+`examples/robbery-standard/` stays the reference for casts, faces, action timelines and true stories.
 The animation-engine and 3D-cutout skills were folded into this engine on 2026-12-22 (their ideas: auto framing,
 the board audit, the camera check, the lighting values); projects made with them keep their videos but cannot be
 re-rendered.
@@ -52,7 +52,9 @@ re-rendered.
 `python3 <skill>/dashboard/server.py` (or double-click `start-dashboard.bat` on Windows / `start-dashboard.sh`) opens http://127.0.0.1:8765 (only reachable from this computer; projects live in
 `~/MediaRiskStudio/videos/`, change with `--home` or `MRS_HOME`). Vietnamese UI for non-technical users:
 - **Tạo video mới**: a brief (story, length, tone, voice, preferred worlds, notes) → runs Claude Code headless
-  (`claude -p`, the user's own subscription) to do workflow steps 1-5, write `publish.json` and `risk.json`, then renders.
+  (`claude -p`, the user's own subscription). By default it first only proposes 1-2 scripts (`pitches.json`); after the user
+  approves one (or edits its words) it does the rest of workflow steps 3-6, writes `publish.json` and `risk.json`, then renders.
+  With the approval box off it does steps 1-6 in one pass.
 - **Hàng đợi render**: one job at a time, live progress, time left, logs, cancel.
 - **Rủi ro**: automatic checks (sources, sensitive words, hate symbols, 3D-asset licences, music, draft voice, API keys left in
   files, duration/size/loudness) plus Claude's `risk.json`. High risks must be marked handled before approval.
@@ -86,8 +88,8 @@ area/detail/fix in Vietnamese).
 2. **Score, then script** (`references/story-formula.md`): score the angle (17/25 or more, else re-angle), write the
    hook as a paradox or question with the answer hidden until 70-80 %, pick the six-beat or concept-explainer template,
    give 1-2 short lines to characters (`{{g1: Spend it slowly, lads.}}` + a Kokoro `voice` on that cast member), and
-   end on a comic callback. 190-215 words, 60 s: `spec.json` with the script, a `[[A]]` … `[[T]]` mark before every
-   shot (16-20 a minute; the first two marks under 1.2 s apart), `voice`, `music`. Write `story.json` (score, concept,
+   end on a comic callback. 200-235 words, 60-70 s: `spec.json` with the script, a `[[A]]` … `[[T]]` mark before every
+   shot (24-32 a minute), `"style": "story"`, `voice`, `music`. Write `story.json` (score, concept,
    hook_type, reveal_at). Read `references/lessons.md` (what worked in successful reference videos).
 3. **Cast and worlds** like the standard: each person a distinct silhouette (hat or hair, outfit colour, facial hair,
    glasses), worlds chosen from the table below, two or three looks of one place (night/day, inside/outside).
@@ -114,9 +116,13 @@ area/detail/fix in Vietnamese).
   - a `pov` or `ots` shot when two people face each other;
   - one `wide` establishing shot per new place (with a person in it);
   - `low` for threats and heroes, `high`/`top` for crowds and maps, a little `roll` for unease or a joke.
-- **Cut rhythm (measured on riskclip):** the first shot under 1.2 s, at least 2 cuts in the first 5 s; then mix
-  0.7-1.3 s punches with 2-4 s shots and the odd 5-8 s camera flight (an aerial, a push along a street), never a
-  static hold over 5 s. Vary the lengths (riskclip's spread is 65 %). The board's `pace` and `variety` checks measure this.
+- **Cut rhythm (`"style": "story"`, measured on two reference Shorts):** 24-32 cuts a minute, mostly 1.5-3 s; 0.6-1 s
+  punches before the twist; a shot may hold to 4.5 s (the first) or 8 s when something is happening in it. The board's
+  `pace` and `variety` checks measure this, and the words a minute (185-220).
+- **Things change on screen.** Build the story's objects in `custom.js` and animate them inside the shot with
+  `userData.update(t)` and the helpers in `engine/library/anim.js` (`phase`, `pop`, `popIn`, `onUpdate`). Once changed,
+  they stay changed in later shots.
+- **Bright and warm:** mean brightness about 0.5, no dark shots; night has warm lamps and keeps the things' colours.
 - **Act with things.** In every shot someone acts on an object: `count_money`, `push_cart` (+ `trolley`), `load`,
   `hand_over`, `hold_up`, `phone`, `write`, `hammer`… Two people react to each other at least once
   (`look_at` + `react`), and there is a crowd or group shot.
@@ -142,7 +148,7 @@ area/detail/fix in Vietnamese).
   the figures); `"sun": "front"` lights signs and smoke. Grades `day`, `interior`, `night_lit` (measured values).
 - **Real surfaces are on by default** (photo ground, floors, walls, sidewalks); `"real": false` on a world turns them off.
 
-Every video is 60 s at most: over its last 3.6 s a small animated Subscribe badge (top-left, with a click and bell
+Every video is 60-70 s (never rush the voice to make 60): over its last 3.6 s a small animated Subscribe badge (top-left, with a click and bell
 sound) plays while the story keeps running; the video does not get longer. It also carries background music about 18 dB under
 the voice (generated score: licence-safe; badge by `scripts/post/finish.py`). Opt out per video with `"endcard": false` or
 `"music": {"mood": "none"}`. Voice settings: `references/voice.md`.
@@ -184,6 +190,7 @@ The two should agree: a tense section gets a suspense tone, the comic ending a p
 
 Mix worlds freely inside one video (e.g. `trenches` at night → `trenches` with `snow:true` at dawn).
 
+First check the set library (`python scripts/setlib.py`, references/spec.md 'Set library').
 If nothing fits (e.g. a space station, a Japanese castle, a jungle), write a small `custom.js` in the project
 (see `references/spec.md` → *Custom worlds and props*) – build it from the existing props and primitives.
 

@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, Sparkles, Check as CheckIcon } from 'lucide-reac
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogBody, DialogFooter } from './ui/dialog'
 import { Button } from './ui/button'
 import { Field, Textarea, Select, Input, Check, Chip } from './ui/input'
-import { api } from '@/lib/api'
+import { api, uploadSample, useStatus } from '@/lib/api'
 import { useQueryClient } from '@tanstack/react-query'
 import { THEMES, TONES, PROVIDERS } from '@/lib/labels'
 import { cn } from '@/lib/utils'
@@ -17,23 +17,28 @@ export function CreateDialog({ open, preset, onClose }: { open: boolean; preset?
   const nav = useNavigate(); const qc = useQueryClient()
   const [step, setStep] = React.useState(0)
   const [busy, setBusy] = React.useState(false)
-  const [f, setF] = React.useState({ topic: '', length: 60, tone: '', provider: 'chatterbox', voice: '', themes: [] as string[], notes: '', autoRender: true, draftVoice: false })
+  const [f, setF] = React.useState({ topic: '', links: '', pitchFirst: true, length: 60, tone: '', provider: 'chatterbox', voice: '', themes: [] as string[], notes: '', autoRender: true, draftVoice: false, samplePath: '', own: false })
+  const [video, setVideo] = React.useState<File | null>(null)
+  const [percent, setPercent] = React.useState(0)
+  const { data: status } = useStatus()
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF(s => ({ ...s, [k]: v }))
 
   React.useEffect(() => {
     if (!open) return
-    setStep(0); setBusy(false)
-    setF({ topic: preset?.topic ?? '', notes: preset?.notes ?? '', tone: preset?.tone ?? '', provider: 'chatterbox', voice: '',
+    setStep(0); setBusy(false); setVideo(null); setPercent(0)
+    setF({ topic: preset?.topic ?? '', links: '', pitchFirst: true, notes: preset?.notes ?? '', tone: preset?.tone ?? '', provider: 'chatterbox', voice: '',
       length: preset?.length ? [30, 45, 60].reduce((a, b) => Math.abs(b - preset.length!) < Math.abs(a - preset.length!) ? b : a) : 60,
-      themes: (preset?.themes ?? []).filter(t => THEMES.includes(t)), autoRender: true, draftVoice: !!preset?.draft })
+      themes: (preset?.themes ?? []).filter(t => THEMES.includes(t)), autoRender: true, draftVoice: !!preset?.draft, samplePath: '', own: false })
   }, [open, preset])
 
-  const canNext = step !== 0 || f.topic.trim().length >= 5
+  const remake = !!video || !!f.samplePath.trim()
+  const canNext = step !== 0 || remake || f.topic.trim().length >= 5
   async function submit() {
     setBusy(true)
     try {
-      const r = await api<{ slug: string }>('projects', { ...f, topic: f.topic.trim(), notes: f.notes.trim(), voice: f.voice.trim(), themes: f.themes.join(', ') })
-      toast.success('Đã đưa vào hàng đợi: Claude bắt đầu viết kịch bản'); qc.invalidateQueries(); onClose(); nav('/p/' + r.slug)
+      const sample = video ? (await uploadSample(`ref-${Date.now().toString(36)}`, video, status?.mode, setPercent, true)).name : ''
+      const r = await api<{ slug: string }>('projects', { ...f, sample, pitchFirst: f.pitchFirst || remake, samplePath: video ? '' : f.samplePath.trim(), topic: f.topic.trim(), links: f.links.trim(), notes: f.notes.trim(), voice: f.voice.trim(), themes: f.themes.join(', ') })
+      toast.success(f.pitchFirst || remake ? 'Đã đưa vào hàng đợi: Claude đang tìm nguồn và đề xuất kịch bản' : 'Đã đưa vào hàng đợi: Claude bắt đầu viết kịch bản'); qc.invalidateQueries(); onClose(); nav('/p/' + r.slug)
     } catch (e) { toast.error((e as Error).message); setBusy(false) }
   }
 
@@ -42,7 +47,7 @@ export function CreateDialog({ open, preset, onClose }: { open: boolean; preset?
       <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>Tạo video mới</DialogTitle>
-          <DialogDescription>Claude kiểm chứng nguồn, viết kịch bản, dựng cảnh theo chuẩn studio, rồi dashboard render và kiểm tra rủi ro.</DialogDescription>
+          <DialogDescription>Claude tìm và kiểm chứng nguồn, đề xuất kịch bản cho bạn duyệt, rồi dựng cảnh và render.</DialogDescription>
           <ol className="mt-4 flex items-center gap-2">
             {STEPS.map((s, i) => (
               <li key={s} className="flex items-center gap-2 text-xs">
@@ -58,9 +63,20 @@ export function CreateDialog({ open, preset, onClose }: { open: boolean; preset?
         </DialogHeader>
         <DialogBody className="min-h-[300px]">
           {step === 0 && <div className="grid gap-4">
-            <Field label="Câu chuyện / chủ đề" hint="bắt buộc">
+            <Field label="Câu chuyện / chủ đề" hint={remake ? 'không bắt buộc khi có video tham khảo' : 'bắt buộc'}>
               <Textarea autoFocus className="min-h-36" value={f.topic} onChange={e => set('topic', e.target.value)}
                 placeholder="VD: Năm 1995 thị trưởng Bogotá thay cảnh sát giao thông bằng diễn viên kịch câm…" />
+            </Field>
+            <Field label="Video tham khảo" hint="không bắt buộc: video hay bạn muốn làm lại thành hoạt hình">
+              <Input type="file" accept="video/mp4,video/quicktime,video/webm,.mkv,.m4v" className="py-1.5" onChange={e => setVideo(e.target.files?.[0] ?? null)} />
+              {status?.mode !== 'web' && !video && <Input value={f.samplePath} onChange={e => set('samplePath', e.target.value)} placeholder="hoặc dán đường dẫn file video trên máy này" />}
+            </Field>
+            {remake && <div className="grid gap-1.5 rounded-lg border border-info/25 bg-info/[0.06] p-3 text-[12.5px] text-muted-foreground">
+              <Check checked={f.own} onChange={v => set('own', v)}>Đây là video của tôi, hoặc tác giả đã cho phép tôi dùng</Check>
+              <p>{f.own ? 'Claude kể sát bản gốc.' : 'Claude chỉ lấy chủ đề, sự kiện và cách kể rồi viết kịch bản mới. Chuyển người thật thành hoạt hình không làm hết bản quyền của bản gốc.'}</p>
+            </div>}
+            <Field label="Link nguồn" hint="không bắt buộc, mỗi dòng một link">
+              <Textarea value={f.links} onChange={e => set('links', e.target.value)} placeholder="Để trống thì Claude tự tìm 1–2 nguồn cụ thể" />
             </Field>
             <Field label="Ghi chú thêm" hint="nhân vật, cảnh bắt buộc, điều cần tránh">
               <Textarea value={f.notes} onChange={e => set('notes', e.target.value)} />
@@ -71,7 +87,7 @@ export function CreateDialog({ open, preset, onClose }: { open: boolean; preset?
               {[30, 45, 60].map(n => (
                 <button key={n} type="button" onClick={() => set('length', n)}
                   className={cn('rounded-lg border px-3 py-3 text-left transition-colors cursor-pointer', f.length === n ? 'border-primary bg-primary/[0.06] ring-1 ring-primary' : 'hover:bg-accent')}>
-                  <div className="font-semibold">~{n} giây</div><div className="text-xs text-muted-foreground">{{ 30: '95–105', 45: '145–160', 60: '190–215' }[n]} từ</div>
+                  <div className="font-semibold">{n === 60 ? '60–70' : `~${n}`} giây</div><div className="text-xs text-muted-foreground">{{ 30: '95–105', 45: '145–160', 60: '200–235' }[n]} từ</div>
                 </button>))}
             </div>
             <Field label="Giọng điệu"><Select value={f.tone} onChange={e => set('tone', e.target.value)}>{TONES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
@@ -94,13 +110,14 @@ export function CreateDialog({ open, preset, onClose }: { open: boolean; preset?
           {step === 3 && <div className="grid gap-4">
             <div className="rounded-lg border bg-muted/40 p-4 text-[13px] grid gap-1.5">
               <div className="line-clamp-3"><span className="text-muted-foreground">Chủ đề: </span>{f.topic}</div>
-              <div><span className="text-muted-foreground">Độ dài: </span>~{f.length} giây · <span className="text-muted-foreground">Giọng: </span>{f.provider}{f.tone && ` · ${f.tone}`}</div>
+              <div><span className="text-muted-foreground">Độ dài: </span>{f.length === 60 ? '60–70' : `~${f.length}`} giây · <span className="text-muted-foreground">Giọng: </span>{f.provider}{f.tone && ` · ${f.tone}`}</div>
               <div><span className="text-muted-foreground">Bối cảnh: </span>{f.themes.join(', ') || 'Claude tự chọn'}</div>
             </div>
+            <Check checked={f.pitchFirst || remake} onChange={v => set('pitchFirst', v)}>Cho tôi duyệt kịch bản trước khi dựng (tắt đi là tự làm một mạch)</Check>
             <Check checked={f.autoRender} onChange={v => set('autoRender', v)}>Tự render video sau khi Claude viết xong</Check>
             <Check checked={f.draftVoice} onChange={v => set('draftVoice', v)}>Render nháp bằng Kokoro trước (nhanh; khi đăng thì render lại bằng giọng đã chọn)</Check>
             <p className="rounded-lg border border-info/25 bg-info/[0.06] p-3 text-[12.5px] text-muted-foreground">
-              Claude Code chạy ngầm bằng gói Claude của anh, mất khoảng 10–25 phút trước khi render. Video nào cũng có nhạc nền và nút Subscribe động ở góc trong vài giây cuối.
+              Claude Code chạy ngầm bằng gói Claude của bạn. Đề xuất kịch bản mất vài phút, dựng cảnh khoảng 10–25 phút. Video nào cũng có nhạc nền và nút Subscribe động ở góc trong vài giây cuối.
             </p>
           </div>}
         </DialogBody>
@@ -109,7 +126,7 @@ export function CreateDialog({ open, preset, onClose }: { open: boolean; preset?
           <div className="flex-1" />
           <Button variant="outline" onClick={onClose}>Hủy</Button>
           {step < 3 ? <Button disabled={!canNext} onClick={() => setStep(step + 1)}>Tiếp<ArrowRight /></Button>
-            : <Button disabled={busy} onClick={submit}><Sparkles />Bắt đầu</Button>}
+            : <Button disabled={busy} onClick={submit}><Sparkles />{busy && video && percent < 100 ? `Đang tải video ${percent}%` : 'Bắt đầu'}</Button>}
         </DialogFooter>
       </DialogContent>
     </Dialog>

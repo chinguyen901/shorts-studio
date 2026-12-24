@@ -120,13 +120,20 @@ def speech(v, dur):
     with tempfile.TemporaryDirectory() as td:
         wav = Path(td) / "a.wav"
         subprocess.run([ffmpeg(), "-v", "error", "-y", "-i", str(v), "-vn", "-ac", "1", "-ar", "16000", str(wav)], check=True)
-        model = WhisperModel(os.environ.get("ANALYZE_WHISPER", "base.en"), device="cpu", compute_type="int8")
-        segs, _ = model.transcribe(str(wav), word_timestamps=True, vad_filter=True)
+        try:
+            import truststore; truststore.inject_into_ssl()   # first use downloads the model; TLS proxies need the system store
+        except ImportError:
+            pass
+        model = WhisperModel(os.environ.get("ANALYZE_WHISPER", "small"), device="cpu", compute_type="int8")   # multilingual
+        import numpy as np, wave
+        with wave.open(str(wav)) as w:   # hand over the samples: faster-whisper's own decoder breaks with some PyAV versions
+            audio = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32) / 32768
+        segs, info = model.transcribe(audio, word_timestamps=True, vad_filter=True)
         words = [{"w": w.word.strip(), "s": round(w.start, 2), "e": round(w.end, 2)} for s in segs for w in (s.words or [])]
     text = " ".join(w["w"] for w in words)
     first = re.split(r"(?<=[.?!])\s", text, maxsplit=1)[0] if text else ""
     talk = (words[-1]["e"] - words[0]["s"]) if words else 0
-    return {"words": len(words), "wpm": round(len(words) / talk * 60, 1) if talk > 1 else None,
+    return {"language": info.language, "words": len(words), "wpm": round(len(words) / talk * 60, 1) if talk > 1 else None,
             "first_word_at": words[0]["s"] if words else None, "hook": first, "transcript": text, "word_times": words}
 
 

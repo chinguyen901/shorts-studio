@@ -10,12 +10,13 @@ seconds from the start of that shot.
   "title": "The Ghost Army",
   "size": [1080, 1920], "fps": 30,
   "tail": 1.0,                       // seconds held after the last word
+  "style": "story",                  // story pacing: 24-32 cuts/min, shots up to 8 s, checks 185-220 words a minute
   "output": "ghost_army",            // -> <project>/ghost_army.mp4
   "voice": {
     "provider": "chatterbox",        // default (MIT, offline, OK to monetise) | "elevenlabs" | "kokoro" (draft)
     "exaggeration": 0.55, "cfg_weight": 0.5, "temperature": 0.8,   // chatterbox: emotion, pacing, variety
     "ref_audio": null,               // chatterbox: ~10 s wav to clone (path relative to the project); null = built-in voice
-    "chatterbox_speed": 1.08,        // chatterbox: tempo change after generation (default 1.08, max 1.15)
+    "chatterbox_speed": 1.0,         // chatterbox: tempo change after generation (default 1.0, max 1.15)
     "seed": 7,                       // optional: same seed -> same take
     "voice": "Brian",                // elevenlabs: name lookup, or "voice_id": "..."
     "model": "eleven_v3",            // elevenlabs: falls back to eleven_multilingual_v2 automatically
@@ -150,7 +151,8 @@ Problems: `head-cut` (a head cut by the frame edge), `in-band` (a face in the ca
 the viewer cannot see what the actor is doing), `tiny` (largest head under 6 % of the frame, not a `wide`
 shot). `scripts/checks.py` adds the camera: `spike` (an isolated jolt), `whip` (faster than ~80°/s outside a planned
 `shake`), `still` (stopped dead for 1.5 s) → `build/checks.json`. A full render runs both.
-Pace and variety (from `build/board.json`, the size each shot is seen at): `slow-open` (shot 1 over 1.2 s or fewer than
+Pace and variety (from `build/board.json`, the size each shot is seen at): (with `"style": "story"`: first shot up to 4.5 s, 20-34 cuts a minute, shots up to 8 s, `words-a-minute` outside 185-220)
+`slow-open` (shot 1 over 1.2 s or fewer than
 2 cuts in the first 5 s), `even` (cut lengths vary under 35 %), `long` (a shot over 5 s, unless the camera flies 6 m+, then up to 8 s), `no-tight` (4 shots in a
 row without close/detail/pov/ots), `no-detail`, `no-wide`, `repeat` (3 shots in a row with the same world, size and angle).
 Set and light (board): `sparse` (under 5 objects in view, 3 in a close-up; detail and pov shots are exempt; walls,
@@ -173,6 +175,21 @@ colours or the same hair), `no-signature` (a named role without a `signature`), 
   "outlineWidth": 0.04}` (metres) or `"outline": true` on one prop. Transparent/alpha-cut models are skipped.
 - Shadows are graded cool violet and never pure black (post grade). Every render also writes `sheet.jpg`
   (one frame per second) beside the video for review.
+
+## Set library (ready-made worlds)
+
+`python scripts/setlib.py` lists every set a world's `"theme"` can use beside the built-in themes: `lib_bridge`,
+`lib_temple`, `lib_village`, `lib_mountains`, plus sets the user saved from earlier videos (dashboard, Board tab).
+Use a library set when it fits the story; write a custom set only when none does. Their code is in `engine/library/`
+(`common.js` has ground, skyline, trees, rocks, houses, water; `painters.js` has painted wood, stone, grass, roof
+tiles, marble) and a custom set may import nothing from there: copy what it needs.
+
+Check every new set on the board, in the vertical frame:
+- nothing tall within about 4 m of the action (a post across a face, a huge blurred object in front);
+- the frame is only about half as wide as it is tall: put landmarks behind the actor, not far to the side;
+- signs and carved words face the camera, are not mirrored and are not cut off by the frame edge;
+- no shot with an empty flat background: there is something at the middle distance and on the horizon;
+- anything below ground level (under a bridge, a pit): lift the whole set up instead, the camera cannot go below y 0.
 
 ## Custom worlds and props (custom.js)
 

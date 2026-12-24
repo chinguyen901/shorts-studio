@@ -36,15 +36,15 @@ export function slugify(text) {
   return s || 'video'
 }
 
-const ACTIVE = { create: 'writing', revise: 'writing', risk: 'checking' }
+const ACTIVE = { pitch: 'writing', create: 'writing', revise: 'writing', risk: 'checking' }
 /** server.py project_status() for a project with a queued/running job. @param {string} kind */
 const activeStatus = kind => /** @type {Record<string,string>} */ (ACTIVE)[kind] || 'rendering'
 
 /** What a stored action will become on the PC: [job kind, slug] (null for instant actions such as ack). @param {string} path @param {any} body */
 function actionJob(path, body) {
   const p = path.split('/')
-  if (p[1] === 'projects' && p.length === 2) return ['create', body.slug]
-  if (p[1] === 'projects' && p.length === 4) return /** @type {[string,string]|null} */ ({ render: ['render', p[2]], revise: ['revise', p[2]], riskcheck: ['risk', p[2]], retry: ['create', p[2]] }[p[3]] || null)
+  if (p[1] === 'projects' && p.length === 2) return [body.pitchFirst ? 'pitch' : 'create', body.slug]
+  if (p[1] === 'projects' && p.length === 4) return /** @type {[string,string]|null} */ ({ render: ['render', p[2]], revise: ['revise', p[2]], riskcheck: ['risk', p[2]], retry: ['create', p[2]], pick: ['create', p[2]], repitch: ['pitch', p[2]] }[p[3]] || null)
   if (p[1] === 'ideas') return ['ideas', '_ideas']
   if (p[1] === 'samples' && p.length === 2) return ['sample', body.name]
   if (p[1] === 'samples' && p.length === 4) return p[3] === 'compare' ? ['compare', body.slug] : ['sample', p[2]]
@@ -119,7 +119,7 @@ async function get(parts, { db, store, env }) {
       const t = fmt(a0.created_at, tz)
       det = { slug: b, title: String(a0.body.topic || b).split('\n')[0].slice(0, 90), status: 'writing', created: t, updated: t?.slice(0, 16), thumb: null, engine: 'studio',
         retired: false, worlds: [], duration: null, story: null, brief: a0.body, versions: [], history: [{ t, action: 'Tạo dự án', note: String(a0.body.topic || '').slice(0, 200) }],
-        script: '', shots: 0, voice: {}, music: null, publish: {}, sources: '', stills: [], approved_version: null, credits: '', sheet: null, checks: null, board: [], story_info: null }
+        script: '', shots: 0, voice: {}, music: null, publish: {}, sources: '', stills: [], approved_version: null, credits: '', sheet: null, checks: null, board: [], story_info: null, pitches: [], picked: null }
     }
     return json(withStatus({ ...det, jobs: [...jobs.map(r => r.data).reverse(), ...mine] }, [...open, ...mine]))
   }
@@ -192,7 +192,7 @@ async function post(parts, body, { db, store }) {
     const name = String(body.name || '')
     if (!SAMPLE.test(name)) return err('tên video mẫu chỉ gồm a-z, 0-9, - và _')
     if (!/^uploads\/[a-z0-9_-]+\/[A-Za-z0-9._-]+$/.test(String(body.key || ''))) return err('thiếu file đã tải lên')
-    await enqueue(db, path, { name, key: body.key })
+    await enqueue(db, path, { name, key: body.key, measure: !!body.measure })
     return json({ name, job: null })
   }
   if (a === 'samples' && b && c) {
@@ -213,7 +213,8 @@ async function post(parts, body, { db, store }) {
     return json({ id })
   }
   if (a === 'projects' && !b) {
-    const topic = String(body.topic || '').trim()
+    delete body.samplePath   // a file path on the PC is only accepted from the dashboard running on that PC
+    const topic = String(body.topic || '').trim() || (body.sample ? 'Làm lại từ video tham khảo' : '')
     if (topic.length < 5) return err('Hãy mô tả câu chuyện (ít nhất vài từ)')
     const base = slugify(String(body.name || topic.slice(0, 60)))
     const taken = new Set([...(await db.query(`select slug from projects`)).map(r => r.slug),
@@ -231,6 +232,12 @@ async function post(parts, body, { db, store }) {
     if ((c === 'render' || c === 'revise') && det.retired) return err('Video này làm bằng engine đã gỡ: chỉ xem/tải được, không render hay sửa lại')
     if (c === 'render' && !det.script) return err('Chưa có spec.json')
     if (c === 'revise' && !String(body.note || '').trim()) return err('Hãy ghi góp ý')
+    if (c === 'pick' || c === 'repitch') {
+      if (det.script) return err("Video đã được dựng: dùng 'Yêu cầu sửa'")
+      const [busy] = await db.query(`select 1 from actions where path in ($1, $2) and done_at is null limit 1`, [`api/projects/${b}/pick`, `api/projects/${b}/repitch`])
+      if (busy || (await openJobs(db)).some((/** @type {any} */ j) => j.slug === b)) return err('Dự án đang có việc chạy, hãy đợi xong')
+      if (c === 'pick' && !(det.pitches || [])[body.index]) return err('Không tìm thấy kịch bản này')
+    }
     if (c === 'approve') {
       if (!(det.versions || []).length) return err('Chưa có video')
       const high = (p.risk || []).filter((/** @type {any} */ r) => r.level === 'high' && !r.ack).length
@@ -246,7 +253,7 @@ async function post(parts, body, { db, store }) {
       const pub = { title: body.title, description: body.description, hashtags: body.hashtags }
       await db.query(`update projects set detail = jsonb_set(detail, '{publish}', $2::jsonb) where slug = $1`, [b, JSON.stringify(pub)])
     }
-    if (!['render', 'revise', 'approve', 'ack', 'retry', 'riskcheck', 'publish'].includes(c)) return err('not found', 404)
+    if (!['render', 'revise', 'approve', 'ack', 'retry', 'riskcheck', 'publish', 'pick', 'repitch', 'saveset'].includes(c)) return err('not found', 404)
     await enqueue(db, path, body)
     return json({ ok: true })
   }

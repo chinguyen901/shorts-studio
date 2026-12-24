@@ -16,6 +16,16 @@ import { Actor, ACTIONS, POSES, EXPR } from './chars/rig.js';
 const q = new URLSearchParams(location.search);
 const spec = await (await fetch(q.get('spec'))).json();
 const timing = q.get('timing') ? await (await fetch(q.get('timing'))).json() : null;
+// the set library (engine/library, plus sets saved from earlier videos): load only what this spec uses
+{
+  const used = new Set(Object.values(spec.worlds || {}).map(w => w.theme));
+  for (const dir of ['/engine/library/', '/engine/library/saved/']) {
+    const list = await fetch(dir + 'index.json').then(r => r.ok ? r.json() : []).catch(() => []);
+    for (const item of list) if (Object.keys(item.themes || {}).some(n => used.has(n))) {
+      try { const mod = await import(dir + item.file); await mod.default?.({ THREE, THEMES, PROPS, registerProp, ACTIONS, POSES, EXPR }); } catch (e) { console.warn('library', item.file, e.message); }
+    }
+  }
+}
 if (q.get('custom')) { try { const mod = await import(q.get('custom')); await mod.default?.({ THREE, THEMES, PROPS, registerProp, ACTIONS, POSES, EXPR }); } catch (e) { console.warn('custom.js', e.message); } }
 const [W, H] = spec.size || [1080, 1920];
 

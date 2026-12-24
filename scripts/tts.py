@@ -178,7 +178,14 @@ def chatterbox(text, v, out_wav):
     env = dict(os.environ, TQDM_DISABLE="1", HF_HUB_DISABLE_SYMLINKS_WARNING="1")  # keep logs readable
     for k in ("hf_home", "torch_home"):  # keep the model downloads where setup put them (e.g. D:)
         if local_paths().get(k) and not env.get(k.upper()): env[k.upper()] = local_paths()[k]
-    subprocess.run([str(py), str(pathlib.Path(__file__).with_name("tts_chatterbox.py")), str(job), str(out_wav), str(wj)], check=True, env=env)
+    cmd = [str(py), str(pathlib.Path(__file__).with_name("tts_chatterbox.py")), str(job), str(out_wav), str(wj)]
+    for attempt in (1, 2, 3):   # torch on Windows sometimes dies natively while the model loads, mostly when RAM is short
+        code = subprocess.run(cmd, env=env).returncode
+        if code == 0:
+            break
+        if attempt == 3 or code not in (3221225477, -1073741819):
+            raise subprocess.CalledProcessError(code, cmd)
+        print(f"chatterbox crashed while loading (exit {code}), trying again ({attempt + 1}/3)", flush=True)
     return json.loads(wj.read_text(encoding="utf-8"))
 
 

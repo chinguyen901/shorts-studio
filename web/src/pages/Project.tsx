@@ -3,27 +3,26 @@ import { useNavigate, useParams, Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
   PlayCircle, LayoutGrid, ShieldAlert, Send, FileText, History, Check, CheckCircle2, XCircle, Download, RotateCcw, Play, Wand2,
-  RefreshCw, Copy, AlertTriangle, ArrowLeft, ImageOff, Maximize2, Bot, Cpu,
+  RefreshCw, Copy, AlertTriangle, ArrowLeft, ImageOff, Maximize2, Bot, Cpu, Lightbulb,
 } from 'lucide-react'
-import { useProject, useRisk, useAction, fileUrl, type ProjectFull, type RiskItem, type BoardShot } from '@/lib/api'
+import { useProject, useRisk, useAction, fileUrl, type ProjectFull, type Pitch, type RiskItem, type BoardShot } from '@/lib/api'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Textarea, Input, Check as CheckBox, Field } from '@/components/ui/input'
+import { Textarea, Input, Select, Check as CheckBox, Field } from '@/components/ui/input'
 import { Skeleton, EmptyState, KV, Stat, Table, Tip } from '@/components/ui/misc'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogDescription } from '@/components/ui/dialog'
 import { ActiveJob, StatusBadge, JobBadge, LogButton } from '@/components/shared'
 import { useUI } from '@/components/ui-context'
-import { KIND, LEVEL, LEVEL_TONE, SIZE_VI } from '@/lib/labels'
+import { KIND, LEVEL, LEVEL_TONE, SCORE_VI, SIZE_VI } from '@/lib/labels'
 import { cn, fmtDur, safeUrl } from '@/lib/utils'
 
-const TABS = ['video', 'board', 'risk', 'publish', 'script', 'activity'] as const
+const TABS = ['pitch', 'video', 'board', 'risk', 'publish', 'script', 'activity'] as const
 type Tab = (typeof TABS)[number]
 
 export default function Project() {
   const { slug, tab: t } = useParams()
-  const tab: Tab = (TABS as readonly string[]).includes(t ?? '') ? (t as Tab) : 'video'
   const nav = useNavigate()
   const { data: P, error, isLoading } = useProject(slug)
   const { data: risk = [] } = useRisk(slug)
@@ -31,6 +30,9 @@ export default function Project() {
   if (isLoading) return <div className="grid gap-4"><Skeleton className="h-9 w-80" /><Skeleton className="h-10 w-full" /><div className="grid gap-6 md:grid-cols-[360px_1fr]"><Skeleton className="aspect-[9/16]" /><Skeleton className="h-96" /></div></div>
   if (error || !P) return <Card><EmptyState icon={<ImageOff />} title="Không tìm thấy dự án" action={<Button variant="outline" asChild><Link to="/"><ArrowLeft />Về danh sách</Link></Button>} /></Card>
 
+  const hasPitch = !!P.pitches?.length && !P.script   // proposals to read, until the video is built
+  const asked: Tab | null = (TABS as readonly string[]).includes(t ?? '') ? (t as Tab) : null
+  const tab: Tab = asked && (asked !== 'pitch' || hasPitch) ? asked : P.status === 'pitch' ? 'pitch' : 'video'
   const open = risk.filter(r => !r.ack)
   const high = open.filter(r => r.level === 'high').length, warn = open.filter(r => r.level === 'warn').length
   const failedChecks = P.checks ? P.checks.rows.filter(r => !r.passed).length : 0
@@ -52,6 +54,7 @@ export default function Project() {
       <ActiveJob jobs={P.jobs} />
       <Tabs value={tab} onValueChange={v => nav(`/p/${slug}/${v}`, { replace: true })}>
         <TabsList className="mb-6">
+          {hasPitch && <TabsTrigger value="pitch"><Lightbulb />Duyệt kịch bản</TabsTrigger>}
           <TabsTrigger value="video"><PlayCircle />Video & duyệt</TabsTrigger>
           <TabsTrigger value="board"><LayoutGrid />Board{failedChecks > 0 && <Badge tone="warning" className="px-1.5 py-0">{failedChecks}</Badge>}</TabsTrigger>
           <TabsTrigger value="risk"><ShieldAlert />Rủi ro{high ? <Badge tone="danger" className="px-1.5 py-0">{high}</Badge> : warn ? <Badge tone="warning" className="px-1.5 py-0">{warn}</Badge> : null}</TabsTrigger>
@@ -59,6 +62,7 @@ export default function Project() {
           <TabsTrigger value="script"><FileText />Kịch bản & nguồn</TabsTrigger>
           <TabsTrigger value="activity"><History />Hoạt động</TabsTrigger>
         </TabsList>
+        <TabsContent value="pitch"><PitchTab P={P} /></TabsContent>
         <TabsContent value="video"><VideoTab P={P} high={high} /></TabsContent>
         <TabsContent value="board"><BoardTab P={P} /></TabsContent>
         <TabsContent value="risk"><RiskTab P={P} risk={risk} /></TabsContent>
@@ -67,6 +71,62 @@ export default function Project() {
         <TabsContent value="activity"><ActivityTab P={P} /></TabsContent>
       </Tabs>
     </>
+  )
+}
+
+// ---------------------------------------------------------------- script proposals
+function PitchTab({ P }: { P: ProjectFull }) {
+  const act = useAction()
+  const [note, setNote] = React.useState('')
+  const working = P.status === 'writing' || act.isPending
+  return (
+    <div className="grid gap-6">
+      <div className={cn('grid items-start gap-6', (P.pitches?.length ?? 0) > 1 && 'xl:grid-cols-2')}>
+        {P.pitches?.map((x, i) => <PitchCard key={i + x.script} slug={P.slug} index={i} pitch={x} working={working} />)}
+      </div>
+      <Card>
+        <CardHeader><div className="flex-1"><CardTitle>Chưa ưng?</CardTitle><CardDescription>Ghi điều muốn đổi, Claude đề xuất lại. Kịch bản hiện tại được giữ đến khi có bản mới.</CardDescription></div></CardHeader>
+        <CardContent className="grid gap-3">
+          <Textarea value={note} onChange={e => setNote(e.target.value)} placeholder="VD: hook chưa đủ tò mò; kể từ góc nhìn của người thợ; bớt số liệu…" />
+          <div><Button variant="outline" disabled={working}
+            onClick={() => act.mutate({ path: `projects/${P.slug}/repitch`, body: { note }, ok: 'Claude đang đề xuất lại' }, { onSuccess: () => setNote('') })}><RefreshCw />Đề xuất lại</Button></div>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
+
+function PitchCard({ slug, index, pitch: x, working }: { slug: string; index: number; pitch: Pitch; working: boolean }) {
+  const act = useAction()
+  const [script, setScript] = React.useState(x.script)
+  const words = script.replace(/\{\{\w+:\s*|\}\}/g, '').split(/\s+/).filter(Boolean).length
+  return (
+    <Card>
+      <CardHeader>
+        <div className="min-w-0 flex-1"><CardTitle>{x.title}</CardTitle>{x.hook && <CardDescription>“{x.hook}”</CardDescription>}</div>
+        {x.total != null && <Badge tone={x.total >= 17 ? 'success' : 'danger'}>{x.total}/25</Badge>}
+        {x.ref && (x.ref.own ? <Badge>Video của bạn / được phép</Badge>
+          : x.ref.overlap == null ? <Badge tone="warning">Bản gốc khác tiếng Anh: không đo được độ trùng</Badge>
+          : <Badge tone={x.ref.overlap >= 10 ? 'danger' : 'success'}>Trùng câu chữ bản gốc: {x.ref.overlap}%</Badge>)}
+        {x.risk && <Badge tone={LEVEL_TONE[x.risk] ?? 'neutral'}>Rủi ro: {LEVEL[x.risk] ?? x.risk}</Badge>}
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        {x.score && <div className="flex flex-wrap gap-1.5">{Object.entries(x.score).map(([k, v]) => <Badge key={k}>{SCORE_VI[k] ?? k} {v}</Badge>)}</div>}
+        <Field label="Lời đọc (tiếng Anh)" hint={`${words} từ · sửa trực tiếp được · {{g1: …}} là lời nhân vật, giữ nguyên ký hiệu`}>
+          <Textarea className="min-h-64" value={script} onChange={e => setScript(e.target.value)} />
+        </Field>
+        {script !== x.script && <p className="text-xs text-muted-foreground">Bạn đã sửa lời: bản dịch bên dưới không tự cập nhật, và số liệu mới sửa chưa được kiểm chứng.</p>}
+        {x.script_vi && <details className="text-[13px]" open><summary className="cursor-pointer font-medium">Bản dịch</summary><p className="mt-2 whitespace-pre-wrap leading-relaxed text-muted-foreground">{x.script_vi}</p></details>}
+        {!!x.visuals?.length && <div className="text-[13px]"><div className="font-medium">Hình ảnh</div><ol className="mt-1.5 list-decimal pl-5 text-muted-foreground">{x.visuals.map((v, k) => <li key={k}>{v}</li>)}</ol></div>}
+        {!!x.sources?.length && <div className="text-[13px]"><div className="font-medium">Nguồn</div><ul className="mt-1.5 grid gap-1 break-words text-muted-foreground">
+          {x.sources.map((s, k) => { const o = typeof s === 'string' ? { url: s, title: s, fact: undefined } : s; const url = safeUrl(o.url ?? '')
+            return <li key={k}>{url ? <a href={url} target="_blank" rel="noopener" className="text-primary hover:underline">{o.title || o.url}</a> : (o.title || o.url)}{o.fact ? `: ${o.fact}` : ''}</li> })}
+        </ul></div>}
+        {x.risk_vi && <p className="text-[12.5px] text-muted-foreground">{x.risk_vi}</p>}
+        <div><Button disabled={working || !script.trim()}
+          onClick={() => act.mutate({ path: `projects/${slug}/pick`, body: { index, script }, ok: 'Đã duyệt: Claude bắt đầu dựng video' })}><Check />Duyệt và dựng video</Button></div>
+      </CardContent>
+    </Card>
   )
 }
 
@@ -118,7 +178,7 @@ function VideoTab({ P, high }: { P: ProjectFull; high: number }) {
           <CardHeader><div className="flex-1"><CardTitle>Duyệt video {cur && `v${cur.v}`}</CardTitle><CardDescription>Chỉ duyệt được bản mới nhất, khi không còn rủi ro cao.</CardDescription></div></CardHeader>
           <CardContent className="grid gap-4">
             {cur && <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <Stat label="Thời lượng" value={t.duration ? `${t.duration.toFixed(1)} s` : '—'} tone={t.duration && t.duration > 61 ? 'text-danger' : ''} />
+              <Stat label="Thời lượng" value={t.duration ? `${t.duration.toFixed(1)} s` : '—'} tone={t.duration && t.duration > 71 ? 'text-danger' : ''} />
               <Stat label="Khung hình" value={t.w ? `${t.w}×${t.h}` : '—'} />
               <Stat label="Âm lượng" value={t.lufs != null ? `${t.lufs.toFixed(1)}` : '—'} hint="LUFS (nên ≈ -14)" />
               <Stat label="Giọng" value={<span className="text-base">{cur.draft ? 'Kokoro (nháp)' : P.voice?.provider || 'chatterbox'}</span>} hint={`${cur.created}${cur.secs ? ` · ${fmtDur(cur.secs)}` : ''}`} />
@@ -187,6 +247,33 @@ function Timeline({ shots, bad }: { shots: BoardShot[]; bad: Set<string> }) {
   )
 }
 
+function SaveSetCard({ P }: { P: ProjectFull }) {
+  const action = useAction()
+  const sets = P.sets ?? []
+  const [theme, setTheme] = React.useState('')
+  const [name, setName] = React.useState('')
+  const [about, setAbout] = React.useState('')
+  const chosen = sets.includes(theme) ? theme : sets[0]
+  return (
+    <Card>
+      <CardHeader><div><CardTitle>Lưu bối cảnh vào thư viện</CardTitle><CardDescription>Video này có bối cảnh dựng riêng. Ưng thì lưu lại, lần sau Claude dùng lại mà không phải viết mới.</CardDescription></div></CardHeader>
+      <CardContent>
+        <form className="grid gap-3 sm:grid-cols-[180px_180px_1fr_auto] sm:items-end"
+          onSubmit={e => { e.preventDefault(); action.mutate({ path: `projects/${P.slug}/saveset`, body: { theme: chosen, name: name || chosen, about }, ok: 'Đã lưu vào thư viện' }) }}>
+          <Field label="Bối cảnh trong video">
+            <Select value={chosen} onChange={e => setTheme(e.target.value)}>
+              {sets.map(s => <option key={s} value={s}>{s}</option>)}
+            </Select>
+          </Field>
+          <Field label="Tên trong thư viện"><Input value={name} onChange={e => setName(e.target.value)} placeholder={chosen} /></Field>
+          <Field label="Cảnh này có gì"><Input value={about} onChange={e => setAbout(e.target.value)} placeholder="ví dụ: chợ đêm ven sông, đèn lồng" required /></Field>
+          <Button type="submit" disabled={action.isPending}>Lưu</Button>
+        </form>
+      </CardContent>
+    </Card>
+  )
+}
+
 function BoardTab({ P }: { P: ProjectFull }) {
   const [zoom, setZoom] = React.useState<string | null>(null)
   const rows = P.checks?.rows ?? []
@@ -194,9 +281,10 @@ function BoardTab({ P }: { P: ProjectFull }) {
   const bad = new Set(fails.map(r => r.group.match(/^cảnh (\w+)/)?.[1]).filter(Boolean) as string[])
   const shots = P.board ?? []
   const lens = shots.map(s => s.t1 - s.t0)
-  if (!P.sheet && !P.checks && !shots.length) return <Card><EmptyState icon={<LayoutGrid />} title="Chưa có board">Board được tạo khi Claude viết xong kịch bản (build.py --board) hoặc sau khi render.</EmptyState></Card>
+  if (!P.sheet && !P.checks && !shots.length && !P.sets?.length) return <Card><EmptyState icon={<LayoutGrid />} title="Chưa có board">Board được tạo khi Claude viết xong kịch bản (build.py --board) hoặc sau khi render.</EmptyState></Card>
   return (
     <div className="grid gap-6">
+      {(P.sets?.length ?? 0) > 0 && <SaveSetCard P={P} />}
       {shots.length > 0 && (
         <Card>
           <CardHeader><div className="flex-1"><CardTitle>Nhịp cảnh</CardTitle><CardDescription>Mỗi khối là một cảnh, rộng theo thời lượng, màu theo cỡ cảnh.</CardDescription></div>

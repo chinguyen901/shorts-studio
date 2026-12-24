@@ -10,9 +10,9 @@ export const DialogClose = D.Close
 export function DialogContent({ className, children, side, ...p }: D.DialogContentProps & { side?: 'right' }) {
   return (
     <D.Portal>
-      <D.Overlay className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] data-[state=open]:animate-in" />
+      <D.Overlay className="fixed inset-0 z-50 bg-[oklch(0.1_0.04_268/0.65)] backdrop-blur-[3px] data-[state=open]:animate-in" />
       <D.Content
-        className={cn('fixed z-50 bg-card border shadow-2xl outline-none flex flex-col',
+        className={cn('surface fixed z-50 bg-card border shadow-2xl outline-none flex flex-col',
           side === 'right' ? 'inset-y-0 right-0 w-full max-w-3xl' : 'left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[calc(100%-2rem)] max-w-xl max-h-[90vh] rounded-xl',
           className)} {...p}>
         {children}

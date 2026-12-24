@@ -1,14 +1,14 @@
 import type { JobKind, JobStatus, ProjectStatus, Level } from './api'
 
 export const STATUS: Record<ProjectStatus, string> = {
-  new: 'Mới', writing: 'Claude đang viết', checking: 'Đang kiểm tra', rendering: 'Đang render', draft: 'Chờ render',
+  pitch: 'Chờ duyệt kịch bản', new: 'Mới', writing: 'Claude đang viết', checking: 'Đang kiểm tra', rendering: 'Đang render', draft: 'Chờ render',
   review: 'Chờ duyệt', changes: 'Cần sửa', approved: 'Đã duyệt', failed: 'Lỗi',
 }
 export const STATUS_TONE: Record<ProjectStatus, Tone> = {
-  new: 'neutral', writing: 'info', checking: 'info', rendering: 'violet', draft: 'neutral', review: 'warning', changes: 'danger', approved: 'success', failed: 'danger',
+  pitch: 'warning', new: 'neutral', writing: 'info', checking: 'info', rendering: 'violet', draft: 'neutral', review: 'warning', changes: 'danger', approved: 'success', failed: 'danger',
 }
 export const KIND: Record<JobKind, string> = {
-  create: 'Viết kịch bản', revise: 'Sửa theo góp ý', render: 'Render', risk: 'Kiểm tra rủi ro', ideas: 'Tìm ý tưởng',
+  pitch: 'Đề xuất kịch bản', create: 'Viết kịch bản', revise: 'Sửa theo góp ý', render: 'Render', risk: 'Kiểm tra rủi ro', ideas: 'Tìm ý tưởng',
   sample: 'Phân tích video mẫu', compare: 'So với video mẫu', lessons: 'Rút bài học',
 }
 export const JST: Record<JobStatus, string> = { queued: 'Đang chờ', running: 'Đang chạy', done: 'Xong', failed: 'Lỗi', cancelled: 'Đã hủy' }

@@ -15,7 +15,8 @@ Cuts and the frames of `shake` impulses are skipped.
 
 Pace and variety, from build/board.json (written by the board: every shot's length, world, angle and the shot size
 as seen - close / medium / full / wide, or the declared detail / pov / ots):
-  slow-open   - shot 1 longer than 1.2 s, or fewer than 2 cuts in the first 5 s
+  slow-open   - shot 1 longer than 1.2 s, or fewer than 2 cuts in the first 5 s ("style": "story": longer than 4.5 s;
+                there also cuts-per-minute outside 20-34 and words-a-minute outside 185-220)
   even        - every cut about the same length (spread under 35 %; riskclip: 65 %): no rhythm
   long        - a shot over 5 s, unless the camera flies (over 6 m of travel, up to 8 s)
   no-tight    - 4 shots in a row without a close, detail, pov or over-the-shoulder shot
@@ -123,6 +124,16 @@ def camera_travel(proj):
     return out
 
 
+def speech_rate(proj):
+    """Words a minute of the narration, pauses included (build/words.json), or None."""
+    try:
+        w = json.loads((proj / "build" / "words.json").read_text(encoding="utf-8"))["words"]
+        span = w[-1]["e"] - w[0]["s"]
+    except (OSError, ValueError, KeyError, IndexError):
+        return None
+    return round(60 * len(w) / span) if span > 5 else None
+
+
 def pace_variety(proj):
     f = proj / "build" / "board.json"
     if not f.exists():
@@ -131,9 +142,19 @@ def pace_variety(proj):
     if not sh:
         return None, None
     L = [max(0.0, s["t1"] - s["t0"]) for s in sh]
+    try:
+        story = json.loads((proj / "spec.json").read_text(encoding="utf-8")).get("style") == "story"
+    except (OSError, ValueError):
+        story = False
     pace = []
     # measured on riskclip (3 M views): first shot 0.9 s, 2 cuts in the first 5 s, then a 7 s fly-over
-    if L[0] > 1.2: pace.append({"shot": sh[0]["id"], "what": "slow-open", "value": round(L[0], 2)})
+    if story:   # a told story: the action gets time to be seen (two reference Shorts: 23 and 32 cuts a minute)
+        rate = 60 * len(L) / max(1e-6, sum(L))
+        if L[0] > 4.5: pace.append({"shot": sh[0]["id"], "what": "slow-open", "value": round(L[0], 2)})
+        if not 20 <= rate <= 34: pace.append({"shot": "-", "what": "cuts-per-minute", "value": round(rate, 1)})
+        wpm = speech_rate(proj)
+        if wpm and not 185 <= wpm <= 220: pace.append({"shot": "-", "what": "words-a-minute", "value": wpm})
+    elif L[0] > 1.2: pace.append({"shot": sh[0]["id"], "what": "slow-open", "value": round(L[0], 2)})
     else:
         n5 = sum(1 for s in sh[1:] if s["t0"] < 5.0)
         if n5 < 2: pace.append({"shot": sh[0]["id"], "what": "slow-open", "value": n5})
@@ -144,7 +165,7 @@ def pace_variety(proj):
     travel = camera_travel(proj)
     for s, l in zip(sh[:-1], L[:-1]):
         # a long shot is fine while the camera flies (riskclip holds a 7 s aerial): over 6 m of travel, up to 8 s
-        if l > 5.0 and not (l <= 8.0 and travel.get(s["id"], 0) > 6.0):
+        if l > (8.0 if story else 5.0) and not (l <= 8.0 and travel.get(s["id"], 0) > 6.0):
             pace.append({"shot": s["id"], "what": "long", "value": round(l, 2)})
     var, run_ = [], 0
     for s in sh:

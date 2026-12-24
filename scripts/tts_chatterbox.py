@@ -11,10 +11,12 @@ Chatterbox (Resemble AI, MIT licence) has no timestamps API, so each sentence is
 times come from faster-whisper, aligned back onto the script words. Without faster-whisper, times are spread by
 syllables inside each sentence (good enough for drafts).
 """
-import difflib, json, pathlib, re, subprocess, sys
+import difflib, faulthandler, json, os, pathlib, re, subprocess, sys
 
 import numpy as np
 import soundfile as sf
+
+faulthandler.enable()   # a native crash then names the line in the job log
 
 try:  # trust the OS certificate store too (company networks that inspect HTTPS with their own CA)
     import truststore; truststore.inject_into_ssl()
@@ -30,9 +32,58 @@ def norm(w):
     return re.sub(r"[^a-z0-9]", "", w.lower())
 
 
+def read_weights_without_mmap():
+    """Windows: memory-mapping the 2 GB weight files in safetensors crashes at random while the model loads (access
+    violation, exit 3221225477). Read them tensor by tensor instead, so that the file is never held twice in memory
+    (reading it whole first ran out of memory on a 16 GB PC). Call before importing chatterbox, which takes load_file
+    by name."""
+    import torch
+    import safetensors.torch as st
+    kinds = {"F64": torch.float64, "F32": torch.float32, "F16": torch.float16, "BF16": torch.bfloat16, "I64": torch.int64,
+             "I32": torch.int32, "I16": torch.int16, "I8": torch.int8, "U8": torch.uint8, "BOOL": torch.bool}
+
+    def load_file(filename, device="cpu"):
+        out = {}
+        with open(filename, "rb") as f:
+            n = int.from_bytes(f.read(8), "little")
+            head = json.loads(f.read(n))
+            for name, info in head.items():
+                if name == "__metadata__":
+                    continue
+                start, end = info["data_offsets"]
+                f.seek(8 + n + start)
+                buf = bytearray(end - start)
+                f.readinto(buf)
+                t = torch.frombuffer(buf, dtype=kinds[info["dtype"]]) if buf else torch.empty(0, dtype=kinds[info["dtype"]])
+                out[name] = t.reshape(info["shape"]).to(device)
+        return out
+
+    st.load_file = load_file
+
+
+def heard_share(model, audio, sr, sent):
+    """How well speech-to-text hears the sentence back: low means words were slurred, or extra noises were added."""
+    a16 = np.interp(np.arange(0, len(audio), sr / 16000), np.arange(len(audio)), audio).astype(np.float32)
+    segs, _ = model.transcribe(a16, language="en", beam_size=5, vad_filter=False)
+    said = [norm(w) for w in sent.split() if norm(w)]
+    got = [norm(w) for s in segs for w in s.text.split() if norm(w)]
+    hit = sum(b.size for b in difflib.SequenceMatcher(None, said, got, autojunk=False).get_matching_blocks())
+    return hit / max(1, len(said), len(got))   # extra words count against it too
+
+
+def checker():
+    try:
+        from faster_whisper import WhisperModel
+        return WhisperModel("base.en", device="cpu", compute_type="int8")
+    except ImportError:
+        return None
+
+
 def synth(text, v):
     """Generate sentence by sentence. Returns (audio, sr, fallback word timings)."""
     import torch
+    if os.name == "nt":
+        read_weights_without_mmap()
     from chatterbox.tts import ChatterboxTTS
     dev = v.get("device") or ("cuda" if torch.cuda.is_available() else "cpu")
     print("chatterbox device:", dev, flush=True)
@@ -44,13 +95,26 @@ def synth(text, v):
     sents = [s for s in re.split(r"(?<=[.!?])\s+", text.strip()) if s.strip()]
     per = v.get("sentences") if len(v.get("sentences") or []) == len(sents) else None   # tone per sentence (tts.py)
     audio, words, t = [], [], 0.0
+    ear, doubtful = checker(), []
     for i, sent in enumerate(sents):
         if v.get("seed") is not None:
             torch.manual_seed(int(v["seed"]) + i)
         q = per[i] if per else v
         kw = dict(exaggeration=q.get("exaggeration", 0.5), cfg_weight=q.get("cfg_weight", 0.5), temperature=q.get("temperature", 0.8))
         if ref: kw["audio_prompt_path"] = str(ref)
-        a = model.generate(sent, **kw).squeeze(0).detach().cpu().numpy().astype(np.float32)
+        best, share = None, -1.0
+        for take in range(4):   # a garbled take is made again with another seed; the clearest one is kept
+            if take and v.get("seed") is not None:
+                torch.manual_seed(int(v["seed"]) + i + 1000 * take)
+            cand = model.generate(sent, **kw).squeeze(0).detach().cpu().numpy().astype(np.float32)
+            got = heard_share(ear, cand, sr, sent) if ear else 1.0
+            if got > share:
+                best, share = cand, got
+            if share >= 0.85:
+                break
+        a = best
+        if share < 0.85:
+            doubtful.append(f"{sent} (heard {share:.0%})")
         idx = np.where(np.abs(a) > 0.01)[0]
         a = a[max(0, idx[0] - int(0.01 * sr)): idx[-1] + int(0.02 * sr)] if len(idx) else a
         dur = len(a) / sr
@@ -62,6 +126,8 @@ def synth(text, v):
         gap = (per[i].get("gap", 0.28) if per else 0.28) if sent[-1] in ".!?" else 0.12
         audio += [a, np.zeros(int(gap * sr), np.float32)]; t += dur + gap
         print(f"  [{i + 1}/{len(sents)}] {dur:.1f}s {('(' + per[i]['tone'] + ') ') if per else ''} {sent[:60]}", flush=True)
+    for s in doubtful:
+        print("  CHECK BY EAR:", s, flush=True)
     return np.concatenate(audio), sr, words
 
 
@@ -112,7 +178,7 @@ def main(job, out_wav, words_out):
     out_wav = pathlib.Path(out_wav)
     raw = out_wav.with_name("voice_raw.wav")
     sf.write(str(raw), audio, sr)
-    speed = float(v.get("chatterbox_speed", 1.08))   # 180-200 word scripts fit 60 s
+    speed = float(v.get("chatterbox_speed", 1.0))   # an easy pace: the video runs longer rather than the voice faster
     af = ["-af", f"atempo={speed}"] if abs(speed - 1.0) > 1e-3 else []
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(raw), *af, "-ac", "1", "-ar", "48000", str(out_wav)], check=True)
     if af:

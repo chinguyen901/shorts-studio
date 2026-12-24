@@ -43,7 +43,7 @@ Then:
 2. Copy `channel.example.json` to `channel.json` and fill in your channel name and avatar path. Setup does this
    copy for you if the file is missing.
 3. Start the dashboard: double-click `start-dashboard.bat`, or run `python dashboard/server.py`. It opens at
-   http://127.0.0.1:8765.
+   http://127.0.0.1:8765. Its Claude jobs (and the worker's) use Sonnet; set `MRS_CLAUDE_MODEL` to use another model.
 
 ElevenLabs is optional. To use it, set the key yourself as an environment variable (`ELEVENLABS_API_KEY`). It never goes
 into a file in this folder.
@@ -55,7 +55,9 @@ In Claude Code:
 - `/findstory <topic>` suggests candidate stories with sources and a story score.
 - `/makevideo <story>` makes the whole video in `videos/<slug>/`.
 
-Or use the dashboard: Ideas → Brief → Render → Review → Revise.
+Or use the dashboard: Ideas → Brief → **approve a script** → Render → Review → Revise. After the brief, Claude proposes 1-2
+scripts (model Opus; set `MRS_PITCH_MODEL` to use another) and builds the video only when you approve one. Untick the
+approval box in the dialog to have it made in one pass.
 
 To learn from a Short that did well:
 
@@ -142,7 +144,8 @@ Khóa ElevenLabs không bắt buộc. Nếu dùng, anh tự đặt biến môi t
 vào file trong thư mục này.
 
 **Dùng:** trong Claude Code gõ `/findstory <chủ đề>` để tìm chuyện, rồi `/makevideo <chuyện>` để làm video. Cũng có thể
-làm tất cả trên dashboard.
+làm tất cả trên dashboard: điền chủ đề (kèm link nếu có) → Claude đề xuất 1–2 kịch bản → bạn duyệt → tự dựng và render →
+bạn duyệt video hoặc góp ý sửa.
 
 **Học từ video thành công:** trên trang **Video mẫu** của dashboard:
 
@@ -173,3 +176,10 @@ Các bước (chi tiết ở mục *Web dashboard* phía trên):
 
 Khóa chỉ đặt trong Vercel và trong biến môi trường của máy. Không ghi vào file trong repo, không dán vào chat.
 Không chạy cùng lúc dashboard offline và worker trên một thư mục dữ liệu.
+
+## Làm video từ video tham khảo
+
+Trong **Tạo video mới**, chọn file video (hoặc dán đường dẫn khi chạy trên máy). Máy nghe lời bằng faster-whisper, không tốn
+token (cài một lần: `py -3 -m pip install faster-whisper`), rồi Claude đề xuất kịch bản để bạn duyệt. Không tích "video của
+tôi / được phép" thì Claude chỉ lấy chủ đề, sự kiện và cách kể; thẻ kịch bản hiện phần trăm trùng câu chữ (chỉ đo được khi
+bản gốc nói tiếng Anh).

@@ -3,9 +3,9 @@
 import { useQuery, useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
-export type ProjectStatus = 'new' | 'writing' | 'checking' | 'rendering' | 'draft' | 'review' | 'changes' | 'approved' | 'failed'
+export type ProjectStatus = 'pitch' | 'new' | 'writing' | 'checking' | 'rendering' | 'draft' | 'review' | 'changes' | 'approved' | 'failed'
 export type JobStatus = 'queued' | 'running' | 'done' | 'failed' | 'cancelled'
-export type JobKind = 'create' | 'revise' | 'render' | 'risk' | 'ideas' | 'sample' | 'compare' | 'lessons'
+export type JobKind = 'pitch' | 'create' | 'revise' | 'render' | 'risk' | 'ideas' | 'sample' | 'compare' | 'lessons'
 export type Level = 'ok' | 'warn' | 'high'
 
 export interface Status {
@@ -37,13 +37,19 @@ export interface BoardShot {
 }
 export interface Story { total?: number; concept?: string; hook_type?: string; reveal_at?: number; score?: Record<string, number> }
 
+export interface Pitch {
+  title: string; hook?: string; script: string; script_vi?: string; visuals?: string[]; score?: Record<string, number>; total?: number
+  concept?: string; sources?: ({ title?: string; url?: string; fact?: string } | string)[]; risk?: Level; risk_vi?: string; ref?: { own: boolean; overlap: number | null }
+}
+
 export interface ProjectDetail extends ProjectSummary {
-  brief: { topic?: string; length?: number; themes?: string; tone?: string; voice?: string; provider?: string; notes?: string; draftVoice?: boolean }
+  brief: { topic?: string; links?: string; length?: number; themes?: string; tone?: string; voice?: string; provider?: string; notes?: string; draftVoice?: boolean }
   history: HistoryItem[]; script: string; shots: number; voice: { provider?: string; voice?: string; ref_audio?: string }
   music: string | null; publish: { title?: string; description?: string; hashtags?: string[] }; sources: string
   stills: string[]; jobs: Job[]; approved_version?: number | null; credits: string; sheet: string | null
   checks: { passed: boolean; rows: CheckRow[] } | null
-  board?: BoardShot[]; story_info?: Story | null
+  board?: BoardShot[]; sets?: string[]; story_info?: Story | null
+  pitches?: Pitch[]; picked?: { title: string; script: string; edited: boolean } | null
 }
 // detail() returns versions as a list (summary() as a count): keep both readable
 export type ProjectFull = Omit<ProjectDetail, 'versions'> & { versions: Version[] }
@@ -116,7 +122,7 @@ export function useAction() {
 }
 
 /** Upload a reference video. Offline: raw bytes to server.py. Web: a signed R2 PUT URL, then register it. */
-export async function uploadSample(name: string, file: File, mode: Status['mode'], onProgress?: (p: number) => void) {
+export async function uploadSample(name: string, file: File, mode: Status['mode'], onProgress?: (p: number) => void, measure = false) {
   const put = (url: string, headers: Record<string, string> = {}) => new Promise<any>((res, rej) => {
     const x = new XMLHttpRequest(); x.open(mode === 'web' ? 'PUT' : 'POST', url)
     Object.entries(headers).forEach(([k, v]) => x.setRequestHeader(k, v))
@@ -128,7 +134,7 @@ export async function uploadSample(name: string, file: File, mode: Status['mode'
   if (mode === 'web') {
     const u = await api<{ url: string; key: string }>('samples/upload-url', { name, file: file.name, size: file.size, type: file.type })
     await put(u.url, { 'Content-Type': file.type || 'video/mp4' })
-    return api<{ name: string; job: string }>('samples', { name, key: u.key })
+    return api<{ name: string; job: string }>('samples', { name, key: u.key, measure })
   }
-  return put(`/api/samples/upload?name=${encodeURIComponent(name)}&file=${encodeURIComponent(file.name)}`)
+  return put(`/api/samples/upload?name=${encodeURIComponent(name)}&file=${encodeURIComponent(file.name)}${measure ? '&measure=1' : ''}`)
 }

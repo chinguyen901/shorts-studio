@@ -105,7 +105,7 @@ class Worker:
                     self.c.download(body["key"], dst)
                     try: self.c.delete(body["key"])
                     except Exception: pass
-                    body = {"name": name, "path": str(dst)}
+                    body = {"name": name, "path": str(dst), "measure": body.get("measure")}
                 code, out = S.apply_action(parts, body)
             except Exception as e:
                 traceback.print_exc(); code, out = 500, {"error": str(e)}
@@ -174,7 +174,7 @@ class Worker:
             if not d.is_dir() or not S.re.fullmatch(r"[a-z0-9][a-z0-9-]*", d.name): continue
             seen.append(d.name)
             with S.LOCK: js = [(j["id"], j["status"]) for j in S.JOBS if j["slug"] == d.name]
-            files = [d, d / "review.json", d / "spec.json", d / "story.json", d / "risk.json", d / "publish.json", d / "sources.md",
+            files = [d, d / "review.json", d / "spec.json", d / "story.json", d / "risk.json", d / "publish.json", d / "sources.md", d / "pitches.json",
                      d / "build/checks.json", d / "build/board.json", d / "stills", d / "versions", d / "stills/board.jpg"]
             sig = self.signature(files) + json.dumps(js)
             if self.sigs.get("p:" + d.name) == sig: continue

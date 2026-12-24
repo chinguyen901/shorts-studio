@@ -5,6 +5,12 @@ the lessons that can be acted on. `scripts/analyze.py` measures a reference clip
 loudness) into `<data>/samples/<name>/profile.json`; `analyze.py --compare <project> <name>` scores one of our videos
 against it. Add new lessons at the top.
 
+## Two "story in actions" Shorts (74 s each): the current standard
+
+Measured: 23 and 32 cuts a minute, mean brightness 0.44 and 0.52, no dark shots, 192 and 216 words a minute. Every
+sentence is visible on screen, one place, things keep their state, a catchphrase, a twist. Where this differs from the
+riskclip notes below (first shot, cut speed, 60 s), this section wins.
+
 ## riskclip (3 M views): police put spikes on steering wheels
 
 Compared with "The Robbery That Became Scrap Paper". Loudness is equal (−14.2 LUFS). The gap is in the places below.
@@ -24,7 +30,7 @@ rebuilt standard (`--compare`):
 
 Still to fix in the next videos:
 - **Vary the shot lengths more.** Use 0.7-1 s punches next to one 5-8 s camera flight.
-- **Write denser scripts:** 190-215 words. Do not speed the voice up instead.
+- **Write denser scripts.** Do not speed the voice up instead.
 
 1. **Story.**
    - The first line is a paradox that the viewer wants resolved, and the answer comes late.

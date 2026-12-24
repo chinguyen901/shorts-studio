@@ -46,7 +46,7 @@ export function ActiveJob({ jobs }: { jobs: Job[] }) {
   const j = [...jobs].reverse().find(isOpen)
   if (!j) return null
   return (
-    <div className="rounded-lg border border-info/30 bg-info/[0.06] px-4 py-3.5 mb-5">
+    <div className="surface rounded-lg border border-primary/40 bg-card px-4 py-3.5 mb-5">
       <div className="flex items-center gap-3 mb-2.5">
         <span className="font-medium">{KIND[j.kind]}</span>
         <JobBadge s={j.status} />

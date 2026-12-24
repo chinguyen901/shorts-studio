@@ -1,6 +1,6 @@
 # Story formula (true-story cartoon Shorts)
 
-Length **60 s** including pauses, **190-215 words**, told by a gripping storyteller talking to a friend. Present tense,
+Length **60-70 s** including pauses, **200-235 words**, read at an easy 185-220 words a minute, told by a gripping storyteller talking to a friend. Present tense,
 contractions (it's, they'd, won't), and now and then straight to the viewer ("you"). No dates in the hook, at most one
 name, one exact number in the setup.
 
@@ -31,11 +31,36 @@ weak. New angle: **"If you can't get it back, make it worthless"**: relatable 4 
 - Line 1 is a **paradox or a question**, never the answer: "A gang steals twenty-six and a half million pounds. Weeks
   later, most of it is worthless, and nobody ever touched it." Not: "...and the bank prints new money to make it useless."
 - **Hide the answer until 70-80 % of the video** (`reveal_at` in `story.json`). Everything before it builds the question.
-- **Shot 1 lasts under 1.2 s** and is the strangest picture of the story, close up. Then at least two more cuts inside
-  the first 5 s (riskclip: 0.9 s, 1.3 s, then a 7 s fly-over that never stops moving).
+- **Shot 1 is already in motion:** the problem happens on screen while the first line is said (template C: up to 4.5 s).
+  Templates A and B: under 1.2 s, then at least two more cuts inside the first 5 s.
 - No date, no name, no "this is the story of" in the first line.
 
-## 3. Two templates
+## 3. Three templates
+
+**C. Story in actions (the default).** The viewer could follow it with the sound off.
+- **Every sentence is something we can see:** someone does it, or a thing changes. No sentence that only explains.
+- **One main place** with 2-3 corners of it. Things keep their state (the missing slice is still missing).
+- **A simple want and an obstacle**, then **three escalations**, each visibly bigger than the last.
+- **A catchphrase** the character says in their own voice 2-3 times; the last time it means something new.
+- **A twist** at 70-85 % that the pictures had prepared, then an ending that loops back to the first shot.
+
+True stories are told this way too (facts still need two sources). A topic with nothing to check may be an original
+story: say it is fiction. Never copy another channel's story or set-up.
+
+| Beat | Share | What happens |
+|---|---|---|
+| Problem | 0-10 % | It happens on screen; who did it is hidden. Catchphrase. |
+| Try 1, 2, 3 | 10-60 % | A bigger fix each time, the same result, one new funny detail each. |
+| The night / the moment | 60-70 % | Short punches, 2-4 words each, while something approaches. |
+| Twist | 70-85 % | Who or what it really was. |
+| New order + loop | 85-100 % | What they do with it, then the opening image and the catchphrase again. |
+
+Example (195 words, 61 s, `examples/junes-cake`): "Every morning, one slice of her cake is gone." → the slam and
+"Nobody touches my cake!" → a bigger cake with a cow bell → a car-sized cake with mousetraps and a nervous goose → a
+cake taller than the house with a moat and a tower → at midnight someone walks in: it is June, sleepwalking → she sells
+tickets → she wakes up rich and slams the table.
+
+Use A or B when the story is an idea or a feud that needs explaining:
 
 **A. Six beats (a story with a doubter):** the table below. Use it when the story has a hero, a mocker and a twist.
 
@@ -70,7 +95,7 @@ main voice. Rules:
 
 `hook_type`: `paradox`, `question` or `other`. `reveal_at`: share of the script's words before the answer is first
 said. The dashboard warns when the total is under 17, the hook is `other`, `reveal_at` is under 0.65, or shot 1 is
-longer than 1.2 s.
+longer than 1.2 s (4.5 s with `"style": "story"`).
 
 ## Six-beat template
 
@@ -83,7 +108,7 @@ longer than 1.2 s.
 | 5. "You see," | 43-51 s | 22-28 | The trick explained once, through something the viewer has done themselves. |
 | 6. Payoff | 51-60 s | 20-26 | The reveal lands on the mocker. The final line is the biggest reveal. No moral after it. |
 
-For a 30 s video aim for 95-105 words, for 45 s 145-160 words (shrink every beat in proportion).
+For a 30 s video aim for 95-105 words, for 45 s 145-160 words; 200-235 for 60-70 s (scale every beat in proportion).
 
 ## Writing rules
 
@@ -118,10 +143,8 @@ per video, better never. No moral or lesson after the payoff. No date as the fir
 - Eleven v3 audio tags may be used sparingly for delivery: `[whispers]`, `[laughs]`, `[sarcastic]`, `[excited]`.
   They are spoken as direction and stripped from captions. Max 2-3 per video.
 - Put a `[[MARK]]` where shots change: about every 10-18 words, always at a sentence or clause break, never inside a word.
-- Pace: 190-215 words in 60 s, about 3.4 words per second with pauses (riskclip, 3 M views, runs at 225 a minute;
-  write a denser script rather than speeding the voice). Voice speed defaults to `chatterbox_speed` 1.08 and
-  Kokoro `speed` 1.12 (`references/voice.md`). Listen to the Kokoro draft: if it runs over 60 s, cut words. Never push
-  the speed above 1.15.
+- Pace: 200-235 words in 60-70 s, 185-220 words a minute. `chatterbox_speed` 1.0 (`references/voice.md`). If it runs
+  over 70 s, cut words; never raise the voice speed to fit, and never stretch a thin story to fill time.
 
 ## Before and after
 
@@ -185,7 +208,7 @@ is turned around by the last line; the locks-and-keys comparison is the takeaway
 
 ## Shot planning (per beat)
 
-- Hook: under 1.2 s, tight, the strangest picture mid-action (prop animation + dust/sfx), then fast cuts.
+- Hook: the problem mid-action (prop animation + sfx); template C may hold it up to 4.5 s, A and B under 1.2 s.
 - Setup: one wide/high establishing shot of the world, then medium shots.
 - Mocker: close-up, low angle, `smug`/`laugh` expression, maybe `point`.
 - Escalation: same location, bigger each time (more props, crowd grows, sign counter changes).

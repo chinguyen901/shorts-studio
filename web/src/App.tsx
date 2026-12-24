@@ -30,7 +30,7 @@ function Health({ s, onSetup }: { s?: Status; onSetup: () => void }) {
     [s.pylibs, 'Thư viện Python'], ...(s.windows ? [[s.gitbash, 'Git for Windows'] as [boolean, string]] : []), [s.chatterbox, 'Giọng Chatterbox']]
   const missing = rows.filter(r => !r[0]).length
   return (
-    <div className="mx-2 rounded-lg border bg-card p-3 text-xs">
+    <div className="surface mx-3 rounded-lg border bg-card p-3 text-xs">
       <div className="mb-2 flex items-center gap-2 font-medium">
         {web ? <Cloud className="size-3.5" /> : <HardDrive className="size-3.5" />}
         {web ? 'Worker trên máy' : 'Máy này'}
@@ -42,7 +42,7 @@ function Health({ s, onSetup }: { s?: Status; onSetup: () => void }) {
             {rows.map(([ok, l]) => <div key={l} className="flex items-center gap-2"><span className={cn('size-1.5 rounded-full', ok ? 'bg-success' : 'bg-danger')} /><span className={ok ? 'text-muted-foreground' : ''}>{l}</span></div>)}
           </div>}
       <button onClick={onSetup} className={cn('mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-md py-1.5 font-medium transition-colors cursor-pointer',
-        missing ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'bg-muted hover:bg-accent')}>
+        missing ? 'glow bg-primary text-primary-foreground' : 'bg-muted hover:bg-accent')}>
         <CircleHelp className="size-3.5" />{missing ? `Thiếu ${missing} mục · hướng dẫn` : 'Hướng dẫn cài đặt'}
       </button>
     </div>
@@ -82,18 +82,18 @@ export default function App() {
 
   const links: [string, string, React.ElementType, number?][] = [['/', 'Dự án', Clapperboard], ['/ideas', 'Tìm ý tưởng', Lightbulb], ['/samples', 'Video mẫu', Target], ['/queue', 'Hàng đợi', ListTodo, open]]
   const sidebar = (
-    <aside className="flex h-full w-60 flex-col gap-1 border-r bg-sidebar py-4">
+    <aside className="flex h-full w-60 flex-col gap-1 overflow-y-auto scrollbar-thin border-r bg-sidebar/85 py-4 backdrop-blur">
       <Link to="/" className="mb-5 flex items-center gap-2.5 px-5">
-        <div className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm"><Clapperboard className="size-4" /></div>
+        <div className="glow grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground"><Clapperboard className="size-4" /></div>
         <div className="leading-tight"><div className="font-semibold tracking-tight">Shorts Studio</div><div className="text-[11px] text-muted-foreground">Video ngắn · kiểm tra rủi ro</div></div>
       </Link>
       <div className="px-3 pb-3"><Button className="w-full" onClick={() => ui.openCreate()}><Plus />Tạo video mới</Button></div>
       <div className="px-5 pb-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground/80">Studio</div>
       <nav className="grid gap-0.5 px-3">
         {links.map(([to, l, I, n]) => (
-          <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => cn('flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13.5px] transition-colors',
-            isActive || (to === '/' && loc.pathname.startsWith('/p/')) ? 'bg-accent font-medium text-foreground' : 'text-muted-foreground hover:bg-accent/70 hover:text-foreground')}>
-            <I className="size-4" />{l}{n ? <span className="ml-auto rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground tabular-nums">{n}</span> : null}
+          <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => cn('flex items-center gap-2.5 rounded-full px-3.5 py-2 text-[13.5px] transition-colors',
+            isActive || (to === '/' && loc.pathname.startsWith('/p/')) ? 'glow bg-primary font-medium text-primary-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground')}>
+            <I className="size-4" />{l}{n ? <span className="ml-auto rounded-full bg-background/80 px-1.5 text-[11px] font-semibold text-foreground tabular-nums">{n}</span> : null}
           </NavLink>))}
       </nav>
       <div className="mt-auto grid gap-2">
@@ -109,10 +109,11 @@ export default function App() {
         <div className="sticky top-0 hidden h-screen lg:block">{sidebar}</div>
         {nav && <div className="fixed inset-0 z-40 lg:hidden"><div className="absolute inset-0 bg-black/40" onClick={() => setNav(false)} /><div className="relative h-full w-60">{sidebar}</div></div>}
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur lg:px-8">
+          <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/70 px-4 backdrop-blur-md lg:px-8">
             <Button variant="ghost" size="icon-sm" className="lg:hidden" onClick={() => setNav(true)}><Menu /></Button>
             <Crumbs />
             <div className="flex-1" />
+            {open > 0 && <Link to="/queue" className="flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs font-medium whitespace-nowrap"><span className="size-1.5 animate-pulse rounded-full bg-info" />{open} việc đang chạy</Link>}
             <Tip content={dark ? 'Giao diện sáng' : 'Giao diện tối'}><Button variant="ghost" size="icon-sm" onClick={() => setDark(!dark)}>{dark ? <Sun /> : <Moon />}</Button></Tip>
             {status.data?.mode === 'web' && <Tip content="Đăng xuất"><Button variant="ghost" size="icon-sm" onClick={() => api('auth/logout', {}).finally(() => location.reload())}><LogOut /></Button></Tip>}
           </header>

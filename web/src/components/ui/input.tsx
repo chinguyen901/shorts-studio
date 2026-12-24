@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 
-const field = 'w-full rounded-md border border-input bg-card px-3 text-sm shadow-xs outline-none transition-colors placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25 disabled:opacity-50'
+const field = 'w-full rounded-md border border-input bg-background/60 px-3 text-sm shadow-xs outline-none transition-colors placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25 disabled:opacity-50'
 
 export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(({ className, ...p }, ref) =>
   <input ref={ref} className={cn(field, 'h-9 file:mr-3 file:border-0 file:bg-transparent file:text-sm file:font-medium', className)} {...p} />)
@@ -34,7 +34,7 @@ export function Check({ checked, onChange, children, className }: { checked: boo
 export function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button type="button" onClick={onClick}
-      className={cn('rounded-full border px-3 py-1 text-[12.5px] transition-colors cursor-pointer', on ? 'bg-foreground text-background border-foreground' : 'bg-card hover:bg-accent')}>
+      className={cn('rounded-full border px-3 py-1 text-[12.5px] transition-colors cursor-pointer', on ? 'glow bg-primary text-primary-foreground border-primary' : 'bg-card/60 hover:bg-accent')}>
       {children}
     </button>
   )

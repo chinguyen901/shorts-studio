@@ -3,49 +3,60 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* shadcn-style tokens: neutral zinc surfaces, one warm accent (the studio orange) */
+/* shadcn-style tokens: midnight-navy studio, one electric-blue accent with a soft glow */
 :root {
-  --background: oklch(0.985 0.002 90);
-  --foreground: oklch(0.21 0.006 286);
+  --background: oklch(0.968 0.01 262);
+  --foreground: oklch(0.23 0.05 266);
   --card: oklch(1 0 0);
   --card-foreground: var(--foreground);
   --popover: oklch(1 0 0);
-  --muted: oklch(0.965 0.003 286);
-  --muted-foreground: oklch(0.52 0.012 286);
-  --border: oklch(0.915 0.004 286);
-  --input: oklch(0.89 0.005 286);
-  --ring: oklch(0.66 0.18 38);
-  --primary: oklch(0.64 0.19 37);
+  --muted: oklch(0.952 0.014 262);
+  --muted-foreground: oklch(0.49 0.04 264);
+  --border: oklch(0.895 0.024 262);
+  --input: oklch(0.86 0.03 262);
+  --ring: oklch(0.55 0.19 259);
+  --primary: oklch(0.54 0.2 260);
   --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.96 0.004 286);
+  --secondary: oklch(0.945 0.018 262);
   --secondary-foreground: var(--foreground);
-  --accent: oklch(0.955 0.005 286);
-  --sidebar: oklch(0.975 0.003 286);
-  --success: oklch(0.6 0.13 155);
-  --warning: oklch(0.72 0.15 70);
-  --danger: oklch(0.6 0.21 25);
-  --info: oklch(0.6 0.15 250);
-  --violet: oklch(0.58 0.2 295);
+  --accent: oklch(0.945 0.022 262);
+  --sidebar: oklch(0.99 0.004 262);
+  --success: oklch(0.56 0.13 160);
+  --warning: oklch(0.68 0.15 70);
+  --danger: oklch(0.57 0.21 18);
+  --info: oklch(0.56 0.12 225);
+  --violet: oklch(0.55 0.2 295);
+  --glow: oklch(0.6 0.2 258 / 0.28);
+  --surface-top: oklch(1 0 0);
+  --surface-bottom: oklch(0.992 0.005 262);
+  --chart-1: #2a78d6;
+  --chart-2: #d4497a;
 }
 .dark {
-  --background: oklch(0.155 0.004 286);
-  --foreground: oklch(0.96 0.002 286);
-  --card: oklch(0.195 0.005 286);
+  --background: oklch(0.165 0.043 268);
+  --foreground: oklch(0.955 0.012 255);
+  --card: oklch(0.225 0.057 268);
   --card-foreground: var(--foreground);
-  --popover: oklch(0.21 0.006 286);
-  --muted: oklch(0.245 0.006 286);
-  --muted-foreground: oklch(0.69 0.012 286);
-  --border: oklch(0.29 0.006 286);
-  --input: oklch(0.33 0.007 286);
-  --primary: oklch(0.68 0.18 40);
-  --secondary: oklch(0.255 0.006 286);
-  --accent: oklch(0.26 0.007 286);
-  --sidebar: oklch(0.175 0.005 286);
-  --success: oklch(0.7 0.14 155);
-  --warning: oklch(0.79 0.14 75);
-  --danger: oklch(0.68 0.19 25);
-  --info: oklch(0.7 0.13 250);
-  --violet: oklch(0.7 0.16 295);
+  --popover: oklch(0.245 0.06 268);
+  --muted: oklch(0.275 0.058 266);
+  --muted-foreground: oklch(0.735 0.045 258);
+  --border: oklch(0.355 0.075 263);
+  --input: oklch(0.41 0.085 262);
+  --ring: oklch(0.72 0.17 245);
+  --primary: oklch(0.63 0.19 256);
+  --secondary: oklch(0.285 0.065 266);
+  --accent: oklch(0.3 0.072 264);
+  --sidebar: oklch(0.19 0.05 268);
+  --success: oklch(0.76 0.15 165);
+  --warning: oklch(0.82 0.14 80);
+  --danger: oklch(0.7 0.18 15);
+  --info: oklch(0.79 0.12 220);
+  --violet: oklch(0.73 0.15 298);
+  --glow: oklch(0.66 0.2 255 / 0.45);
+  --surface-top: oklch(0.245 0.064 267);
+  --surface-bottom: oklch(0.208 0.052 269);
+  --chart-1: #3987e5;
+  --chart-2: #d55181;
 }
 
 @theme inline {
@@ -71,18 +82,28 @@
   --color-danger: var(--danger);
   --color-info: var(--info);
   --color-violet: var(--violet);
-  --radius-lg: 0.75rem;
-  --radius-md: 0.55rem;
-  --radius-sm: 0.4rem;
+  --radius-lg: 1rem;
+  --radius-md: 0.7rem;
+  --radius-sm: 0.45rem;
 }
 
 @layer base {
   * { @apply border-border; }
   html { font-feature-settings: "cv11", "ss01"; }
-  body { @apply bg-background text-foreground antialiased text-[14px]; }
+  body {
+    @apply bg-background text-foreground antialiased text-[14px];
+    background-image: radial-gradient(900px 520px at 12% -8%, color-mix(in oklch, var(--primary) 16%, transparent), transparent 70%),
+      radial-gradient(760px 480px at 105% 12%, color-mix(in oklch, var(--info) 10%, transparent), transparent 70%);
+    background-attachment: fixed;
+  }
   ::selection { background: color-mix(in oklch, var(--primary) 30%, transparent); }
 }
 
 .scrollbar-thin { scrollbar-width: thin; }
 
 @keyframes slide { 0% { transform: translateX(-100%) } 100% { transform: translateX(300%) } }
+
+/* cards: a faint vertical gradient and a lit top edge */
+.surface { background-image: linear-gradient(180deg, var(--surface-top), var(--surface-bottom)); box-shadow: 0 10px 30px -18px oklch(0.2 0.08 268 / 0.55), inset 0 1px 0 oklch(1 0 0 / 0.05); }
+/* the selected or primary thing: electric gradient with a soft halo */
+.glow { background-image: linear-gradient(135deg, color-mix(in oklch, var(--primary) 92%, var(--info)), color-mix(in oklch, var(--primary) 85%, var(--violet))); box-shadow: 0 6px 20px -6px var(--glow); }
