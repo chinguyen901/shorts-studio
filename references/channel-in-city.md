@@ -37,6 +37,10 @@ Every In City episode draws its people in the chibi style: `"characters": "chibi
 Never draw a logo or lettering on him. He is the narration voice: do **not** put his words in `{{hero: ...}}`; only other
 characters speak in `{{id: ...}}` lines. While the narrator talks his mouth stays closed; he acts the line.
 
+## Every episode
+First-person shots with the narrator's hands at the discoveries; for mystery and horror a cold, unstable set and the
+suspense sound layer (`production.md`). Set `"transition": "cut"`.
+
 ## Spec header for every episode
 `"series": "in-city", "genre": "mystery" | "horror" | "comedy", "style": "story", "characters": "chibi"`
 

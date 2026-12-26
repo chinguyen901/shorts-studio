@@ -94,6 +94,20 @@ seconds from the start of that shot.
 }
 ```
 
+## First person, handheld, dread sounds
+```json
+{"size": "pov", "angle": "eye", "dof": false,
+ "camera": {"from": [0, 1.9, 4], "to": [0, 1.9, 2], "look_from": [0, 1.5, -4], "look_to": [0, 1.5, -6], "fov": 62,
+            "handheld": {"walk": true}},                    // breathing drift; walk adds step bob and sway
+ "hands": {"pose": "phone", "lines": ["FLOOR 13"], "tremble": 0.4},
+ "sfx": [{"type": "breath", "t": 0, "d": 3, "rate": 0.6, "gain": 0.5}]}
+```
+- `hands.pose`: empty, phone (`lines`, `title`), bag, photo, knock (`t` = first rap), reach (`t`); colours come from the
+  cast member `hands.who` (default `hero`).
+- Ambient sounds (need `d`): `breath` (`rate` breaths a second), `drone`, `buzz`, `creak`, `heartbeat`. A gain of 1
+  peaks about three times the voice level.
+- `"transition": "cut"` at the top makes hard cuts the default.
+
 ## Acting tips (what makes it feel alive)
 
 - Give every visible character an action; change it every 0.8-1.5 s on the beat of the narration

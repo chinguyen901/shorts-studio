@@ -11,6 +11,6 @@ To check visuals, run build.py --board and read stills/board_checks.txt first, t
 Change only what the feedback asks; keep the script and voice unless a fact is wrong (then re-check sources).
 Re-render with --skip-voice when the script did not change. Look only at stills of shots you changed, at most 8 images per check.
 Follow references/monetization-policy.md: if the script or story changes, run its POLICY GATE again, update policy_gate.md, references/episode-log.md and references/story-bible.md.
-Follow references/animation.md and references/directing.md for any shot you change and keep shotlist.md up to date.
+Follow references/production.md, references/animation.md and references/directing.md for any shot you change and keep shotlist.md up to date.
 Never write API keys into files. Never use another channel's name, handle or logo.
 Finish with: what changed, what you could not do (and which engine feature is missing), the output video path.

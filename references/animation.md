@@ -63,9 +63,9 @@ Watch the rendered clip, not only stills: motion cannot be judged from a board. 
 | walk and run cycle with planted feet, arm swing, lean | yes |
 | breathing idle, automatic blink, lip sync, hair lag, `look_at` | yes |
 | jump with crouch and landing | yes |
-| acceleration and deceleration of walk / run | **no**: constant speed, stops dead |
-| blending from one action to the next | **no**: the pose switches at once |
-| gradual change of expression | **no**: switches at once |
-| eyes leading the head, weight shifts, breathing while acting | partly |
+| acceleration and deceleration of walk / run | yes (chibi) |
+| blending from one action to the next | yes (chibi), arms, body and head |
+| gradual change of expression | yes (chibi), with a blink when the eye shape changes |
+| eyes leading the head, weight shifts, breathing while acting | yes for `look_at` and `look_around`; weight shifts (chibi) |
 | pose carried over to the next shot | by hand in the spec only |
 | fingers wrapping an object | first-person hands only; chibi hands are round |

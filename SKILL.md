@@ -24,6 +24,10 @@ yourself, write `shotlist.md`, and run its self-check before rendering. Where it
 Follow `references/animation.md` for how every character moves, reacts and handles things; run its quality check on the
 rendered clip.
 
+## Production standard (mandatory, In City)
+
+Follow `references/production.md`: set quality, colour, first person with hands, suspense sound and the review order.
+
 ## Default channel: In City
 
 Unless the user asks for a true story or names another channel, make an **In City** episode: read

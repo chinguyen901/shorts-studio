@@ -506,7 +506,7 @@ def policy(p=None):
     text = (f"MANDATORY: read {SK}/references/monetization-policy.md, {SK}/references/story-bible.md and {SK}/references/episode-log.md "
             "and follow the policy; compare the idea with the log; never deliver anything that fails the POLICY GATE. ")
     if p is not None:
-        text += (f"Direct every shot by {SK}/references/directing.md (your own camera decisions, never ask), move characters by {SK}/references/animation.md and write {p.as_posix()}/shotlist.md. ")
+        text += (f"Direct every shot by {SK}/references/directing.md (your own camera decisions, never ask), meet {SK}/references/production.md, move characters by {SK}/references/animation.md and write {p.as_posix()}/shotlist.md. ")
         text += (f"Write the gate to {p.as_posix()}/policy_gate.md (one line per item, starting PASS - or FAIL -), add or update this "
                  f"episode's row in {SK}/references/episode-log.md, update {SK}/references/story-bible.md, and add \"ai_disclosure\" "
                  "(Vietnamese sentence: what to declare at upload) to publish.json. ")

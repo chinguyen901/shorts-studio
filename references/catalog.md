@@ -84,6 +84,10 @@ Anchors can be written `"@sidewalk"` or just `"sidewalk"`, with an offset `"@sid
 round hands, trousers and sneakers (same poses and actions). Extra looks made for it: `hair: "tousled"`,
 `hat: "cap_back"` (backwards snapback), `shoe` and `legColor` colours.
 
+**In City apartment set** `lib_apartment_hall` options: `mood` night | horror | lobby, `flicker` 0-1, `window`, `lift`,
+`floor`, `numbers`, `exposure`. Props from the same file: `lift`, `povdoors` {open, openFor, floor} (seen from inside
+the lift), `metro`, `departures`.
+
 ## Actions (`actions[].do`) — every visible character should be doing one
 | group | actions |
 |---|---|
