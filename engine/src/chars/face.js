@@ -40,6 +40,23 @@ export const EXPR = {
 };
 export const EXPR_NAMES = Object.keys(EXPR);
 
+function blendPart(a, b, k) {
+  if (!a || !b) return k < 0.5 ? a : b;
+  const out = {};
+  for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    const x = a[key], y = b[key];
+    if (Array.isArray(x) || Array.isArray(y)) out[key] = [0, 1].map((i) => (x?.[i] || 0) + ((y?.[i] || 0) - (x?.[i] || 0)) * k);
+    else if (typeof x === 'number' || typeof y === 'number') {
+      const d = key === 'lid' ? 0.3 : key === 'pupil' ? 0.62 : key === 'w' ? 0.18 : 0;   // the defaults face() and eye() assume
+      out[key] = (x ?? d) + ((y ?? d) - (x ?? d)) * k;
+    } else out[key] = k < 0.5 ? x : y;
+  }
+  return out;
+}
+function blendExpr(a, b, k) {
+  return { ...(k < 0.5 ? a : b), eye: blendPart(a.eye, b.eye, k), brow: blendPart(a.brow, b.brow, k), mouth: blendPart(a.mouth, b.mouth, k) };
+}
+
 // ---------------- eye ----------------
 function eye(g, x, y, s, E, f, skin, farScale) {
   const w = R * 0.14 * farScale, h = R * 0.17, st = E.style;
@@ -83,7 +100,11 @@ function eye(g, x, y, s, E, f, skin, farScale) {
 
 // ---------------- face ----------------
 export function face(g, f, skin, look = {}) {
-  const E0 = EXPR[f.expr] || EXPR.neutral;
+  let E0 = EXPR[f.expr] || EXPR.neutral;
+  if (f.from && EXPR[f.from] && f.mix < 1) {   // one feeling turning into another: numbers slide, shapes swap half way
+    E0 = blendExpr(EXPR[f.from], E0, f.mix);
+    if ((EXPR[f.from].eye.style || '') !== (EXPR[f.expr]?.eye.style || '') && Math.abs(f.mix - 0.5) < 0.22) f = { ...f, blink: 1 };   // a blink hides the swap
+  }
   const E = { ...E0, eye: { ...E0.eye, lash: look.lashes }, mouth: { ...E0.mouth } };
   const turn = f.turn || 0, cx = CX + turn * R * 0.32, cy = CY + 22, ex = R * 0.32, ey = cy - 4;
   for (const s of [-1, 1]) {

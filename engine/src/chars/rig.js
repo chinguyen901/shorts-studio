@@ -23,6 +23,11 @@ const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const lerp = (a, b, k) => a + (b - a) * k;
 const smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
 const clone = (s) => JSON.parse(JSON.stringify(s));
+// chibi walking and running: speed builds up over the first fifth and dies down over the last (same total distance)
+const RAMP = 0.2;
+const accel = (k) => (k < RAMP ? k * k / (2 * RAMP) : k > 1 - RAMP ? 1 - RAMP - (1 - k) * (1 - k) / (2 * RAMP) : k - RAMP / 2) / (1 - RAMP);
+const POSE_BLEND = 0.24;                                    // seconds to move from one action's pose into the next
+const FACE_BLEND = { shocked: 0.14, scared: 0.18 };         // a shock snaps, other feelings build
 
 const SLEEVE = { suit: '#2f3644', police_vest: '#2c3442', uniform_ww2: '#6b6a45', uniform_grey: '#6c7276', armor: '#7a4a2a', tunic: '#7a5a3a', robe: '#4a3f8c', king_robe: '#9c1f2e', labcoat: '#f8f8f6', kimono: '#2b4f8e', hoodie: '#3f4a5a', peasant: '#a88a5c', sailor: '#f4f4f2', overalls: '#d9534f', mime: '#ffffff', jacket: '#5c6b3c', blouse: '#d12c2c', delivery: '#8a6232', vest_brown: '#8a6232' };
 
@@ -180,7 +185,13 @@ export function paint(g, look, st, t = 0, sway = 0) {
   signatureBody(g, look);
   // soft side shading on the torso
   g.save(); g.beginPath(); g.roundRect(168, 395, 176, 330, 70); g.clip(); const sg = g.createLinearGradient(200, 0, 344, 0); sg.addColorStop(0, 'rgba(0,0,0,0)'); sg.addColorStop(0.6, 'rgba(0,0,0,0)'); sg.addColorStop(1, 'rgba(20,10,40,0.22)'); g.fillStyle = sg; g.fillRect(160, 390, 200, 340); g.restore();
-  const pL = armPoints(-1, st, M), pR = armPoints(1, st, M);
+  const armsAt = (side) => {
+    const now = armPoints(side, st, M);
+    if (!st.prev) return now;
+    const was = armPoints(side, st.prev, M);
+    return now.map((p, i) => [lerp(was[i][0], p[0], st.mix), lerp(was[i][1], p[1], st.mix)]);
+  };
+  const pL = armsAt(-1), pR = armsAt(1);
   const arms = () => {
     if (!st.sideDir) armOf(g, pL, skin, sleeve, st.fistL);
     if (look.item && st.showItem !== false) { g.save(); g.translate(pR[2][0], pR[2][1]); g.rotate(st.itemRot || 0); item(g, look.item, 0, 0, look); g.restore(); }
@@ -417,7 +428,7 @@ export class Actor {
     for (let i = 0; i < acts.length; i++) {
       const ac = acts[i]; if (τ < ac.t) break; dist = null;
       if (ac.to) { const tt = Math.min(τ, acts[i + 1]?.t ?? Infinity), to = resolve(ac.to), dur = ac.dur || 1.0, k = clamp((tt - ac.t) / dur);
-        const m = MOVERS.includes(ac.do) ? k : smooth(k), L = Math.hypot(to[0] - pos[0], to[2] - pos[2]);
+        const m = MOVERS.includes(ac.do) ? (this.look.chibi ? accel(k) : k) : smooth(k), L = Math.hypot(to[0] - pos[0], to[2] - pos[2]);
         if (MOVERS.includes(ac.do) && tt === τ) dist = L * m;
         pos = pos.map((v, j) => v + (to[j] - v) * m); }
     }
@@ -441,7 +452,7 @@ export class Actor {
       cur = ac; if (ac.expr) expr = ac.expr; if (ac.emote !== undefined) emote = ac.emote; if (ac.pose) pose = ac.pose;
       if (ac.to) {
         const tt = Math.min(τ, acts[i + 1]?.t ?? Infinity), to = resolve(ac.to), dur = ac.dur || 1.0, k = clamp((tt - ac.t) / dur);
-        const m = MOVERS.includes(ac.do) ? k : smooth(k);
+        const m = MOVERS.includes(ac.do) ? (this.look.chibi ? accel(k) : k) : smooth(k);
         pos = pos.map((v, j) => v + (to[j] - v) * m);
       }
     }
@@ -456,6 +467,7 @@ export class Actor {
     if (st.suggest && !cur?.expr && !a.exprLock && !(a.expr && !cur)) st.face.expr = st.suggest.expr || st.face.expr;
     if (st.suggest?.emote && !st.face.emote) st.face.emote = st.suggest.emote;
     if (cur?.expr) st.face.expr = cur.expr;
+    if (this.look.chibi && !st.world) this.alive(st, τ, tg, cur, name, τa, acts);
     if (a.turn != null) st.head.turn = (st.head.turn || 0) + a.turn;
     const line = mouthAt && this.lineAt?.(tg);   // own dialogue line: own voice level (mouthAt is null for the lag pose)
     const talking = line || st.talking || a.talk === true || (Array.isArray(a.talk) && a.talk.some(([t0, t1]) => τ >= t0 && τ <= t1));
@@ -464,6 +476,45 @@ export class Actor {
     st.face.blink = ((τ + this.seed * 0.37) % 3.3) < 0.12 ? 1 : 0;
     if (this.back) st.back = true;
     return { st, pos, cur, acts };
+  }
+  // chibi only: the pose flows out of the previous one, the face changes over a few frames, the eyes move before the
+  // head, and a character who is doing nothing still shifts their weight
+  alive(st, τ, tg, cur, name, τa, acts) {
+    // weight from one foot to the other, small head adjustments
+    st.body.x = (st.body.x || 0) + Math.sin(τ * 0.9 + this.seed) * 3.5;
+    st.head.tilt = (st.head.tilt || 0) + Math.sin(τ * 0.63 + this.seed * 2) * 0.012;
+    if (name === 'look_around') st.face.gaze = Math.sin((τa + 0.18) * 2.2);
+    if (name === 'look_at') st.face.gaze = (cur?.lookSide ?? cur?.side ?? 1) * smooth(τa / 0.12);
+    // where the last change happened: a new action, or the moment a walk arrives and the body settles
+    let since = null, from = null;
+    if (cur) {
+      const i = acts.indexOf(cur), arrived = cur.to && MOVERS.includes(cur.do) ? cur.t + (cur.dur || 1.0) : null;
+      const before = acts[i - 1];
+      if (arrived != null && τ >= arrived) { since = τ - arrived; from = { ac: cur, at: arrived - cur.t - 0.02 }; }
+      else if (before) { since = τ - cur.t; from = { ac: before, at: cur.t - before.t }; }
+    }
+    if (from && since < POSE_BLEND && !this.back) {
+      let p = clone(POSES[from.ac.pose || this.a.pose || 'stand'] || POSES.stand); p.body ||= {}; p.head ||= {}; p.face = { ...st.face };
+      p = (ACTIONS[from.ac.do] || idle)(p, from.at, { ...from.ac, phase: this.seed, motion: this.motion, heightM: this.h }) || p;
+      const k = smooth(since / POSE_BLEND);
+      p.chibi = true; st.prev = p; st.mix = k;
+      for (const key of ['body', 'head']) for (const f of ['x', 'y', 'tilt', 'dy', 'turn']) {
+        const A = p[key]?.[f] || 0, B = st[key]?.[f] || 0; if (A || B) st[key][f] = lerp(A, B, k);
+      }
+    }
+    // feelings build: blend from the face of the moment before
+    const exprAt = (t) => {
+      let e = this.a.expr || 'neutral';
+      for (const ac of acts) if (t >= ac.t && ac.expr) e = ac.expr;
+      for (const ch of this.a.changes || []) if (t >= ch.t && ch.expr) e = ch.expr;
+      return e;
+    };
+    const dur = FACE_BLEND[st.face.expr] || 0.34;
+    for (let back = 0.04; back < dur; back += 0.04) {
+      if (τ - back < 0) break;
+      const was = exprAt(τ - back);
+      if (was !== exprAt(τ)) { st.face.from = was; st.face.mix = smooth((back - 0.02) / dur); break; }
+    }
   }
   update(τ, tg, camera, resolve, mouthAt) {
     // direction of travel on screen decides profile (side) or front-facing gait
