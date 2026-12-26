@@ -11,6 +11,7 @@ import { makeProp, PROPS, registerProp } from './props/index.js';
 import './props/text.js';
 import { setReal, applyPbr } from './core/textures.js';
 import { Actor, ACTIONS, POSES, EXPR, setCharacterStyle } from './chars/rig.js';
+import { makeViewHands } from './chars/viewhands.js';
 
 // ---------- load spec + timing ----------
 const q = new URLSearchParams(location.search);
@@ -183,6 +184,7 @@ for (const s of shots) {
       act.extra = true; w.scene.add(act.mesh); s._actors.push(act);
     }
   }
+  if (s.hands) { s._hands = makeViewHands(s.hands, spec.cast?.[s.hands.who || 'hero'] || {}); w.scene.add(s._hands); }
   s._fx = addFx(w.scene, (s.fx || []).map(f => ({ ...f, at: resolve(w, f.at), time: (f.time ?? 0) + s.t0, start: f.start != null ? f.start + s.t0 : undefined, end: f.end != null ? f.end + s.t0 : undefined })), { sky: w.sky });
 }
 // ---------- automatic framing (idea from the 3D-cutout kit's frameShot) ----------
@@ -303,7 +305,7 @@ function frameCamera(s) {
   s._size = f.size || 'medium'; s._angle = f.angle || 'eye';
   addForeground(s, f);
 }
-for (const s of shots) { if (s.camera?.frame) frameCamera(s); else if (s.size) s._size = s.size; }
+for (const s of shots) { if (s.camera?.frame) frameCamera(s); else if (s.size) { s._size = s.size; s._angle = s.angle; } }
 for (const w of Object.values(worlds)) applyPbr(w.scene);
 
 // "beat" ease: the cut lands settled (tiny drift for ~0.45 s or until camera.move_at), one eased move of 0.5-0.9 s
@@ -397,14 +399,25 @@ function aimShotSun(s, w) {
 function stateAt(t, only) {
   const s = only || shotAt(t), w = s._w, tl = t - s.t0, dur = s.t1 - s.t0, u = only ? tl / dur : Math.min(1, Math.max(0, tl / dur));
   // visibility: only this shot's actors/props in this world
-  for (const o of shots) if (o._w === w) { o._props.forEach(r => r.obj.visible = o === s); o._actors.forEach(x => x.mesh.visible = o === s); }
+  for (const o of shots) if (o._w === w) { if (o._hands) o._hands.visible = o === s; o._props.forEach(r => r.obj.visible = o === s); o._actors.forEach(x => x.mesh.visible = o === s); }
   // camera
   const { pos, look, fov } = camState(s, t, u);
   camera.position.copy(pos); camera.fov = fov; camera.updateProjectionMatrix(); camera.lookAt(look);
   if (s.camera?.roll) camera.rotateZ(THREE.MathUtils.degToRad(s.camera.roll));
+  // "handheld": somebody's eyes, not a tripod — breathing, and with "walk" a step bob and sway
+  const H = s.camera?.handheld;
+  if (H) {
+    const k = H.amp ?? 1, walk = H.walk ? Math.min(1, tl * 2) : 0;
+    camera.position.y += (Math.sin(tl * 2.1) * 0.012 + Math.abs(Math.sin(tl * 5.6)) * 0.06 * walk) * k;
+    camera.position.x += Math.sin(tl * 2.8) * 0.035 * walk * k;
+    camera.rotateZ((Math.sin(tl * 2.8) * 0.006 * walk + Math.sin(tl * 1.3) * 0.003) * k);
+    camera.rotateX(Math.sin(tl * 1.7) * 0.004 * k);
+    camera.rotateY(Math.sin(tl * 0.9) * 0.007 * k);
+  }
   camera.updateMatrixWorld();
   renderer.toneMappingExposure = s.exposure ?? w.exposure;
   // world + shot animation
+  if (s._hands) { s._hands.position.copy(camera.position); s._hands.quaternion.copy(camera.quaternion); s._hands.userData.update(Math.max(0, tl)); }
   w.updates.forEach(f => f(t, camera)); s._fx(t, camera);
   s._props.forEach(r => { applyKeys(r, Math.max(0, tl), w); r.obj.userData.update?.(Math.max(0, tl)); });   // running counters, TV tickers
   for (const r of w.worldProps || []) r.obj.userData.update?.(t);

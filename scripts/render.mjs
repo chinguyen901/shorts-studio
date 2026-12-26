@@ -64,7 +64,7 @@ async function writeCamera() {
 // framing problems of one audit (see window.audit in engine/src/main.js)
 function issues(a) {
   const out = [], seen = a.actors.filter(x => x.inView && !x.back);   // the over-the-shoulder foreground figure is meant to be cut
-  if (!seen.length && a.size !== 'detail') out.push(['-', 'no-person']);
+  if (!seen.length && !['detail', 'pov'].includes(a.size)) out.push(['-', 'no-person']);   // first person shows only hands
   for (const x of seen) {
     if (x.cut && a.size !== 'detail') out.push([x.who, 'head-cut']);   // a detail shot crops people on purpose
     if (x.y > 0.64 && x.y < 0.77) out.push([x.who, 'in-band']);

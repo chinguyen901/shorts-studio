@@ -82,6 +82,40 @@ def swoosh_up(d=0.8): t = T(d); return norm(bp(noise(d), 300, 6000) * np.minimum
 
 SFX = {k: v for k, v in globals().items() if callable(v) and k in ['whoosh', 'boom', 'thunder', 'crash', 'shing', 'clang', 'ding', 'bell', 'horn', 'click', 'pop', 'womp', 'hiss', 'gunshot', 'splash', 'crowd', 'heartbeat', 'thud', 'drumroll', 'tick', 'swoosh_up']}
 
+# ---------------- dread (the "ambient" layer: its level is set against the voice, not against the other effects) ----------------
+def breath(d=3.0, rate=0.45):
+    """Frightened breathing: a bright inhale, a longer darker exhale, rate = breaths a second."""
+    y = np.zeros(int(d * SR)); t0 = 0.0
+    while t0 < d - 0.3:
+        per = 1.0 / rate
+        for start, length, lo, hi, g in ((0.0, 0.40, 700, 3200, 0.7), (0.47, 0.50, 250, 1600, 1.0)):
+            n = int(per * length * SR); i = int((t0 + per * start) * SR)
+            if n < 100 or i >= len(y): continue
+            u = np.linspace(0, 1, n); e = np.sin(np.pi * u) ** 1.6 * (1 + 0.18 * np.sin(2 * np.pi * 17 * u * per * length))
+            s = bp(noise(n / SR), lo, hi)[:n]
+            s = s * e[:len(s)] * g
+            y[i:i + len(s)] += s[: len(y) - i]
+        t0 += per
+    return norm(y)
+def drone(d=8.0):
+    t = T(d); y = sum(a * np.sin(2 * np.pi * f * t + p) for f, a, p in [(46, 1, 0), (48.7, 0.8, 1.0), (69.3, 0.35, 2.0), (138.6, 0.08, 0)])
+    y += lp(noise(d), 180) * 1.5
+    return norm(y * (0.75 + 0.25 * np.sin(2 * np.pi * 0.23 * t)) * np.minimum(1, t / 1.2) * np.minimum(1, (d - t) / 1.2))
+def buzz(d=1.0):
+    """A dying lamp: mains hum that cuts in and out, with sparks."""
+    t = T(d); hum = np.sign(np.sin(2 * np.pi * 100 * t)) * 0.4 + np.sin(2 * np.pi * 200 * t)
+    gate = (lp((R.random(len(t)) > 0.5).astype(float) - 0.5, 14) > 0).astype(float)
+    sparks = hp(noise(d), 3500) * (R.random(len(t)) > 0.996) * 9
+    return norm((bp(hum, 90, 2500) * gate + lp(sparks, 7000)) * np.minimum(1, (d - t) / 0.1))
+def creak(d=1.3):
+    """A dry hinge: stick-slip pulses whose rate wanders, through two resonances."""
+    t = T(d); rate = 38 + 55 * np.sin(np.pi * t / d) + 9 * np.sin(2 * np.pi * 3.1 * t)
+    pulses = (np.diff(np.floor(np.cumsum(rate) / SR), prepend=0) > 0).astype(float)
+    y = bp(pulses, 420, 640) + 0.6 * bp(pulses, 1100, 1700)
+    return norm(y * np.sin(np.pi * t / d) ** 0.7)
+
+AMBIENT = {"breath": breath, "drone": drone, "buzz": buzz, "creak": creak, "heartbeat": heartbeat}
+
 # ---------------- music ----------------
 def music_cues(m, shots):
     """spec.music -> ([(t, mood)], [drop times]); "at" is a shot id or seconds."""
@@ -104,10 +138,11 @@ def main(proj):
     if v.ndim > 1: v = v.mean(1)
     if vsr != SR: v = np.interp(np.linspace(0, len(v) - 1, int(len(v) * SR / vsr)), np.arange(len(v)), v)
     voice = np.zeros(N); voice[: min(N, len(v))] = v[:N]
-    fx = np.zeros(N)
-    def put(sig, t, g):
+    fx = np.zeros(N); amb = np.zeros(N)
+    def put(sig, t, g, track=None):
+        track = fx if track is None else track
         i = int(t * SR); j = min(N, i + len(sig))
-        if 0 <= i < N: fx[i:j] += sig[: j - i] * g
+        if 0 <= i < N: track[i:j] += sig[: j - i] * g
     by_id = {s["id"]: s for s in spec["shots"]}
     for k, s in enumerate(shots):
         sp = by_id.get(s["id"], {})
@@ -119,7 +154,12 @@ def main(proj):
             if f["type"] == "dust": put(thud(), t, 0.5)
             if f["type"] == "debris": put(crash(), t, 0.5)
         for e in sp.get("sfx", []):
-            put(SFX[e["type"]](), s["t0"] + e.get("t", 0), e.get("gain", 0.5))
+            t, g = s["t0"] + e.get("t", 0), e.get("gain", 0.5)
+            if "d" in e and e["type"] in AMBIENT:   # a sound with a length goes on the ambient layer
+                kw = {k: e[k] for k in ("d", "rate") if k in e and (k == "d" or e["type"] == "breath")}
+                if e["type"] == "heartbeat": kw = {}
+                put(AMBIENT[e["type"]](**kw), t, g, amb)
+            else: put(SFX[e["type"]](), t, g)
     m = spec.get("music", {"mood": "curious"})
     if m.get("file"):
         tmp = build / "music.wav"
@@ -138,7 +178,8 @@ def main(proj):
     voice /= rms(voice) * 8
     if np.any(mus): mus *= rms(voice) / rms(mus) * 10 ** (-(m.get("duck_db", 17)) / 20)
     if np.any(fx): fx *= rms(voice) / rms(fx) * 10 ** (-6 / 20)
-    mix = voice + mus + fx
+    if np.any(amb): amb *= rms(voice) * 3.0   # a gain of 1 peaks about three times the voice's level
+    mix = voice + mus + fx + amb
     mix /= max(1.0, np.abs(mix).max() / 0.95)
     sf.write(build / "mix.wav", np.stack([mix, mix], 1), SR, subtype="PCM_16")
     print(f"mix {dur:.2f}s")

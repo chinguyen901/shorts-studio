@@ -107,7 +107,30 @@ function makeDepartures(o = {}) {
   return g;
 }
 
+/** povdoors {open: seconds, openFor}: seen from inside the lift, two steel doors slide apart; the camera stands at +z */
+function makePovDoors(o = {}) {
+  const g = new THREE.Group(), steel = flat('#7d868f', { metalness: 0.75, roughness: 0.32 }), frame = flat('#3a3f46', { metalness: 0.6, roughness: 0.4 });
+  const doors = [-1, 1].map((s) => {
+    const d = new THREE.Group(); d.position.x = s * 0.62; g.add(d);
+    box(d, 1.24, 3.5, 0.07, steel, 0, 1.75, 0);
+    for (const y of [0.9, 2.6]) box(d, 0.9, 1.3, 0.02, steel, 0, y, 0.045);
+    box(d, 0.04, 3.5, 0.09, frame, -s * 0.6, 1.75, 0);
+    return d;
+  });
+  for (const s of [-1, 1]) box(g, 2.8, 4.4, 0.16, frame, s * 2.65, 2.2, 0.05);
+  box(g, 2.6, 0.9, 0.16, frame, 0, 3.95, 0.05);
+  const display = label(g, o.floor ?? '13', 0.5, 0.25, 0, 3.3, 0.15, { fg: '#ff5a3c', bg: '#14090a' });
+  g.userData.update = (t) => {
+    const k = ease(t, o.open ?? 0.5, o.openFor ?? 1.6);
+    doors.forEach((d, i) => { d.position.x = (i ? 1 : -1) * (0.62 + k * 1.25); });
+    display.set(o.floor ?? '13');
+  };
+  g.userData.update(0);
+  return g;
+}
+
 export default function ({ THEMES, registerProp }) {
+  registerProp('povdoors', makePovDoors);
   registerProp('lift', makeLift);
   registerProp('metro', makeMetro);
   registerProp('departures', makeDepartures);
