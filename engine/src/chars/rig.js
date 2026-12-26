@@ -45,7 +45,12 @@ const toLocal = (M, p) => { const x = p[0] - 256, y = p[1] - 700 - M.by; return 
 
 function armPoints(side, st, M) {
   const sh = st.sideDir ? [256 + (side < 0 ? -12 : 12) * st.sideDir, 440] : SH[side < 0 ? 0 : 1], tgt = side < 0 ? st.handL : st.handR;
-  if (tgt) { const [e, h] = ik(sh, toLocal(M, tgt), UA, FA, side < 0 ? -1 : 1); return [sh, e, h]; }
+  if (tgt) {
+    const to = toLocal(M, tgt);
+    // chibi, holding something in front of the body: the elbows stick out, or the thick arms cross each other
+    const out = st.chibi && !st.sideDir && to[1] > sh[1] + 40 ? -1 : 1;
+    const [e, h] = ik(sh, to, UA, FA, (side < 0 ? -1 : 1) * out); return [sh, e, h];
+  }
   const a = (side < 0 ? st.armL : st.armR) || [0.2, 0.12];
   const e = [sh[0] + side * Math.sin(a[0]) * UA, sh[1] + Math.cos(a[0]) * UA];
   return [sh, e, [e[0] + side * Math.sin(a[1]) * FA, e[1] + Math.cos(a[1]) * FA]];
