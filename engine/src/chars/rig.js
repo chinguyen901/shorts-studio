@@ -1,7 +1,12 @@
 import * as THREE from 'three';
 import { facialHair, hat, outfit, item } from './draw.js';
 import { face, headShape, hairBack, hairFront, EXPR, sf, ln, INK, CX, CY, R, shade } from './face.js';
+import * as CH from './chibi.js';
 export { EXPR };
+
+// "characters": "chibi" in spec.json draws everybody in the chibi style (chars/chibi.js); main.js sets it once
+let STYLE = 'stick';
+export function setCharacterStyle(style) { STYLE = style || 'stick'; }
 
 // =====================================================================================================
 // Animated cartoon character (v3). Canvas 768x1024; the body is drawn in a 512-wide frame offset by
@@ -51,13 +56,16 @@ function drawArm(g, p, skin, sleeve, fist) {
 }
 function drawLeg(g, side, st, M, color, shoe) {
   if (st.sideDir) return drawSideLeg(g, side, st, M, color, shoe);
-  const hip = toCanvas(M, HIP[side < 0 ? 0 : 1]);
+  const chibi = st.chibi, drop = chibi ? st.drop : 0;
+  const base = HIP[side < 0 ? 0 : 1], hip = toCanvas(M, [base[0], base[1]]);
+  hip[1] += drop;
   const L = (side < 0 ? st.legL : st.legR) || {};
   let foot = side < 0 ? st.footL : st.footR;
   if (!foot) foot = [HIP[side < 0 ? 0 : 1][0] + (L.dx ?? side * 10), FLOOR - (L.lift || 0) * 170];
   let knee;
   if (st.sit && !(side < 0 ? st.footL : st.footR)) { knee = [hip[0] + side * 26, hip[1] + 34]; foot = [knee[0] + side * 6, Math.max(knee[1] + 60, foot[1])]; }
-  else { const r = ik(hip, foot, TH, SN, side < 0 ? 1 : -1); knee = r[0]; foot = r[1]; if (L.bend) knee = [knee[0] + side * L.bend * 30, knee[1]]; }
+  else { const r = ik(hip, foot, chibi ? CH.TH : TH, chibi ? CH.SN : SN, side < 0 ? 1 : -1); knee = r[0]; foot = r[1]; if (L.bend) knee = [knee[0] + side * L.bend * 30, knee[1]]; }
+  if (chibi) { CH.leg(g, [hip, knee, foot], color); CH.sneaker(g, foot[0], foot[1], side, shoe); return; }
   ln(g, [hip, knee, foot], 15, color || INK);
   g.beginPath(); g.ellipse(foot[0] + side * 14, foot[1], 34, 15, 0, 0, 7); sf(g, shoe);
 }
@@ -66,11 +74,13 @@ function drawLeg(g, side, st, M, color, shoe) {
 function drawSideLeg(g, side, st, M, color, shoe) {
   const d = st.sideDir, far = side < 0;
   const hip = toCanvas(M, [256 + (far ? -6 : 6) * d, 700]);
-  const foot = far ? st.footL : st.footR;
-  const [knee, f] = ik(hip, foot, TH, SN, d > 0 ? -1 : 1);
+  let foot = far ? st.footL : st.footR;
+  if (st.chibi) { hip[1] += CH.DROP; foot = [256 + (foot[0] - 256) * CH.STRIDE, FLOOR + (foot[1] - FLOOR) * CH.STRIDE]; }
+  const [knee, f] = ik(hip, foot, st.chibi ? CH.TH : TH, st.chibi ? CH.SN : SN, d > 0 ? -1 : 1);
   const col = far ? '#3a3640' : (color || INK);
-  ln(g, [hip, knee, f], 15, col);
   const toe = (st.toe?.[far ? 0 : 1]) || 0;
+  if (st.chibi) { CH.leg(g, [hip, knee, f], far ? '#201f27' : color); CH.sneaker(g, f[0], f[1], d, shoe, toe * d); return; }
+  ln(g, [hip, knee, f], 15, col);
   g.save(); g.translate(f[0], f[1]); g.rotate(toe * d); g.beginPath(); g.ellipse(d * 16, 0, 36, 14, 0, 0, 7); sf(g, far ? '#2e2c33' : shoe); g.restore();
 }
 
@@ -139,41 +149,49 @@ export function paint(g, look, st, t = 0, sway = 0) {
   g.clearRect(0, 0, W, 1024);
   const skin = look.skin || '#fbfaf6';
   const sleeve = look.sleeve || (['toga', 'chiton', 'dress'].includes(look.outfit) ? skin : SLEEVE[look.outfit] || look.color || '#9fc8ec');
-  const shoe = look.shoe || (['toga', 'chiton'].includes(look.outfit) ? '#8a5a32' : '#24242a');
+  const chibi = !!look.chibi, drop = chibi ? CH.DROP - (st.sit ? CH.SIT_LIFT : 0) : 0;
+  if (chibi) st = raiseForBigHead({ ...st, chibi: true, drop });
+  const shoe = look.shoe || (['toga', 'chiton'].includes(look.outfit) ? '#8a5a32' : chibi ? null : '#24242a');
+  const armOf = chibi ? CH.arm : drawArm;
   const b = st.body || {}, hd = st.head || {}, M = upperM(b);
   g.save(); g.translate(X0 + (b.x || 0), 0);
   drawLeg(g, -1, st, M, look.legColor, shoe); drawLeg(g, 1, st, M, look.legColor, shoe);
-  if (st.prop2d?.behind) prop2d(g, st.prop2d);
+  if (st.prop2d?.behind) { g.save(); g.translate(0, drop); prop2d(g, st.prop2d); g.restore(); }
+  if (chibi && !st.sit) CH.hips(g, ...toCanvas(M, [256, 700]).map((v, i) => v + (i ? drop : 0)), look.legColor);
   // upper body frame
-  g.save(); g.translate(256, 700 + M.by); g.rotate(M.tl); g.translate(-256, -700);
+  g.save(); g.translate(0, drop); g.translate(256, 700 + M.by); g.rotate(M.tl); g.translate(-256, -700);
   if (look.cape) { g.beginPath(); g.moveTo(170, 410); g.lineTo(342, 410); g.lineTo(400 - sway * 120, 900); g.lineTo(112 - sway * 120, 900); g.closePath(); sf(g, look.cape); }
-  const headT = () => { g.translate(256, 395 + (hd.dy || 0)); g.rotate(hd.tilt || 0); g.translate(-256, -395); };
+  const headT = () => { g.translate(256, 395 + (hd.dy || 0)); g.rotate(hd.tilt || 0); if (chibi) g.scale(CH.HEAD, CH.HEAD); g.translate(-256, -395); };
   // "hood": true — the hood of a sweater resting on the back, seen round the neck
   if (look.hood) { g.beginPath(); g.ellipse(256, 420, 128, 68, 0, 0, Math.PI * 2); sf(g, shade(look.color || '#3f4a5a', 0.82)); }
   g.save(); headT(); hairBack(g, look.hair, look.hairColor, sway); g.restore();
   const pL0 = armPoints(-1, st, M);
-  if (st.sideDir) { drawArm(g, pL0, skin, shade(sleeve.startsWith('#') ? sleeve : '#888888', 0.7), st.fistL); g.save(); g.translate(256, 0); g.scale(0.84, 1); g.translate(-256, 0); }
+  if (st.sideDir) { armOf(g, pL0, skin, shade(sleeve.startsWith('#') ? sleeve : '#888888', 0.7), st.fistL); g.save(); g.translate(256, 0); g.scale(0.84, 1); g.translate(-256, 0); }
+  g.save();
+  if (chibi) { g.translate(256, 395); g.scale(CH.TORSO_W, CH.SKIRTS.includes(look.outfit) ? 0.9 : 1); g.translate(-256, -395); }
   outfit(g, look.outfit || 'shirt', look, skin);
+  g.restore();
   if (st.sideDir) g.restore();
   signatureBody(g, look);
   // soft side shading on the torso
   g.save(); g.beginPath(); g.roundRect(168, 395, 176, 330, 70); g.clip(); const sg = g.createLinearGradient(200, 0, 344, 0); sg.addColorStop(0, 'rgba(0,0,0,0)'); sg.addColorStop(0.6, 'rgba(0,0,0,0)'); sg.addColorStop(1, 'rgba(20,10,40,0.22)'); g.fillStyle = sg; g.fillRect(160, 390, 200, 340); g.restore();
   const pL = armPoints(-1, st, M), pR = armPoints(1, st, M);
   const arms = () => {
-    if (!st.sideDir) drawArm(g, pL, skin, sleeve, st.fistL);
+    if (!st.sideDir) armOf(g, pL, skin, sleeve, st.fistL);
     if (look.item && st.showItem !== false) { g.save(); g.translate(pR[2][0], pR[2][1]); g.rotate(st.itemRot || 0); item(g, look.item, 0, 0, look); g.restore(); }
-    drawArm(g, pR, skin, sleeve, st.fistR);
+    armOf(g, pR, skin, sleeve, st.fistR);
   };
-  const late = st.front || (st.prop2d && !st.prop2d.behind);
+  // the big chibi head would swallow a raised hand: draw the arms over it then
+  const late = st.front || (st.prop2d && !st.prop2d.behind) || (chibi && (pL[2][1] < 400 || pR[2][1] < 400));
   if (!late) arms();
   // head
   g.save(); headT();
   headShape(g, skin);
   if (st.back) {   // seen from behind (over-the-shoulder foreground): back of the head, no face
-    if (!['bald', 'none'].includes(look.hair)) { g.beginPath(); g.ellipse(CX, CY - 10, R * 0.98, R * 0.92, 0, Math.PI * 0.92, Math.PI * 2.08); g.closePath(); sf(g, look.hairColor || '#3a2a22', 8); }
+    if (!['bald', 'none'].includes(look.hair)) { g.beginPath(); if (chibi) g.ellipse(CX, CY, R * 0.99, R * 0.9, 0, 0, Math.PI * 2); else g.ellipse(CX, CY - 10, R * 0.98, R * 0.92, 0, Math.PI * 0.92, Math.PI * 2.08); g.closePath(); sf(g, look.hairColor || '#3a2a22', 8); }
     if (look.hat && look.hat !== 'none') hat(g, look.hat, look);
     g.restore(); g.restore();
-    if (late) { g.save(); g.translate(256, 700 + M.by); g.rotate(M.tl); g.translate(-256, -700); arms(); g.restore(); }
+    if (late) { g.save(); g.translate(0, drop); g.translate(256, 700 + M.by); g.rotate(M.tl); g.translate(-256, -700); arms(); g.restore(); }
     g.restore(); return;
   }
   hairFront(g, look.hair, look.hairColor, sway, hd.turn || 0);
@@ -186,9 +204,18 @@ export function paint(g, look, st, t = 0, sway = 0) {
   g.restore();
   if (st.binoculars) for (const dx of [-26, 26]) { g.beginPath(); g.roundRect(256 + dx - 22, 232, 44, 64, 10); sf(g, '#2b2b2b', 7); }
   g.restore(); // upper body
-  if (st.prop2d && !st.prop2d.behind) prop2d(g, st.prop2d);
-  if (late) { g.save(); g.translate(256, 700 + M.by); g.rotate(M.tl); g.translate(-256, -700); arms(); g.restore(); }
+  if (st.prop2d && !st.prop2d.behind) { g.save(); g.translate(0, drop); prop2d(g, st.prop2d); g.restore(); }
+  if (late) { g.save(); g.translate(0, drop); g.translate(256, 700 + M.by); g.rotate(M.tl); g.translate(-256, -700); arms(); g.restore(); }
   g.restore();
+}
+
+/** things held over the head go up again: the upper body is drawn lower and the head is bigger */
+function raiseForBigHead(st) {
+  const out = (a, hand) => (!hand && a && a[0] > 1.9 && a[1] > 2.6 ? [a[0] - 0.25, a[1] - 0.6] : a);
+  st = { ...st, armL: out(st.armL, st.handL), armR: out(st.armR, st.handR) };
+  if (!st.prop2d || !(st.handL?.[1] < 300 && st.handR?.[1] < 300)) return st;
+  const up = (p, side) => [256 + side * 360, p[1] - CH.DROP];   // and wider apart, beside the face
+  return { ...st, handL: up(st.handL, -1), handR: up(st.handR, 1), prop2d: { ...st.prop2d, y: st.prop2d.y - CH.DROP } };
 }
 
 // ---------------- poses ----------------
@@ -362,7 +389,10 @@ const MOVERS = ['walk', 'run', 'march', 'sneak', 'carry', 'mimic', 'push_cart'];
 export class Actor {
   constructor(look, a, height = 2.6, res = 1) {
     const B = BUILDS[look.build] || BUILDS.normal; height *= B.sy; this.bx = B.sx;   // body build: card width and height
-    this.look = look; this.a = a; this.seed = a.seed ?? 7; this.res = res;
+    const chibi = STYLE === 'chibi';
+    this.look = chibi ? { blush: true, thickBrows: true, ...look, chibi: true } : look; this.a = a; this.seed = a.seed ?? 7; this.res = res;
+    // head centre and radius as a share of the actor's height (used for framing and the board's checks)
+    this.headY = 1 - (chibi ? CH.HEAD_CENTRE : 250) / 1024; this.headR = (chibi ? CH.HEAD_RADIUS : 150) / 1024;
     this.c = document.createElement('canvas'); this.c.width = W * res; this.c.height = 1024 * res;
     this.g = this.c.getContext('2d');
     this.tex = new THREE.CanvasTexture(this.c); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 4;

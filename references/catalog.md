@@ -80,6 +80,10 @@ Anchors can be written `"@sidewalk"` or just `"sidewalk"`, with an offset `"@sid
   Every named role gets one (the `design` check flags `no-signature`).
 - emote (above the head): "!", "?", "!?", sweat, anger, heart, zzz, sparkle, shock, music, idea
 
+**Drawing style:** top-level `"characters": "chibi"` in spec.json draws every person with a big head, a short sturdy body,
+round hands, trousers and sneakers (same poses and actions). Extra looks made for it: `hair: "tousled"`,
+`hat: "cap_back"` (backwards snapback), `shoe` and `legColor` colours.
+
 ## Actions (`actions[].do`) — every visible character should be doing one
 | group | actions |
 |---|---|

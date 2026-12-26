@@ -10,11 +10,12 @@ import './themes/more.js';
 import { makeProp, PROPS, registerProp } from './props/index.js';
 import './props/text.js';
 import { setReal, applyPbr } from './core/textures.js';
-import { Actor, ACTIONS, POSES, EXPR } from './chars/rig.js';
+import { Actor, ACTIONS, POSES, EXPR, setCharacterStyle } from './chars/rig.js';
 
 // ---------- load spec + timing ----------
 const q = new URLSearchParams(location.search);
 const spec = await (await fetch(q.get('spec'))).json();
+setCharacterStyle(spec.characters);   // "characters": "chibi" = big heads and thick limbs for everybody
 const timing = q.get('timing') ? await (await fetch(q.get('timing'))).json() : null;
 // the set library (engine/library, plus sets saved from earlier videos): load only what this spec uses
 {
@@ -190,7 +191,6 @@ for (const s of shots) {
 // Places the camera so the heads fill the frame at the chosen size, backs off until every head (and hat) fits, and
 // moves on the "beat" ease: settled first ~0.45 s, one eased move, then a slow drift. Other camera keys still apply.
 const SIZE = { close: 0.36, medium: 0.22, full: 0.14, wide: 0.08 };
-const HEAD_Y = 1 - 250 / 1024, HEAD_R = 150 / 1024;   // head centre and radius as a share of an actor's height (chars/face.js)
 // Special kinds (frame.kind or size "detail"), see references/spec.md:
 //   detail: close on a thing   {"size": "detail", "prop": "<prop id>" | "on": [x,y,z] | "hand": "<cast>", "angle", "yaw"}
 //   pov:    a character's eyes {"kind": "pov", "from": "<cast>", "at": "<cast>" | "prop" | "on"}
@@ -198,7 +198,7 @@ const HEAD_Y = 1 - 250 / 1024, HEAD_R = 150 / 1024;   // head centre and radius 
 // Any frame may add "roll" (degrees, a tilted camera) and "foreground": {prop spec} (placed between camera and subject).
 const V3 = (a) => new THREE.Vector3(...a);
 function actorOf(s, who) { return s._actors.find(x => !x.extra && x.who === [].concat(who)[0]); }
-function headOf(x, res, t = 0) { const p = x.track(t, res).pos, h = x.h * (x.a.scale || 1); return { c: new THREE.Vector3(p[0], p[1] + h * HEAD_Y, p[2]), r: h * HEAD_R, h }; }
+function headOf(x, res, t = 0) { const p = x.track(t, res).pos, h = x.h * (x.a.scale || 1); return { c: new THREE.Vector3(p[0], p[1] + h * x.headY, p[2]), r: h * x.headR, h }; }
 function targetOf(s, f, res, key) {
   const k = f[key];
   if (key !== 'hand' && typeof k === 'string') {   // a prop id first, then a cast id
@@ -238,7 +238,7 @@ function frameSpecial(s) {
     } else {                // ots: behind and beside the viewer's head, the viewer drawn from behind
       fov = f.fov ?? 45; const side = f.side ?? 1;
       // far enough behind that the shoulder/head fills about a third of the frame, the other person in the open two thirds
-      const base = E.c.clone().addScaledVector(dir, -(f.back ?? 1.0) * E.h * 0.8).addScaledVector(right, side * E.h * 0.34).add(new THREE.Vector3(0, E.h * 0.06, 0));
+      const base = E.c.clone().addScaledVector(dir, -(f.back ?? 1.0) * E.h * 0.8 * (V.headR * 1024 / 150) ** 2).addScaledVector(right, side * E.h * 0.34).add(new THREE.Vector3(0, E.h * 0.06, 0));
       const look = T.c.clone().addScaledVector(right, side * 0.12 * dist);
       A = { pos: base.clone().addScaledVector(dir, -0.15), look }; B = { pos: base, look };
       V.back = true; s._size = 'ots';
@@ -263,7 +263,7 @@ function frameCamera(s) {
   const who = f.who ? [].concat(f.who) : null;
   const acts = s._actors.filter(x => !x.extra && (!who || who.includes(x.who)));
   const heads = [];
-  for (const x of acts) for (const tt of [0, dur * 0.5, dur]) { const p = x.track(tt, res).pos, h = x.h * (x.a.scale || 1); heads.push({ c: new THREE.Vector3(p[0], p[1] + h * HEAD_Y, p[2]), r: h * HEAD_R }); }
+  for (const x of acts) for (const tt of [0, dur * 0.5, dur]) { const p = x.track(tt, res).pos, h = x.h * (x.a.scale || 1); heads.push({ c: new THREE.Vector3(p[0], p[1] + h * x.headY, p[2]), r: h * x.headR }); }
   if (!heads.length) { console.warn('frame: no actors to frame in shot ' + s.id); return; }
   const C = heads.reduce((a, h) => a.add(h.c), new THREE.Vector3()).multiplyScalar(1 / heads.length);
   const r = Math.max(...heads.map(h => h.r)), size = SIZE[f.size] || SIZE.medium;
@@ -544,7 +544,7 @@ window.audit = (t) => {
   const actors = [];
   for (const x of s._actors) {
     if (x.extra) continue;
-    const h = x.h * Math.abs(x.mesh.scale.y), c = x.mesh.position.clone().add(new THREE.Vector3(0, h * HEAD_Y, 0)), r = h * HEAD_R;
+    const h = x.h * Math.abs(x.mesh.scale.y), c = x.mesh.position.clone().add(new THREE.Vector3(0, h * x.headY, 0)), r = h * x.headR;
     const mid = scr(c), top = scr(c.clone().addScaledVector(U, r)), bot = scr(c.clone().addScaledVector(U, -r));
     const L = scr(c.clone().addScaledVector(R, -r)), Rt = scr(c.clone().addScaledVector(R, r));
     const inView = mid.front && Rt.x > 0 && L.x < 1 && bot.y > 0 && top.y < 1;

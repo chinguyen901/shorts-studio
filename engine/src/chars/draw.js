@@ -33,7 +33,7 @@ export function facialHair(g, kind, color) {
 }
 
 // ---------------- hats ----------------
-export const HATS = ['flatcap', 'delivery_cap', 'beanie', 'none', 'police', 'helmet_ww2', 'helmet_ww2_grey', 'officer_cap', 'beret', 'crown', 'laurel', 'roman_helmet', 'greek_helmet', 'viking', 'knight', 'top_hat', 'cowboy', 'pharaoh', 'wizard', 'hardhat', 'chef', 'turban', 'hood', 'tricorne', 'bowler', 'cap', 'straw', 'samurai', 'halo'];
+export const HATS = ['cap_back', 'flatcap', 'delivery_cap', 'beanie', 'none', 'police', 'helmet_ww2', 'helmet_ww2_grey', 'officer_cap', 'beret', 'crown', 'laurel', 'roman_helmet', 'greek_helmet', 'viking', 'knight', 'top_hat', 'cowboy', 'pharaoh', 'wizard', 'hardhat', 'chef', 'turban', 'hood', 'tricorne', 'bowler', 'cap', 'straw', 'samurai', 'halo'];
 export function hat(g, kind, look) {
   const top = CY - R * 0.98, acc = look.accent;
   const dome = (fill, h = 0.42, ext = 1.0) => { g.beginPath(); g.moveTo(CX - R * ext, top + R * h); g.bezierCurveTo(CX - R * (ext + 0.1), top - R * 0.15, CX + R * (ext + 0.1), top - R * 0.15, CX + R * ext, top + R * h); g.closePath(); sf(g, fill); };
@@ -58,6 +58,17 @@ export function hat(g, kind, look) {
     case 'turban': g.beginPath(); g.ellipse(CX, top + R * 0.1, R * 1.05, R * 0.6, 0, 0, 7); sf(g, acc || '#f0e6d2'); ln(g, [[CX - R * 0.9, top + R * 0.2], [CX + R * 0.8, top - R * 0.2]], 7); dot(g, CX, top + R * 0.25, 12, '#2b7ad9'); break;
     case 'hood': g.beginPath(); g.moveTo(CX - R * 1.2, CY + R * 1.1); g.bezierCurveTo(CX - R * 1.4, top - R * 0.9, CX + R * 1.4, top - R * 0.9, CX + R * 1.2, CY + R * 1.1); g.lineTo(CX + R * 0.88, CY + R * 1.1); g.bezierCurveTo(CX + R * 0.95, CY - R * 0.7, CX - R * 0.95, CY - R * 0.7, CX - R * 0.88, CY + R * 1.1); g.closePath(); sf(g, acc || '#5a4632'); break;
     case 'tricorne': g.beginPath(); g.moveTo(CX - R * 1.25, top + R * 0.35); g.quadraticCurveTo(CX, top - R * 0.9, CX + R * 1.25, top + R * 0.35); g.quadraticCurveTo(CX, top + R * 0.1, CX - R * 1.25, top + R * 0.35); sf(g, '#1d1d22'); ln(g, [[CX - R * 1.1, top + R * 0.3], [CX + R * 1.1, top + R * 0.3]], 7, '#d9b44c'); break;
+    case 'cap_back': {   // a snapback worn backwards: the strap arch at the front, the brim sticking out behind
+      const col = look.hatColor || acc || '#d5332a', dark = look.brimColor || col;
+      g.beginPath(); g.moveTo(CX - R * 0.85, CY - R * 0.45); g.bezierCurveTo(CX - R * 1.55, CY - R * 0.5, CX - R * 1.6, CY + R * 0.2, CX - R * 1.12, CY + R * 0.12);
+      g.quadraticCurveTo(CX - R * 1.0, CY - R * 0.2, CX - R * 0.8, CY - R * 0.3); g.closePath(); sf(g, dark);
+      g.beginPath(); g.moveTo(CX - R * 1.04, CY - R * 0.36); g.bezierCurveTo(CX - R * 1.12, CY - R * 1.38, CX + R * 1.12, CY - R * 1.38, CX + R * 1.04, CY - R * 0.36);
+      g.quadraticCurveTo(CX, CY - R * 0.74, CX - R * 1.04, CY - R * 0.36); g.closePath(); sf(g, col);
+      g.beginPath(); g.arc(CX + R * 0.12, CY - R * 0.62, R * 0.27, Math.PI, 0); g.closePath(); sf(g, look.hairColor || '#17151a', 7);
+      ln(g, [[CX - R * 0.17, CY - R * 0.61], [CX + R * 0.41, CY - R * 0.61]], 15, col);
+      dot(g, CX, CY - R * 1.12, 11, dark);
+      break;
+    }
     case 'cap': g.beginPath(); g.arc(CX, top + R * 0.42, R * 0.92, Math.PI, 0); sf(g, look.hatColor || acc || '#c8303c'); g.beginPath(); g.ellipse(CX + R * 0.75, top + R * 0.42, R * 0.6, R * 0.1, 0, 0, 7); sf(g, look.brimColor || look.hatColor || acc || '#c8303c'); break;
     case 'straw': g.beginPath(); g.ellipse(CX, top + R * 0.42, R * 1.5, R * 0.2, 0, 0, 7); sf(g, '#e2c25e'); g.beginPath(); g.arc(CX, top + R * 0.4, R * 0.7, Math.PI, 0); sf(g, '#e2c25e'); ln(g, [[CX - R * 0.7, top + R * 0.3], [CX + R * 0.7, top + R * 0.3]], 14, acc || '#c8303c'); break;
     case 'samurai': dome('#2a2a30', 0.5, 1.1); g.beginPath(); g.moveTo(CX - R * 0.5, top); g.lineTo(CX - R * 0.9, top - R * 0.8); g.lineTo(CX - R * 0.25, top - R * 0.1); g.moveTo(CX + R * 0.5, top); g.lineTo(CX + R * 0.9, top - R * 0.8); g.lineTo(CX + R * 0.25, top - R * 0.1); sf(g, '#e0b44c', 7); break;
@@ -91,7 +102,7 @@ export function outfit(g, kind, look, skin) {
     case 'overalls': torso(col || '#d9534f'); g.beginPath(); g.roundRect(186, 500, 140, 220, 30); sf(g, '#3d6aa8'); for (const x of [200, 312]) ln(g, [[x, 410], [x, 505]], 12, '#3d6aa8'); break;
     case 'kimono': skirt(col || '#2b4f8e', 900, 30); torso(col || '#2b4f8e'); g.beginPath(); g.moveTo(206, 400); g.lineTo(290, 560); g.lineTo(306, 400); sf(g, '#f4efe4', 7); g.beginPath(); g.rect(170, 560, 172, 50); sf(g, acc || '#c8303c', 7); break;
     case 'sailor': torso('#f4f4f2'); g.beginPath(); g.moveTo(180, 405); g.lineTo(332, 405); g.lineTo(300, 470); g.lineTo(212, 470); g.closePath(); sf(g, '#22346a', 7); g.beginPath(); g.moveTo(238, 470); g.lineTo(274, 470); g.lineTo(256, 510); g.closePath(); sf(g, '#c8303c', 6); break;
-    case 'hoodie': torso(col || '#3f4a5a'); g.beginPath(); g.rect(205, 590, 102, 60); sf(g, col || '#3f4a5a', 6); ln(g, [[238, 415], [236, 480]], 5, '#f4f4f2'); ln(g, [[274, 415], [276, 480]], 5, '#f4f4f2'); break;
+    case 'hoodie': torso(col || '#3f4a5a'); if (look.chibi) ln(g, [[256, 420], [256, 715]], 7); g.beginPath(); g.rect(205, 590, 102, 60); sf(g, col || '#3f4a5a', 6); ln(g, [[238, 415], [236, 480]], 5, '#f4f4f2'); ln(g, [[274, 415], [276, 480]], 5, '#f4f4f2'); break;
     case 'mime': { torso('#ffffff'); g.save(); g.beginPath(); g.roundRect(168, 395, 176, 330, 70); g.clip(); for (let y = 410; y < 730; y += 44) { g.fillStyle = '#1d1a1f'; g.fillRect(150, y, 220, 20); } g.restore(); g.beginPath(); g.roundRect(168, 395, 176, 330, 70); sf(g, null); for (const x of [208, 304]) ln(g, [[x, 400], [x, 720]], 10, acc || '#c8303c'); break; }
     case 'jacket': torso(col || '#5c6b3c'); ln(g, [[256, 405], [256, 720]], 6); for (const y of [470, 540, 610, 680]) { g.beginPath(); g.arc(262, y, 7, 0, 7); g.fillStyle = '#2b2b2b'; g.fill(); } for (const x of [208, 304]) { g.beginPath(); g.rect(x - 28, 560, 56, 46); sf(g, col || '#5c6b3c', 6); } g.beginPath(); g.moveTo(205, 400); g.lineTo(256, 450); g.lineTo(307, 400); sf(g, null, 7); break;
     case 'blouse': torso(col || '#d12c2c'); g.beginPath(); g.moveTo(220, 398); g.lineTo(256, 440); g.lineTo(292, 398); sf(g, '#f4efe4', 6); if (look.lanyard !== false) { ln(g, [[230, 410], [250, 540]], 4, '#2b4f9e'); ln(g, [[282, 410], [262, 540]], 4, '#2b4f9e'); g.beginPath(); g.rect(236, 540, 40, 52); sf(g, '#ffffff', 5); } break;

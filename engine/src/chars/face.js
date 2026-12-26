@@ -48,6 +48,16 @@ function eye(g, x, y, s, E, f, skin, farScale) {
   if (st === 'happy') { g.beginPath(); g.arc(x, y + h * 0.4, w * 1.05, Math.PI * 1.08, Math.PI * 1.92); g.strokeStyle = INK; g.lineWidth = 10; g.stroke(); return; }
   if (st === 'closed' || blink) { g.beginPath(); g.arc(x, y - h * 0.15, w * 1.05, Math.PI * 0.12, Math.PI * 0.88); g.strokeStyle = INK; g.lineWidth = 10; g.stroke(); return; }
   if (st === 'heart') { g.beginPath(); g.moveTo(x, y + 18); g.bezierCurveTo(x - 32, y - 4, x - 16, y - 28, x, y - 10); g.bezierCurveTo(x + 16, y - 28, x + 32, y - 4, x, y + 18); g.fillStyle = '#e5344a'; g.fill(); return; }
+  if (f.dots && !st && (E.pupil ?? 0.62) >= 0.4) {   // chibi: solid dark eyes with a highlight, the lid cuts them flat
+    const lid = clamp((E.lid ?? 0.3) + (f.lidAdd || 0), 0, 0.9), tilt = (E.tilt || 0) * -s, dw = R * 0.115 * farScale, dh = R * 0.17;
+    const dx = x + look[0] * dw * 0.4, dy = y + look[1] * dh * 0.3, cut = dy - dh + 2 * dh * Math.max(0, lid - 0.15) * 0.8;
+    g.save(); g.beginPath(); g.moveTo(dx - dw * 1.5, cut - tilt * dw); g.lineTo(dx + dw * 1.5, cut + tilt * dw); g.lineTo(dx + dw * 1.5, dy + dh * 2); g.lineTo(dx - dw * 1.5, dy + dh * 2); g.closePath(); g.clip();
+    g.beginPath(); g.ellipse(dx, dy, dw, dh, 0, 0, 7); g.fillStyle = INK; g.fill();
+    g.beginPath(); g.arc(dx - dw * 0.28, dy - dh * 0.2, dw * 0.36, 0, 7); g.fillStyle = '#ffffff'; g.fill();
+    g.restore();
+    if (E.lash) ln(g, [[dx + s * dw, dy - dh * 0.6], [dx + s * dw * 2, dy - dh]], 7);
+    return;
+  }
   if (st === 'x') { ln(g, [[x - 15, y - 15], [x + 15, y + 15]], 9); ln(g, [[x + 15, y - 15], [x - 15, y + 15]], 9); return; }
   // sclera
   g.save();
@@ -78,7 +88,7 @@ export function face(g, f, skin, look = {}) {
   const turn = f.turn || 0, cx = CX + turn * R * 0.32, cy = CY + 22, ex = R * 0.32, ey = cy - 4;
   for (const s of [-1, 1]) {
     const far = (s < 0 && turn > 0) || (s > 0 && turn < 0) ? 1 - Math.abs(turn) * 0.35 : 1;
-    eye(g, cx + s * ex * (1 - Math.abs(turn) * 0.15), ey, s, E.eye, f, skin, far);
+    eye(g, cx + s * ex * (1 - Math.abs(turn) * 0.15), ey, s, E.eye, look.chibi ? { ...f, dots: true } : f, skin, far);
   }
   // brows
   const B = E.brow;
@@ -131,7 +141,7 @@ export function shade(hex, k) {
 
 // ---------------- hair (back layer before head, front layer after) ----------------
 // sway: radians the hair lags behind head motion
-export const HAIR = ['none', 'bald', 'short', 'messy', 'spiky', 'curly', 'afro', 'bob', 'long', 'ponytail', 'bun', 'sidetufts', 'mohawk', 'stubble'];
+export const HAIR = ['tousled', 'none', 'bald', 'short', 'messy', 'spiky', 'curly', 'afro', 'bob', 'long', 'ponytail', 'bun', 'sidetufts', 'mohawk', 'stubble'];
 export function hairBack(g, style, color, sway = 0) {
   const c = color || '#6b4226';
   g.beginPath();
@@ -157,6 +167,13 @@ export function hairFront(g, style, color, sway = 0, turn = 0) {
   switch (style) {
     case 'short': cap(); g.bezierCurveTo(CX + R * 0.75, CY - R * 0.55, CX - R * 0.75, CY - R * 0.55, CX - R * 1.0, CY - R * 0.1); sf(g, c); break;
     case 'messy': cap(); for (let k = 0; k < 5; k++) { const x = CX + R * (0.75 - k * 0.37); g.lineTo(x + sway * 20, CY - R * (0.45 + (k % 2) * 0.12)); g.lineTo(x - R * 0.18, CY - R * 0.55); } g.closePath(); sf(g, c); break;
+    case 'tousled': {   // a thick fringe of big locks over the forehead and sideburns (the channel's narrator)
+      g.moveTo(CX - R * 1.04, CY + R * 0.3); g.bezierCurveTo(CX - R * 1.2, CY - R * 1.15, CX + R * 1.2, CY - R * 1.15, CX + R * 1.04, CY + R * 0.3);
+      g.lineTo(CX + R * 0.86, CY + R * 0.02);
+      const tips = [[0.88, -0.3], [0.62, -0.5], [0.5, -0.16], [0.26, -0.48], [0.02, -0.2], [-0.14, -0.55], [-0.46, -0.24], [-0.56, -0.56], [-0.86, -0.3]];
+      for (const [x, y] of tips) g.lineTo(CX + R * x + sway * 18, CY + R * y);
+      g.lineTo(CX - R * 0.86, CY + R * 0.02); g.closePath(); sf(g, c); break;
+    }
     case 'spiky': g.moveTo(CX - R * 1.0, CY - R * 0.2); for (let k = 0; k <= 8; k++) { const a = Math.PI * (1.05 + k * 0.11); g.lineTo(CX + Math.cos(a) * R * 1.35 + sway * 25, CY - R * 0.1 + Math.sin(a) * R * 1.3); g.lineTo(CX + Math.cos(a + 0.055) * R * 0.95, CY - R * 0.1 + Math.sin(a + 0.055) * R * 0.9); } g.closePath(); sf(g, c); break;
     case 'curly': for (let k = 0; k < 9; k++) { const a = Math.PI * (1.0 + k / 8); g.moveTo(CX + Math.cos(a) * R * 0.92 + R * 0.26, CY + Math.sin(a) * R * 0.92); g.arc(CX + Math.cos(a) * R * 0.92, CY + Math.sin(a) * R * 0.92, R * 0.26, 0, Math.PI * 2); } sf(g, c); break;
     case 'bob': case 'long': case 'ponytail': case 'bun':

@@ -28,16 +28,17 @@ told by the man it happens to. The viewer should think "that could be my buildin
 Return to the same places across episodes. One episode: one main place with 2-4 corners of it, plus at most two more.
 
 ## The narrator in `spec.json` (copy exactly)
+Every In City episode draws its people in the chibi style: `"characters": "chibi"`.
 ```json
-"hero": {"hair": "messy", "hairColor": "#17151a", "hat": "cap", "hatColor": "#d5332a", "brimColor": "#f2731d",
-         "outfit": "hoodie", "color": "#f2731d", "sleeve": "#f2731d", "hood": true, "legColor": "#23252c",
-         "thickBrows": true, "signature": "earring", "signatureColor": "#f2b134"}
+"hero": {"hair": "tousled", "hairColor": "#17151a", "hat": "cap_back", "hatColor": "#d5332a",
+         "outfit": "hoodie", "color": "#f2731d", "sleeve": "#f2731d", "hood": true, "legColor": "#2b2b33",
+         "shoe": "#d5332a", "thickBrows": true, "signature": "earring", "signatureColor": "#f2b134"}
 ```
 Never draw a logo or lettering on him. He is the narration voice: do **not** put his words in `{{hero: ...}}`; only other
 characters speak in `{{id: ...}}` lines. While the narrator talks his mouth stays closed; he acts the line.
 
 ## Spec header for every episode
-`"series": "in-city", "genre": "mystery" | "horror" | "comedy", "style": "story"`
+`"series": "in-city", "genre": "mystery" | "horror" | "comedy", "style": "story", "characters": "chibi"`
 
 ## Idea filter: all five
 1. **A place everyone knows, with one thing wrong.** "The lift shows a floor the building doesn't have."
