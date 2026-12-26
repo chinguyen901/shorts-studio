@@ -14,6 +14,11 @@ Before proposing or building **any** video, read `references/monetization-policy
 FAIL. Never hand over a failing script. Deliver with it: the gate (`policy_gate.md` in the project), the new log row,
 the bible update and `ai_disclosure` in `publish.json`. Only episodes that get built are added to the log.
 
+## Directing (mandatory, every video)
+
+Follow `references/directing.md`: you are the director. Choose every size, angle, perspective, move and transition
+yourself, write `shotlist.md`, and run its self-check before rendering. Where it differs from the shot rules below, it wins.
+
 ## Default channel: In City
 
 Unless the user asks for a true story or names another channel, make an **In City** episode: read

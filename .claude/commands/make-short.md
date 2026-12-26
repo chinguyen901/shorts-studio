@@ -18,6 +18,9 @@ Read references/monetization-policy.md, references/story-bible.md and references
 compared with the log and shown with its POLICY GATE (all PASS). After approval write policy_gate.md, add the log row,
 update the bible and set ai_disclosure in publish.json.
 
+## Stage 2 directing
+Before writing spec.json follow references/directing.md (all shot decisions are yours) and write shotlist.md.
+
 ## Stage 1: research and pitch (then STOP)
 - Read SKILL.md, references/story-formula.md and references/lessons.md. True stories: template C, 60-70 s, an easy reading pace.
 - Use the user's links first. With no link, find 1-2 solid, specific sources yourself. Every number, date and name in the script still needs two independent sources; drop what you cannot verify or mark it as legend.
