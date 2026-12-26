@@ -19,6 +19,11 @@ the bible update and `ai_disclosure` in `publish.json`. Only episodes that get b
 Follow `references/directing.md`: you are the director. Choose every size, angle, perspective, move and transition
 yourself, write `shotlist.md`, and run its self-check before rendering. Where it differs from the shot rules below, it wins.
 
+## Animation (mandatory, every video)
+
+Follow `references/animation.md` for how every character moves, reacts and handles things; run its quality check on the
+rendered clip.
+
 ## Default channel: In City
 
 Unless the user asks for a true story or names another channel, make an **In City** episode: read
