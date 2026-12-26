@@ -18,12 +18,18 @@ export const LEVEL_TONE: Record<Level, Tone> = { high: 'danger', warn: 'warning'
 export type Tone = 'neutral' | 'info' | 'violet' | 'warning' | 'danger' | 'success' | 'primary'
 
 export const THEMES = ['urban', 'countryside', 'trenches', 'ancient', 'medieval', 'desert', 'forest', 'snow', 'jungle', 'beach', 'east_asia', 'frontier', 'olympus', 'sea', 'interior']
+export const CITY_THEMES = ['lib_apartment_hall', 'lib_subway', 'lib_store24', 'urban', 'interior']
+export const GENRES: [string, string][] = [['', 'Claude chọn theo cốt truyện'], ['mystery', 'Bí ẩn'], ['horror', 'Kinh dị'], ['comedy', 'Hài']]
+export const LENGTHS: Record<'in-city' | 'true', [number, string, string][]> = {
+  'in-city': [[120, '~2 phút', '330–380'], [150, '~2,5 phút', '410–470'], [170, '~2 phút 50', '470–510']],
+  true: [[30, '~30 giây', '95–105'], [45, '~45 giây', '145–160'], [60, '60–70 giây', '200–235']],
+}
 export const TONES: [string, string][] = [['', 'Claude tự chọn theo câu chuyện'], ['curious, punchy', 'Tò mò, dồn dập'], ['funny, ironic', 'Hài hước, mỉa mai'],
   ['dramatic, tense', 'Kịch tính'], ['warm, moving', 'Ấm áp, cảm động'], ['epic', 'Hùng tráng']]
 export const PROVIDERS: [string, string, string][] = [['chatterbox', 'Chatterbox', 'Tự nhiên, miễn phí bản quyền, chậm trên CPU'],
   ['kokoro', 'Kokoro', 'Nhanh, giọng đơn giản hơn'], ['elevenlabs', 'ElevenLabs', 'Cần khóa API và gói trả phí']]
 
-export const IDEA_CATS: Record<string, string> = { worldhistory: 'Lịch sử Thế giới', history: 'Lịch sử · anh hùng · trận chiến', crime: 'Vụ án', drama: 'Trend / drama đang hot' }
+export const IDEA_CATS: Record<string, string> = { incity: 'In City (hư cấu)', worldhistory: 'Lịch sử Thế giới', history: 'Lịch sử · anh hùng · trận chiến', crime: 'Vụ án', drama: 'Trend / drama đang hot' }
 export const IDEA_ERAS: Record<string, string> = { ancient: 'Cổ đại', medieval: 'Trung cổ', sail: 'Thời đại hàng hải', modern: 'Thế chiến & hiện đại' }
 export const SCORE_VI: Record<string, string> = { relatable: 'Gần gũi', paradox: 'Nghịch lý', picture: 'Hình ảnh lạ', debate: 'Tranh luận', concept: 'Khái niệm' }
 

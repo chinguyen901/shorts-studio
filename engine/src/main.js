@@ -62,7 +62,7 @@ function getWorld(id) {
   const scene = new THREE.Scene();
   const theme = THEMES[def.theme];
   if (!theme) throw new Error('unknown theme ' + def.theme);
-  const isIndoor = def.theme === 'interior';
+  const isIndoor = def.theme === 'interior' || !!theme.indoor;   // library sets mark themselves indoor
   const sky = isIndoor ? null : buildSky(scene, def.sky || 'golden');
   setReal(def.real);                       // real photo surfaces unless the world says "real": false
   const built = theme(scene, def) || {};

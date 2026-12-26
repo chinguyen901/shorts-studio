@@ -8,8 +8,18 @@ Chủ đề (và link nguồn nếu có): $ARGUMENTS
 Use the shorts-studio skill in this folder. Talk to the user in Vietnamese; the video is in English.
 Act as a short-video director and writer with 10-20 years of experience.
 
+The channel is **In City** by default: read references/channel-in-city.md and use template D of
+references/story-formula.md (fiction, about 2 minutes, genre mystery / horror / comedy). Then "Stage 1" means: no
+source research; pitch 1-2 original stories with title, genre, hook, score, full English script, Vietnamese
+translation, key visuals per beat and risks. The research bullets below apply only when the user asks for a true story.
+
+## Mandatory: monetization policy
+Read references/monetization-policy.md, references/story-bible.md and references/episode-log.md first. Every pitch is
+compared with the log and shown with its POLICY GATE (all PASS). After approval write policy_gate.md, add the log row,
+update the bible and set ai_disclosure in publish.json.
+
 ## Stage 1: research and pitch (then STOP)
-- Read SKILL.md, references/story-formula.md and references/lessons.md. Default: template C, 60-70 s, an easy reading pace.
+- Read SKILL.md, references/story-formula.md and references/lessons.md. True stories: template C, 60-70 s, an easy reading pace.
 - Use the user's links first. With no link, find 1-2 solid, specific sources yourself. Every number, date and name in the script still needs two independent sources; drop what you cannot verify or mark it as legend.
 - Filter to 1-2 angles. Each must score at least 17/25; if the topic cannot reach that, say so and suggest a better angle.
 - Present each: title, hook, score with a one-line reason, full narration script (English) with a Vietnamese translation, the key visuals per beat, sources, risks.

@@ -7,7 +7,7 @@ import { Button } from './ui/button'
 import { Field, Textarea, Select, Input, Check, Chip } from './ui/input'
 import { api, uploadSample, useStatus } from '@/lib/api'
 import { useQueryClient } from '@tanstack/react-query'
-import { THEMES, TONES, PROVIDERS } from '@/lib/labels'
+import { THEMES, CITY_THEMES, GENRES, LENGTHS, TONES, PROVIDERS } from '@/lib/labels'
 import { cn } from '@/lib/utils'
 import type { CreatePreset } from './ui-context'
 
@@ -17,7 +17,7 @@ export function CreateDialog({ open, preset, onClose }: { open: boolean; preset?
   const nav = useNavigate(); const qc = useQueryClient()
   const [step, setStep] = React.useState(0)
   const [busy, setBusy] = React.useState(false)
-  const [f, setF] = React.useState({ topic: '', links: '', pitchFirst: true, length: 60, tone: '', provider: 'chatterbox', voice: '', themes: [] as string[], notes: '', autoRender: true, draftVoice: false, samplePath: '', own: false })
+  const [f, setF] = React.useState({ topic: '', links: '', series: 'in-city' as 'in-city' | '', genre: '', pitchFirst: true, length: 120, tone: '', provider: 'chatterbox', voice: '', themes: [] as string[], notes: '', autoRender: true, draftVoice: false, samplePath: '', own: false })
   const [video, setVideo] = React.useState<File | null>(null)
   const [percent, setPercent] = React.useState(0)
   const { data: status } = useStatus()
@@ -26,11 +26,17 @@ export function CreateDialog({ open, preset, onClose }: { open: boolean; preset?
   React.useEffect(() => {
     if (!open) return
     setStep(0); setBusy(false); setVideo(null); setPercent(0)
-    setF({ topic: preset?.topic ?? '', links: '', pitchFirst: true, notes: preset?.notes ?? '', tone: preset?.tone ?? '', provider: 'chatterbox', voice: '',
-      length: preset?.length ? [30, 45, 60].reduce((a, b) => Math.abs(b - preset.length!) < Math.abs(a - preset.length!) ? b : a) : 60,
-      themes: (preset?.themes ?? []).filter(t => THEMES.includes(t)), autoRender: true, draftVoice: !!preset?.draft, samplePath: '', own: false })
+    const series = preset?.series ?? (preset?.topic ? '' : 'in-city')   // an idea from the true-story search stays a true story
+    const lengths = LENGTHS[series || 'true'].map(x => x[0])
+    setF({ topic: preset?.topic ?? '', links: '', series, genre: preset?.genre ?? '', pitchFirst: true, notes: preset?.notes ?? '', tone: preset?.tone ?? '', provider: 'chatterbox', voice: '',
+      length: preset?.length ? lengths.reduce((a, b) => Math.abs(b - preset.length!) < Math.abs(a - preset.length!) ? b : a) : series ? 120 : 60,
+      themes: (preset?.themes ?? []).filter(t => (series ? CITY_THEMES : THEMES).includes(t)), autoRender: true, draftVoice: !!preset?.draft, samplePath: '', own: false })
   }, [open, preset])
 
+  const city = f.series === 'in-city'
+  const lengths = LENGTHS[city ? 'in-city' : 'true']
+  const lengthLabel = lengths.find(x => x[0] === f.length)?.[1] ?? `${f.length} giây`
+  const setSeries = (series: 'in-city' | '') => setF(s => ({ ...s, series, genre: '', length: series ? 120 : 60, themes: [] }))
   const remake = !!video || !!f.samplePath.trim()
   const canNext = step !== 0 || remake || f.topic.trim().length >= 5
   async function submit() {
@@ -47,7 +53,7 @@ export function CreateDialog({ open, preset, onClose }: { open: boolean; preset?
       <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>Tạo video mới</DialogTitle>
-          <DialogDescription>Claude tìm và kiểm chứng nguồn, đề xuất kịch bản cho bạn duyệt, rồi dựng cảnh và render.</DialogDescription>
+          <DialogDescription>{city ? 'Claude đề xuất truyện hư cấu cho bạn duyệt, rồi dựng cảnh và render.' : 'Claude tìm và kiểm chứng nguồn, đề xuất kịch bản cho bạn duyệt, rồi dựng cảnh và render.'}</DialogDescription>
           <ol className="mt-4 flex items-center gap-2">
             {STEPS.map((s, i) => (
               <li key={s} className="flex items-center gap-2 text-xs">
@@ -63,9 +69,14 @@ export function CreateDialog({ open, preset, onClose }: { open: boolean; preset?
         </DialogHeader>
         <DialogBody className="min-h-[300px]">
           {step === 0 && <div className="grid gap-4">
+            <Field label="Loại video"><div className="flex flex-wrap gap-2">
+              <Chip on={city} onClick={() => setSeries('in-city')}>In City (hư cấu, 2–3 phút)</Chip>
+              <Chip on={!city} onClick={() => setSeries('')}>Chuyện thật (60 giây)</Chip>
+            </div></Field>
+            {city && <Field label="Thể loại"><div className="flex flex-wrap gap-2">{GENRES.map(([v, l]) => <Chip key={v} on={f.genre === v} onClick={() => set('genre', v)}>{l}</Chip>)}</div></Field>}
             <Field label="Câu chuyện / chủ đề" hint={remake ? 'không bắt buộc khi có video tham khảo' : 'bắt buộc'}>
               <Textarea autoFocus className="min-h-36" value={f.topic} onChange={e => set('topic', e.target.value)}
-                placeholder="VD: Năm 1995 thị trưởng Bogotá thay cảnh sát giao thông bằng diễn viên kịch câm…" />
+                placeholder={city ? 'VD: Thang máy chung cư dừng ở một tầng không tồn tại…' : 'VD: Năm 1995 thị trưởng Bogotá thay cảnh sát giao thông bằng diễn viên kịch câm…'} />
             </Field>
             <Field label="Video tham khảo" hint="không bắt buộc: video hay bạn muốn làm lại thành hoạt hình">
               <Input type="file" accept="video/mp4,video/quicktime,video/webm,.mkv,.m4v" className="py-1.5" onChange={e => setVideo(e.target.files?.[0] ?? null)} />
@@ -75,19 +86,19 @@ export function CreateDialog({ open, preset, onClose }: { open: boolean; preset?
               <Check checked={f.own} onChange={v => set('own', v)}>Đây là video của tôi, hoặc tác giả đã cho phép tôi dùng</Check>
               <p>{f.own ? 'Claude kể sát bản gốc.' : 'Claude chỉ lấy chủ đề, sự kiện và cách kể rồi viết kịch bản mới. Chuyển người thật thành hoạt hình không làm hết bản quyền của bản gốc.'}</p>
             </div>}
-            <Field label="Link nguồn" hint="không bắt buộc, mỗi dòng một link">
+            {!city && <Field label="Link nguồn" hint="không bắt buộc, mỗi dòng một link">
               <Textarea value={f.links} onChange={e => set('links', e.target.value)} placeholder="Để trống thì Claude tự tìm 1–2 nguồn cụ thể" />
-            </Field>
+            </Field>}
             <Field label="Ghi chú thêm" hint="nhân vật, cảnh bắt buộc, điều cần tránh">
               <Textarea value={f.notes} onChange={e => set('notes', e.target.value)} />
             </Field>
           </div>}
           {step === 1 && <div className="grid gap-5">
             <div className="grid grid-cols-3 gap-2">
-              {[30, 45, 60].map(n => (
+              {lengths.map(([n, label, words]) => (
                 <button key={n} type="button" onClick={() => set('length', n)}
                   className={cn('rounded-lg border px-3 py-3 text-left transition-colors cursor-pointer', f.length === n ? 'border-primary bg-primary/[0.06] ring-1 ring-primary' : 'hover:bg-accent')}>
-                  <div className="font-semibold">{n === 60 ? '60–70' : `~${n}`} giây</div><div className="text-xs text-muted-foreground">{{ 30: '95–105', 45: '145–160', 60: '200–235' }[n]} từ</div>
+                  <div className="font-semibold">{label}</div><div className="text-xs text-muted-foreground">{words} từ</div>
                 </button>))}
             </div>
             <Field label="Giọng điệu"><Select value={f.tone} onChange={e => set('tone', e.target.value)}>{TONES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
@@ -105,12 +116,12 @@ export function CreateDialog({ open, preset, onClose }: { open: boolean; preset?
           </div>}
           {step === 2 && <div className="grid gap-3">
             <p className="text-[13px] text-muted-foreground">Chọn bối cảnh mong muốn, hoặc để trống cho Claude tự chọn theo câu chuyện.</p>
-            <div className="flex flex-wrap gap-2">{THEMES.map(t => <Chip key={t} on={f.themes.includes(t)} onClick={() => set('themes', f.themes.includes(t) ? f.themes.filter(x => x !== t) : [...f.themes, t])}>{t}</Chip>)}</div>
+            <div className="flex flex-wrap gap-2">{(city ? CITY_THEMES : THEMES).map(t => <Chip key={t} on={f.themes.includes(t)} onClick={() => set('themes', f.themes.includes(t) ? f.themes.filter(x => x !== t) : [...f.themes, t])}>{t}</Chip>)}</div>
           </div>}
           {step === 3 && <div className="grid gap-4">
             <div className="rounded-lg border bg-muted/40 p-4 text-[13px] grid gap-1.5">
               <div className="line-clamp-3"><span className="text-muted-foreground">Chủ đề: </span>{f.topic}</div>
-              <div><span className="text-muted-foreground">Độ dài: </span>{f.length === 60 ? '60–70' : `~${f.length}`} giây · <span className="text-muted-foreground">Giọng: </span>{f.provider}{f.tone && ` · ${f.tone}`}</div>
+              <div><span className="text-muted-foreground">Độ dài: </span>{lengthLabel} · <span className="text-muted-foreground">Giọng: </span>{f.provider}{f.tone && ` · ${f.tone}`}</div>
               <div><span className="text-muted-foreground">Bối cảnh: </span>{f.themes.join(', ') || 'Claude tự chọn'}</div>
             </div>
             <Check checked={f.pitchFirst || remake} onChange={v => set('pitchFirst', v)}>Cho tôi duyệt kịch bản trước khi dựng (tắt đi là tự làm một mạch)</Check>

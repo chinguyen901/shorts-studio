@@ -1,4 +1,8 @@
-# Story formula (true-story cartoon Shorts)
+# Story formula (story cartoon Shorts)
+
+**Which part applies:** the default channel is **In City** (fiction, 2-3 minutes): use `channel-in-city.md` and
+**template D** below, which replaces the length, fact and ending rules of the 60-70 s templates. A, B and C are for
+true-story Shorts.
 
 Length **60-70 s** including pauses, **200-235 words**, read at an easy 185-220 words a minute, told by a gripping storyteller talking to a friend. Present tense,
 contractions (it's, they'd, won't), and now and then straight to the viewer ("you"). No dates in the hook, at most one
@@ -74,6 +78,33 @@ Use A or B when the story is an idea or a feud that needs explaining:
 | Reveal | 70-80 % | The strange solution, spoken by a character if possible. One visible reward (a counter, a pile, a colour change). |
 | "You see," | 80-90 % | The concept in everyday words, with one comparison the viewer has lived. 2-3 quick examples are fine. |
 | Comic callback | 90-100 % | A joke that turns the opening line or the dialogue line around. No moral. |
+
+**D. City story (In City, 2-3 minutes).** Original fiction told as "I", present tense. Default **about 2 minutes,
+330-380 words**; up to 170 s (470-510 words) when the story earns it; never over 175 s, the render must stay under
+3 minutes. Never pad: a new event or clue at least every 12 seconds, or cut.
+
+| Beat | Share | What happens |
+|---|---|---|
+| The wrong thing | 0-5 % | It happens on screen while line 1 is said. |
+| Normal life | 5-15 % | Who I am, why I am here, the rule. |
+| Escalation 1, 2 | 15-45 % | A clue each time, each bigger. |
+| Mid turn | 45-55 % | What we believed is wrong. This holds the viewer past the first minute. |
+| Escalation 3 + choice | 55-75 % | Worse, and I have to decide. |
+| Truth | 75-90 % | The twist that was planted in the first 20 %. |
+| Aftertaste | 90-100 % | Back to the first image, which now means something else. |
+
+| genre | ending | cuts / words a minute | music and voice | light |
+|---|---|---|---|---|
+| `mystery` | answered, one thread left open | 16-30 / 160-200 | curious → mystic → tense; `curious`, `suspense` | dim but readable |
+| `horror` | a quiet, wrong last image; no jump-scare noise wall | 16-30 / 160-200 | mystic → tense, a `drop` before the truth; `suspense` | darker, one warm lamp |
+| `comedy` | the absurd truth and a callback joke | 20-34 / 185-220 | playful → curious → playful; `playful`, `deadpan` | bright night |
+
+**Score for template D** (1-5 each, 17/25 to pass), written to `story.json` with the keys the dashboard reads:
+`relatable` (a place everyone knows), `paradox` (how impossible the wrong thing is), `picture` (an image to
+remember), `debate` (how much it escalates), `concept` (how well the planted twist pays off). `template`: "city",
+`reveal_at` 0.75-0.9.
+
+Ideas, safety and the narrator's look: `channel-in-city.md`.
 
 ## 4. Character dialogue
 

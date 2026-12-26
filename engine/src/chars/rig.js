@@ -148,6 +148,8 @@ export function paint(g, look, st, t = 0, sway = 0) {
   g.save(); g.translate(256, 700 + M.by); g.rotate(M.tl); g.translate(-256, -700);
   if (look.cape) { g.beginPath(); g.moveTo(170, 410); g.lineTo(342, 410); g.lineTo(400 - sway * 120, 900); g.lineTo(112 - sway * 120, 900); g.closePath(); sf(g, look.cape); }
   const headT = () => { g.translate(256, 395 + (hd.dy || 0)); g.rotate(hd.tilt || 0); g.translate(-256, -395); };
+  // "hood": true — the hood of a sweater resting on the back, seen round the neck
+  if (look.hood) { g.beginPath(); g.ellipse(256, 420, 128, 68, 0, 0, Math.PI * 2); sf(g, shade(look.color || '#3f4a5a', 0.82)); }
   g.save(); headT(); hairBack(g, look.hair, look.hairColor, sway); g.restore();
   const pL0 = armPoints(-1, st, M);
   if (st.sideDir) { drawArm(g, pL0, skin, shade(sleeve.startsWith('#') ? sleeve : '#888888', 0.7), st.fistL); g.save(); g.translate(256, 0); g.scale(0.84, 1); g.translate(-256, 0); }

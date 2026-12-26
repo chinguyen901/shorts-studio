@@ -43,7 +43,7 @@ export interface Pitch {
 }
 
 export interface ProjectDetail extends ProjectSummary {
-  brief: { topic?: string; links?: string; length?: number; themes?: string; tone?: string; voice?: string; provider?: string; notes?: string; draftVoice?: boolean }
+  brief: { topic?: string; links?: string; length?: number; themes?: string; tone?: string; voice?: string; provider?: string; notes?: string; draftVoice?: boolean; series?: string; genre?: string }
   history: HistoryItem[]; script: string; shots: number; voice: { provider?: string; voice?: string; ref_audio?: string }
   music: string | null; publish: { title?: string; description?: string; hashtags?: string[] }; sources: string
   stills: string[]; jobs: Job[]; approved_version?: number | null; credits: string; sheet: string | null
@@ -59,7 +59,7 @@ export interface RiskItem { id: string; level: Level; area: string; detail: stri
 export interface IdeaRun { id: string; created?: string; opts: { cats?: string[]; eras?: string[]; keyword?: string; count?: number; geo?: string }; note: string; status: JobStatus; count: number }
 export interface Idea {
   title_en?: string; title_vi?: string; era?: string; hook_en?: string; summary_vi?: string; why_hot_vi?: string; hot_links?: string[]
-  category?: string; sources?: ({ title?: string; url?: string } | string)[]; fit?: number; fit_vi?: string; risk?: Level; risk_vi?: string
+  category?: string; genre?: string; sources?: ({ title?: string; url?: string } | string)[]; fit?: number; fit_vi?: string; risk?: Level; risk_vi?: string
   worlds?: string[]; length?: number; score?: Record<string, number>; total?: number; concept_en?: string
 }
 

@@ -134,6 +134,13 @@ def speech_rate(proj):
     return round(60 * len(w) / span) if span > 5 else None
 
 
+def pace_limits(spec):
+    """((min, max) cuts a minute, (min, max) words a minute) for a told story; In City mystery and horror breathe."""
+    if spec.get("series") == "in-city" and spec.get("genre") in ("mystery", "horror"):
+        return (16, 30), (160, 200)
+    return (20, 34), (185, 220)
+
+
 def pace_variety(proj):
     f = proj / "build" / "board.json"
     if not f.exists():
@@ -143,17 +150,19 @@ def pace_variety(proj):
         return None, None
     L = [max(0.0, s["t1"] - s["t0"]) for s in sh]
     try:
-        story = json.loads((proj / "spec.json").read_text(encoding="utf-8")).get("style") == "story"
+        spec = json.loads((proj / "spec.json").read_text(encoding="utf-8-sig"))
     except (OSError, ValueError):
-        story = False
+        spec = {}
+    story = spec.get("style") == "story"
+    cuts, words = pace_limits(spec)
     pace = []
     # measured on riskclip (3 M views): first shot 0.9 s, 2 cuts in the first 5 s, then a 7 s fly-over
     if story:   # a told story: the action gets time to be seen (two reference Shorts: 23 and 32 cuts a minute)
         rate = 60 * len(L) / max(1e-6, sum(L))
         if L[0] > 4.5: pace.append({"shot": sh[0]["id"], "what": "slow-open", "value": round(L[0], 2)})
-        if not 20 <= rate <= 34: pace.append({"shot": "-", "what": "cuts-per-minute", "value": round(rate, 1)})
+        if not cuts[0] <= rate <= cuts[1]: pace.append({"shot": "-", "what": "cuts-per-minute", "value": round(rate, 1)})
         wpm = speech_rate(proj)
-        if wpm and not 185 <= wpm <= 220: pace.append({"shot": "-", "what": "words-a-minute", "value": wpm})
+        if wpm and not words[0] <= wpm <= words[1]: pace.append({"shot": "-", "what": "words-a-minute", "value": wpm})
     elif L[0] > 1.2: pace.append({"shot": sh[0]["id"], "what": "slow-open", "value": round(L[0], 2)})
     else:
         n5 = sum(1 for s in sh[1:] if s["t0"] < 5.0)

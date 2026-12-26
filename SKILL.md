@@ -1,11 +1,34 @@
 ---
 name: shorts-studio
-description: Make 60-70 second animated story Shorts in the "Ricks Clips" style with one engine (three.js in headless Chrome, spec.json). The house standard is "The Robbery That Became Scrap Paper" (examples/robbery-standard) - ink-outlined cartoon characters with expressive faces, varied hair, hats, outfits and facial hair, a real action on every line (run, carry, cheer, hammer, phone...), acting in full 3D worlds (city streets, offices, vaults, history eras) with real photo surfaces, HDR skies and real CC0 models. Auto-framed cameras (close/medium/full/wide, eye/low/high/top) that land settled and keep moving, a per-shot framing board and a measured camera check. Chatterbox narration (MIT, offline, monetisation-safe), word-timed captions, generated background music and an animated Subscribe badge in the corner over the last seconds. Use for /makevideo, /findstory, /learnfrom (measure a successful Short and compare ours with it), YouTube Shorts or TikTok story cartoons.
+description: Make animated story Shorts; the default channel is "In City" (2-3 minute fictional strange stories about one city, told by its narrator; mystery, horror or comedy), and 60-70 s true-story Shorts still work. "Ricks Clips" style with one engine (three.js in headless Chrome, spec.json). The house standard is "The Robbery That Became Scrap Paper" (examples/robbery-standard) - ink-outlined cartoon characters with expressive faces, varied hair, hats, outfits and facial hair, a real action on every line (run, carry, cheer, hammer, phone...), acting in full 3D worlds (city streets, offices, vaults, history eras) with real photo surfaces, HDR skies and real CC0 models. Auto-framed cameras (close/medium/full/wide, eye/low/high/top) that land settled and keep moving, a per-shot framing board and a measured camera check. Chatterbox narration (MIT, offline, monetisation-safe), word-timed captions, generated background music and an animated Subscribe badge in the corner over the last seconds. Use for /makevideo, /findstory, /learnfrom (measure a successful Short and compare ours with it), YouTube Shorts or TikTok story cartoons.
 ---
 
 # Shorts Studio
 
-Turns one true, surprising story into a finished vertical video (1080×1920, 30 fps, 60-70 s).
+Turns one story into a finished vertical video (1080×1920, 30 fps).
+
+## Monetization policy (mandatory, every video)
+
+Before proposing or building **any** video, read `references/monetization-policy.md` and follow its five steps: read
+`references/story-bible.md` and `references/episode-log.md`, compare the idea, write, run the POLICY GATE, fix every
+FAIL. Never hand over a failing script. Deliver with it: the gate (`policy_gate.md` in the project), the new log row,
+the bible update and `ai_disclosure` in `publish.json`. Only episodes that get built are added to the log.
+
+## Default channel: In City
+
+Unless the user asks for a true story or names another channel, make an **In City** episode: read
+`references/channel-in-city.md` first, then template D in `references/story-formula.md`. It **overrides** these rules
+of this file:
+- **Length** about 2 minutes (330-380 words), never over 175 s. Not 60-70 s.
+- **Fiction:** skip the fact research; `sources.md` is the line `Original fiction`.
+- **Spec:** `"series": "in-city"`, `"genre"`, `"style": "story"`; the narrator's cast block is copied from the profile.
+- **Light:** night. "Bright and warm / no dark shots" is replaced by "readable": faces lit, warm lamps near the action.
+  The board's `dark` limit and the pace limits follow the genre.
+- **Ending:** follows the genre; a mystery or horror episode does not end on a joke.
+- **Sets:** `lib_apartment_hall`, `lib_subway`, `lib_store24`, then `urban` night and `interior`.
+
+The shot rules, camera, casting, props that change and keep their state, and the review steps still apply.
+The rest of this file describes the 60-70 s true-story format.
 
 **Pipeline:** story → `spec.json` (script with a `[[A]]` mark per shot, cast, worlds, shots, voice, music) → voice
 (Chatterbox; Kokoro for drafts; word times from TTS) → **board** (one frame per shot + framing check) → fix → full

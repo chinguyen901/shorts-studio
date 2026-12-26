@@ -87,6 +87,8 @@ function seenSize(a, declared) {
 }
 
 if (mode === 'board') {
+  // In City nights are meant to be dim (mystery, horror); everything else keeps the bright house standard
+  const DARK = spec.series === 'in-city' && ['mystery', 'horror'].includes(spec.genre) ? 0.12 : 0.2;
   const lines = [], items = [], info = [];
   for (const s of shots) {
     const d = s.t1 - s.t0, found = new Map();
@@ -97,7 +99,7 @@ if (mode === 'board') {
       for (const [who, what] of issues(a)) if (!found.has(who + what)) found.set(who + what, `shot ${s.id} t ${t.toFixed(2)} ${who} ${what}`);
     }
     const L = await page.evaluate((t) => window.lumaAt(t), +(s.t0 + d * 0.6).toFixed(2));
-    if (L.mean < 0.2) found.set('-dark', `shot ${s.id} t ${(s.t0 + d * 0.6).toFixed(2)} - dark`);        // too dark to read on a phone
+    if (L.mean < DARK) found.set('-dark', `shot ${s.id} t ${(s.t0 + d * 0.6).toFixed(2)} - dark`);        // too dark to read on a phone
     else if (L.spread < 0.11) found.set('-flat', `shot ${s.id} t ${(s.t0 + d * 0.6).toFixed(2)} - flat`); // no contrast: muddy
     info.push({ luma: L.mean, spread: L.spread, objects: mid.objects, id: s.id, t0: s.t0, t1: s.t1, world: s.world, angle: s.angle, declared: s.size, size: seenSize(mid, s.size),
                 people: mid.actors.filter(x => x.inView && !x.back).length });
