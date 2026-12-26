@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import * as P from './painters.js';
 import { box, cyl, flat, mesh } from './common.js';
-import { canvasTex } from '../src/core/textures.js';
+import { canvasTex, photoTex } from '../src/core/textures.js';
 
 const glow = (color) => new THREE.MeshBasicMaterial({ color, toneMapped: false });
 
@@ -113,58 +113,170 @@ export default function ({ THEMES, registerProp }) {
   registerProp('departures', makeDepartures);
 
   // ---- corridor: |x| < 4, the lift wall at z = -13, numbered doors on both sides ----
+  // "mood": "night" (default, a tired old building) | "horror" (cold, dead and flickering lamps) | "lobby"
+  // "flicker": 0..1, "window": true/false (a rainy window on the end wall), "lift": false, "floor", "numbers"
   THEMES.lib_apartment_hall = (scene, o = {}) => {
     const W = 8, H = 4.4, Z0 = -13, Z1 = 19, L = Z1 - Z0, mid = (Z0 + Z1) / 2;
-    scene.background = new THREE.Color('#15121a');
-    scene.add(new THREE.HemisphereLight('#ffe9cc', '#3a3140', o.dim ? 0.55 : 0.95));
-    const wall = P.mat(P.plaster(8, o.hue ?? 34), 6, 1), floor = box(scene, W, 0.1, L, P.mat(P.planks(3), 3, 8), 0, -0.05, mid);
-    floor.castShadow = false;
-    box(scene, 2.4, 0.02, L - 1, flat(o.carpet || '#7c2f36'), 0, 0.012, mid).castShadow = false;
+    const mood = o.mood || (o.dim ? 'horror' : 'night'), horror = mood === 'horror', lobby = mood === 'lobby';
+    const flicker = o.flicker ?? (horror ? 1 : mood === 'night' ? 0.15 : 0);
+    const C = {
+      night:  { wall: '#b9a88c', wain: '#2f4a47', trim: '#d9cfba', floor: '#8a6a52', carpet: ['#5e1f27', '#b98a4a'], ceil: '#8f877a', sky: '#aab8d8', ground: '#2a2430', hemi: 0.5, lamp: '#ffd39a', power: 9, bg: '#0d0b12' },
+      horror: { wall: '#71828a', wain: '#1d2b30', trim: '#6d7a7c', floor: '#3f3a38', carpet: ['#6a1a22', '#6b4a2c'], ceil: '#394247', sky: '#5d7694', ground: '#0c1014', hemi: 0.3, lamp: '#cfe3d8', power: 8, bg: '#05080b' },
+      lobby:  { wall: '#c4b496', wain: '#5a3628', trim: '#e6dcc4', floor: '#9a8d7a', carpet: ['#1f4750', '#c9a45c'], ceil: '#a89f90', sky: '#c4d0e8', ground: '#3a2c28', hemi: 0.6, lamp: '#ffdcae', power: 10, bg: '#100d12' },
+    }[mood];
+    const r = P.rand(o.seed || (horror ? 13 : 4));
+    scene.background = new THREE.Color(C.bg);
+    scene.add(new THREE.HemisphereLight(C.sky, C.ground, C.hemi));
+
+    // surfaces: the real photos when the asset library is there, painted ones otherwise
+    const surface = (kind, fallback, color, rx, ry, rough = 0.9) => {
+      const t = photoTex(kind);
+      if (t) { t.repeat.set(rx, ry); return new THREE.MeshStandardMaterial({ map: t, color, roughness: rough }); }
+      return P.mat(fallback, rx, ry, { color });
+    };
+    const wall = surface('wall', P.plaster(8, 34), C.wall, 14, 2), wain = flat(C.wain, { roughness: 0.6 }), trim = flat(C.trim, { roughness: 0.55 });
+    box(scene, W, 0.1, L, surface('wood', P.planks(3), C.floor, 3, 12, 0.55), 0, -0.05, mid).castShadow = false;
     for (const s of [-1, 1]) {
       box(scene, 0.2, H, L, wall, s * (W / 2 + 0.1), H / 2, mid);
-      box(scene, 0.08, 1.1, L, flat(o.wainscot || '#3f5a55'), s * (W / 2 - 0.02), 0.55, mid);
+      const x = s * (W / 2 - 0.03);
+      box(scene, 0.06, 1.25, L, wain, x, 0.625, mid);
+      box(scene, 0.11, 0.09, L, trim, x, 1.29, mid);                       // dado rail
+      box(scene, 0.1, 0.2, L, flat('#1a1614'), x, 0.1, mid);               // skirting
+      box(scene, 0.22, 0.14, L, trim, x, H - 0.07, mid);                   // cornice
+      for (let z = Z0 + 0.8; z < Z1; z += 1.5) box(scene, 0.035, 0.72, 1.05, flat(C.wain, { roughness: 0.4 }), s * (W / 2 - 0.085), 0.68, z);
     }
     box(scene, W, H, 0.2, wall, 0, H / 2, Z0 - 0.1);
     box(scene, W, H, 0.2, wall, 0, H / 2, Z1 + 0.1);
-    box(scene, W, 0.1, L, flat('#bdb2a2'), 0, H + 0.05, mid).castShadow = false;
+    box(scene, W, 0.1, L, flat(C.ceil), 0, H + 0.05, mid).castShadow = false;
+    for (let z = -11; z <= 13; z += 4) box(scene, W, 0.2, 0.34, flat(C.ceil, { roughness: 0.7 }), 0, H - 0.1, z);   // beams give depth
+    for (const dx of [-3.3, -3.0]) { const pipe = cyl(scene, 0.07, 0.07, L, flat('#5b5148', { metalness: 0.6, roughness: 0.5 }), dx, H - 0.32, mid, 10); pipe.rotation.x = Math.PI / 2; }
+
+    // the runner: a border and a repeating medallion
+    const rug = canvasTex(256, 512, (g) => {
+      const [base, gold] = C.carpet;
+      g.fillStyle = base; g.fillRect(0, 0, 256, 512);
+      g.strokeStyle = gold; g.lineWidth = 9; g.strokeRect(16, -20, 224, 552); g.lineWidth = 3; g.strokeRect(34, -20, 188, 552);
+      for (let y = 64; y < 512; y += 128) {
+        g.save(); g.translate(128, y); g.rotate(Math.PI / 4); g.lineWidth = 6; g.strokeRect(-34, -34, 68, 68); g.fillStyle = gold; g.fillRect(-9, -9, 18, 18); g.restore();
+      }
+      for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(0,0,0,${r() * 0.16})`; g.fillRect(r() * 256, r() * 512, 3, 3); }
+    });
+    rug.wrapS = rug.wrapT = THREE.RepeatWrapping; rug.repeat.set(1, L / 4.8);
+    box(scene, 2.5, 0.025, L - 1, new THREE.MeshStandardMaterial({ map: rug, roughness: 0.95 }), 0, 0.012, mid).castShadow = false;
+
+    // decals: damp stains, peeling paper, cobwebs
+    const decal = (parent, w, h, x, y, z, ry, draw, opacity = 1) => {
+      const t = canvasTex(256, 256, draw);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, transparent: true, opacity, depthWrite: false, roughness: 1 }));
+      m.position.set(x, y, z); m.rotation.y = ry; parent.add(m); return m;
+    };
+    const stain = (g) => { for (let i = 0; i < 9; i++) { const x = 70 + r() * 110, y = 40 + r() * 90, rad = 25 + r() * 55; const gr = g.createRadialGradient(x, y, 3, x, y, rad); gr.addColorStop(0, 'rgba(40,30,15,0.45)'); gr.addColorStop(1, 'rgba(40,30,15,0)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256); }
+      for (let i = 0; i < 5; i++) { g.fillStyle = 'rgba(40,30,15,0.28)'; g.fillRect(80 + r() * 100, 100, 3 + r() * 4, 60 + r() * 90); } };
+    const web = (g) => { g.strokeStyle = 'rgba(230,235,240,0.55)'; g.lineWidth = 1.6; for (let a = 0; a <= 6; a++) { g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a * Math.PI / 12) * 250, Math.sin(a * Math.PI / 12) * 250); g.stroke(); }
+      for (let d = 40; d < 240; d += 30) { g.beginPath(); for (let a = 0; a <= 6; a++) { const k = a % 2 ? 0.92 : 1; g.lineTo(Math.cos(a * Math.PI / 12) * d * k, Math.sin(a * Math.PI / 12) * d * k); } g.stroke(); } };
+    const peel = (g) => { g.fillStyle = 'rgba(70,60,45,0.85)'; g.beginPath(); g.moveTo(90, 20); for (let i = 0; i < 9; i++) g.lineTo(90 + r() * 80, 30 + i * 22); g.lineTo(70, 225); g.closePath(); g.fill(); g.fillStyle = 'rgba(215,200,170,0.9)'; g.beginPath(); g.moveTo(92, 25); g.quadraticCurveTo(170, 80, 120, 175); g.lineTo(100, 100); g.closePath(); g.fill(); };
+    const worn = horror ? 7 : lobby ? 0 : 3;
+    for (let i = 0; i < worn; i++) {
+      const s = i % 2 ? 1 : -1, z = -11 + i * 2.3 + r();
+      decal(scene, 1.5, 1.8, s * (W / 2 - 0.02), 2.6 + r() * 0.8, z, -s * Math.PI / 2, i % 3 === 2 ? peel : stain);
+    }
+    if (!lobby) for (const s of [-1, 1]) { const m = decal(scene, 1.3, 1.3, s * 3.35, H - 0.68, Z0 + 0.06, 0, web, horror ? 0.9 : 0.5); if (s > 0) m.scale.x = -1; }
+
+    // numbered doors in deep frames; a strip of light under the ones that are lived in
     const numbers = o.numbers || ['401', '402', '403', '404', '405', '406', '407', '408'];
     numbers.forEach((n, i) => {
-      const s = i % 2 ? 1 : -1, z = -10 + Math.floor(i / 2) * 4.2, g = group(scene, s * (W / 2 - 0.06), 0, z, -s * Math.PI / 2);
-      box(g, 1.45, 2.95, 0.1, flat('#d9cdb4'), 0, 1.47, -0.02);
-      box(g, 1.25, 2.82, 0.12, P.mat(P.planks(i % 3 + 1), 0.6, 1.4), 0, 1.41, 0);
-      mesh(g, new THREE.SphereGeometry(0.06, 10, 8), flat('#e2b44a', { metalness: 0.8, roughness: 0.3 }), 0.42, 1.35, 0.1);
-      label(g, n, 0.5, 0.26, 0, 2.35, 0.07, { fg: '#2b2118', bg: '#e2b44a', lit: false });
-      box(g, 0.8, 0.03, 0.55, flat('#5b4636'), 0, 0.03, 0.4);
+      const s = i % 2 ? 1 : -1, z = -10 + Math.floor(i / 2) * 4.2, g = group(scene, s * (W / 2 - 0.1), 0, z, -s * Math.PI / 2);
+      for (const dx of [-0.78, 0.78]) box(g, 0.2, 3.15, 0.2, trim, dx, 1.575, 0.04);
+      box(g, 1.86, 0.2, 0.24, trim, 0, 3.22, 0.04);
+      const wood = surface('wood', P.planks(i % 3 + 1), horror ? '#4a3a30' : '#8a5a3c', 0.6, 1, 0.5);
+      box(g, 1.36, 3.02, 0.08, wood, 0, 1.51, 0);
+      for (const y of [0.72, 2.0]) { box(g, 0.98, 0.98, 0.03, trim, 0, y, 0.05); box(g, 0.86, 0.86, 0.04, wood, 0, y, 0.06); }
+      mesh(g, new THREE.SphereGeometry(0.065, 14, 10), flat('#c9a24a', { metalness: 0.9, roughness: 0.25 }), 0.5, 1.36, 0.13);
+      box(g, 0.1, 0.22, 0.02, flat('#c9a24a', { metalness: 0.8, roughness: 0.3 }), 0.5, 1.2, 0.08);
+      label(g, n, 0.46, 0.24, 0, 2.72, 0.1, { fg: '#2b2118', bg: '#c9a24a', lit: false });
+      box(g, 0.05, 0.05, 0.02, flat('#111'), 0, 2.42, 0.08);
+      box(g, 0.85, 0.035, 0.55, flat(horror ? '#2a211c' : '#5b4636'), 0, 0.03, 0.42);
+      if (!horror || i === 3) box(g, 1.2, 0.035, 0.03, glow('#ffb45a'), 0, 0.07, 0.07);
+      if (horror && i % 3 === 0) for (let k = 0; k < 5; k++) box(g, 0.42, 0.04, 0.3, flat('#b8b09c'), -0.45 + k * 0.05, 0.05 + k * 0.045, 0.45).rotation.y = r() - 0.5;   // papers nobody took in
     });
-    for (let z = -10; z <= 8; z += 4.5) {
-      box(scene, 1.3, 0.08, 0.4, glow(o.dim ? '#8f8a78' : '#fff0cf'), 0, H - 0.02, z);
-      lamp(scene, 0, H - 0.4, z, '#ffdcae', o.dim ? 4 : 9, 9, z === -1);
+
+    // things along the walls: they catch the light and give the corridor a floor plan
+    const extinguisher = group(scene, 3.72, 0, -11.9);
+    cyl(extinguisher, 0.17, 0.17, 0.72, flat('#a82b25', { metalness: 0.4, roughness: 0.35 }), 0, 0.95, 0);
+    box(extinguisher, 0.2, 0.08, 0.08, flat('#22242a'), 0, 1.38, 0);
+    const fuse = group(scene, -3.86, 2.35, -7.9, Math.PI / 2);
+    box(fuse, 0.9, 0.75, 0.14, flat('#707a80', { metalness: 0.7, roughness: 0.45 }), 0, 0, 0);
+    label(fuse, 'DANGER', 0.55, 0.16, 0, 0.2, 0.08, { fg: '#111111', bg: '#e8c23a', lit: false });
+    for (const dx of [-0.25, 0.1]) cyl(fuse, 0.03, 0.03, 1.4, flat('#2a2d32'), dx, -1.05, 0, 6);
+    const radiator = group(scene, -3.72, 0, 0.4, Math.PI / 2);
+    for (let k = 0; k < 9; k++) box(radiator, 0.11, 0.8, 0.22, flat('#8a8f92', { metalness: 0.6, roughness: 0.5 }), -0.6 + k * 0.15, 0.55, 0);
+    const chair = group(scene, 3.35, 0, -7.9, -0.7);
+    const cw = flat(horror ? '#2f241d' : '#6b4a32', { roughness: 0.6 });
+    box(chair, 0.62, 0.09, 0.6, cw, 0, 0.62, 0); box(chair, 0.62, 0.8, 0.07, cw, 0, 1.05, -0.27);
+    for (const dx of [-0.26, 0.26]) for (const dz of [-0.25, 0.25]) box(chair, 0.07, 0.62, 0.07, cw, dx, 0.31, dz);
+    const stair = group(scene, -2.6, 3.5, Z0 + 0.05);
+    label(stair, 'STAIRS', 1.1, 0.4, 0, 0, 0, { fg: '#e9ffe9', bg: '#1f7a46' });
+
+    // the window at the end: the city at night and rain running down the glass
+    let rainTex = null;
+    if (o.window !== false && !lobby) {
+      const win = group(scene, 2.45, 2.45, Z0 + 0.02);
+      const city = canvasTex(256, 384, (g) => {
+        const sky = g.createLinearGradient(0, 0, 0, 384); sky.addColorStop(0, '#0b1430'); sky.addColorStop(1, '#2c3f66'); g.fillStyle = sky; g.fillRect(0, 0, 256, 384);
+        g.fillStyle = 'rgba(220,232,255,0.95)'; g.beginPath(); g.arc(190, 74, 26, 0, 7); g.fill();
+        for (let i = 0; i < 9; i++) { const x = i * 30 - 8, h = 90 + r() * 150; g.fillStyle = '#070b17'; g.fillRect(x, 384 - h, 34, h); for (let y = 384 - h + 10; y < 370; y += 18) for (const dx of [6, 20]) if (r() < 0.22) { g.fillStyle = '#ffd27a'; g.fillRect(x + dx, y, 6, 8); } }
+      });
+      const view = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 2.0), new THREE.MeshBasicMaterial({ map: city, toneMapped: false })); view.position.z = 0.02; win.add(view);
+      rainTex = canvasTex(256, 384, (g) => { g.strokeStyle = 'rgba(210,230,255,0.55)'; g.lineWidth = 2; for (let i = 0; i < 120; i++) { const x = r() * 256, y = r() * 384; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 5, y + 14 + r() * 26); g.stroke(); } });
+      rainTex.wrapS = rainTex.wrapT = THREE.RepeatWrapping;
+      const rain = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 2.0), new THREE.MeshBasicMaterial({ map: rainTex, transparent: true, depthWrite: false, toneMapped: false })); rain.position.z = 0.035; win.add(rain);
+      for (const [w, h, x, y] of [[1.55, 0.11, 0, 1.05], [1.55, 0.16, 0, -1.07], [0.11, 2.2, -0.72, 0], [0.11, 2.2, 0.72, 0], [0.07, 2.0, 0, 0], [1.4, 0.07, 0, 0.1]]) box(win, w, h, 0.12, trim, x, y, 0.06);
     }
-    const plant = group(scene, -3.2, 0, -11.6);
-    cyl(plant, 0.34, 0.26, 0.5, flat('#a5563a'), 0, 0.25, 0);
-    mesh(plant, new THREE.SphereGeometry(0.55, 10, 8), flat('#4c7a48', { flatShading: true }), 0, 0.95, 0);
-    const ext = group(scene, 3.4, 0, -11.9);
-    cyl(ext, 0.18, 0.18, 0.75, flat('#c4332b'), 0, 0.95, 0);
-    box(ext, 0.2, 0.08, 0.08, flat('#22242a'), 0, 1.38, 0);
-    const exit = group(scene, -2.6, 3.4, Z0 + 0.05);
-    label(exit, 'STAIRS', 1.1, 0.4, 0, 0, 0, { fg: '#e9ffe9', bg: '#1f7a46' });
-    const mail = group(scene, 2.35, 0, Z0 + 0.12);                                                   // beside the lift
-    box(mail, 1.1, 1.0, 0.18, flat('#7c858f', { metalness: 0.6, roughness: 0.4 }), 0, 1.75, 0);
-    for (let i = 0; i < 9; i++) box(mail, 0.3, 0.26, 0.02, flat('#aab2bb', { metalness: 0.5 }), -0.34 + (i % 3) * 0.34, 2.07 - Math.floor(i / 3) * 0.32, 0.1);
-    const notice = group(scene, -2.2, 1.9, Z0 + 0.07);
-    label(notice, o.notice || 'PLEASE KEEP\nTHE LIFT DOORS\nCLEAR', 0.95, 0.8, 0, 0, 0, { fg: '#2b2118', bg: '#f1e7c9', lit: false });
-    const table = group(scene, -2.3, 0, -10.8);
-    box(table, 0.9, 0.08, 0.5, P.mat(P.planks(2), 1, 0.5), 0, 0.75, 0);
-    for (const dx of [-0.38, 0.38]) box(table, 0.07, 0.75, 0.4, flat('#3b2b20'), dx, 0.37, 0);
-    box(table, 0.42, 0.3, 0.34, flat('#b98a55'), 0.1, 0.94, 0);
-    for (const z of [-9, -4.5]) {
-      const g = group(scene, 0, H - 0.12, z);
-      box(g, 1.5, 0.1, 0.5, glow(o.dim ? '#a89f86' : '#fff6da'), 0, 0, 0);
-    }
-    let live = null;
-    if (o.lift !== false) { live = makeLift({ floor: o.floor ?? '4', doors: o.doors }); live.position.set(0, 0, Z0 + 0.14); live.userData.prop = true; scene.add(live); }
+    const moon = new THREE.PointLight('#7fa6ff', horror ? 9 : 3, 9, 1.4); moon.position.set(2.4, 2.8, Z0 + 1.2); scene.add(moon);
+
+    // hanging lamps that sway; in the horror mood some are dead and the rest stutter
+    const lamps = [];
+    [-10, -6, -2, 2, 6, 10].forEach((z, i) => {
+      const dead = horror && (i === 0 || i === 3);
+      const g = group(scene, 0, H - 0.14, z);
+      cyl(g, 0.015, 0.015, 0.5, flat('#1b1b20'), 0, -0.25, 0, 6);
+      mesh(g, new THREE.ConeGeometry(0.42, 0.26, 24, 1, true), flat(horror ? '#22302c' : '#3b5a4a', { metalness: 0.5, roughness: 0.4, side: THREE.DoubleSide }), 0, -0.56, 0);
+      const bulb = new THREE.MeshBasicMaterial({ color: dead ? '#20262a' : C.lamp, toneMapped: false });
+      mesh(g, new THREE.SphereGeometry(0.11, 14, 10), bulb, 0, -0.66, 0).castShadow = false;
+      let light = null, cone = null;
+      if (!dead) {
+        light = new THREE.PointLight(C.lamp, C.power, 8.5, 1.5); light.position.set(0, -0.8, 0); light.castShadow = z === -2;
+        if (light.castShadow) light.shadow.mapSize.set(1024, 1024);
+        g.add(light);
+        cone = new THREE.Mesh(new THREE.ConeGeometry(0.85, 2.6, 28, 1, true), new THREE.MeshBasicMaterial({ color: C.lamp, transparent: true, opacity: horror ? 0.055 : 0.03, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+        cone.position.y = -1.95; g.add(cone);
+      }
+      lamps.push({ g, light, cone, bulb, seed: i * 1.7 + 0.3, dead });
+    });
+    if (lobby) { const rose = group(scene, 0, H - 0.6, -4.5); for (let k = 0; k < 8; k++) mesh(rose, new THREE.SphereGeometry(0.09, 10, 8), glow('#ffe2a8'), Math.cos(k * Math.PI / 4) * 0.6, 0, Math.sin(k * Math.PI / 4) * 0.6); mesh(rose, new THREE.TorusGeometry(0.6, 0.04, 8, 32), flat('#c9a24a', { metalness: 0.8, roughness: 0.3 }), 0, -0.02, 0).rotation.x = Math.PI / 2; }
+
+    if (o.lift !== false) { const lift = makeLift({ floor: o.floor ?? '4', doors: o.doors }); lift.position.set(0, 0, Z0 + 0.14); lift.userData.prop = true; scene.add(lift); }
+
+    // the same picture every render: flicker comes from the time, never from a random number
+    const noise = (x) => { const v = Math.sin(x * 127.1) * 43758.5453; return v - Math.floor(v); };
+    const update = (t) => {
+      for (const l of lamps) {
+        l.g.rotation.z = Math.sin(t * 1.1 + l.seed * 3) * (horror ? 0.035 : 0.01);
+        if (l.dead) continue;
+        let k = 1;
+        if (flicker) {
+          const beat = Math.floor(t * 11 + l.seed * 37), burst = noise(Math.floor(t * 0.9 + l.seed * 5) + l.seed) < 0.28 * flicker;
+          if (burst && noise(beat) < 0.55) k = 0.08 + noise(beat + 9) * 0.3;
+          else k = 1 - flicker * 0.08 * noise(beat + 3);
+        }
+        l.light.intensity = C.power * k; l.bulb.color.set(C.lamp).multiplyScalar(0.12 + 0.88 * k); l.cone.material.opacity = (horror ? 0.022 : 0.012) * k;
+      }
+      if (rainTex) rainTex.offset.y = (t * 0.9) % 1;
+    };
+    update(0);
     return {
-      indoor: true,
+      indoor: true, update,
+      charFlat: horror ? 0.66 : 0.82, charLight: horror ? 0.18 : 0.25, exposure: horror ? 1.0 : 1.05,
       anchors: { hall: [0, 0, 0], lift: [0, 0, Z0 + 0.14], at_lift: [0, 0, Z0 + 2.2], door_left: [-2.7, 0, -1.6], door_right: [2.7, 0, -1.6], near_end: [0, 0, 6] },
     };
   };
