@@ -9,13 +9,19 @@ Update after every episode. A later episode may use these facts; it must not con
 ## Places
 - The narrator's apartment building: twelve floors on the plans, lift with twelve buttons and one blank square. A thirteenth floor exists but was never approved (ep 1).
 
+- A new bakery with no name yet (teal shopfront, striped awning, an oven that cost the baker's mother her savings), facing her lit upstairs window across the street (ep 2).
+
 ## Recurring people
+- The baker (mustache, overalls, floury sleeves, white neckerchief): paid the narrator forty to look like a customer (ep 2).
+- The baker's mother (grey bob, glasses, pink robe): watches from the window across the road (ep 2).
+- The man in the expensive coat (bowler, bow tie): will pay for a place in any line (ep 2).
 - Front desk woman (grey bun, glasses, teal blouse): knows about floor thirteen (ep 1).
 - Old man in 13, flat 4 (mustache, bow tie): orders dinner so someone visits (ep 1).
 - The previous delivery guy: brought food up for nine years, then moved away (ep 1).
 
 ## Timeline
 1. Ep 1: the narrator starts visiting floor thirteen; the hall light comes back on; the lift shows "14".
+2. Ep 2: the narrator stands in line for a new bakery; sixty people share eight loaves; his ticket reads 13:07.
 
 ## Open threads
 - What is on floor fourteen? (ep 1)

@@ -35,7 +35,10 @@ Setup installs Node.js, Python, ffmpeg, Git and Claude Code if they are missing 
 - installs the fonts (Poppins, Archivo Black);
 - installs the voices: Chatterbox (default, MIT, offline, safe for monetised channels) and Kokoro (fast draft voice).
 
-The first run takes 15–30 minutes. Running setup again is safe: it skips anything already installed.
+The first run takes 15–60 minutes and about 8 GB of disk. Running setup again is safe: it skips anything already installed.
+It ends with a self-test; run only that with `scripts\setup.ps1 -CheckOnly`. Options: `-LightAssets` (no tree packs),
+`-ChannelName "@name"`. For the newest features that are not yet on `main`, run `git switch chibi-characters` before setup.
+Videos and projects live in `~/MediaRiskStudio` on each computer and are not in git.
 
 Then:
 
