@@ -141,12 +141,18 @@ function VideoTab({ P, high }: { P: ProjectFull; high: number }) {
   const [auto, setAuto] = React.useState(true)
   const t = cur?.probe ?? {}
   const canEdit = !!P.script && !P.retired
+  const onWeb = (n: number | null) => vs.some(v => v.v === n && v.cloud !== false)   // the web keeps only the newest videos
   const lastJob = P.jobs[P.jobs.length - 1]
 
   return (
     <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(280px,380px)_1fr]">
       <div className="min-w-0">
-        {cur ? (
+        {cur && cur.cloud === false ? (
+          <Card className="overflow-hidden">
+            <img src={fileUrl(P.slug, cur.thumb)} alt="" className="mx-auto max-h-[50dvh] rounded-t-lg object-contain" />
+            <CardContent className="pt-4 text-[13px] text-muted-foreground">Video v{cur.v} chỉ còn trên máy: web giữ 5 video mới nhất. Bấm render lại nếu cần xem ở đây.</CardContent>
+          </Card>
+        ) : cur ? (
           <>
             <video key={cur.file} controls playsInline preload="metadata" src={fileUrl(P.slug, cur.file)} poster={fileUrl(P.slug, cur.thumb)}
               className="aspect-[9/16] w-full rounded-xl bg-black shadow-lg max-lg:max-h-[68dvh]" />
@@ -185,7 +191,7 @@ function VideoTab({ P, high }: { P: ProjectFull; high: number }) {
             </div>}
             {P.approved_version && <div className="flex items-center gap-3 rounded-lg border border-success/30 bg-success/[0.07] px-3.5 py-2.5 text-[13px]">
               <CheckCircle2 className="size-4 text-success" />Bản đã duyệt: v{P.approved_version}<div className="flex-1" />
-              <Button size="xs" variant="outline" asChild><a href={downloadUrl(P.slug, `versions/v${P.approved_version}.mp4`)} download={`${P.slug}-v${P.approved_version}.mp4`}><Download />Tải video</a></Button>
+              {onWeb(P.approved_version) && <Button size="xs" variant="outline" asChild><a href={downloadUrl(P.slug, `versions/v${P.approved_version}.mp4`)} download={`${P.slug}-v${P.approved_version}.mp4`}><Download />Tải video</a></Button>}
             </div>}
             {high > 0 && <div className="flex items-center gap-2.5 rounded-lg border border-danger/30 bg-danger/[0.07] px-3.5 py-2.5 text-[13px] text-danger"><AlertTriangle className="size-4" />Còn {high} rủi ro cao chưa xử lý: xem tab Rủi ro trước khi duyệt.</div>}
             <div className="flex items-center gap-3">
@@ -415,7 +421,9 @@ function PublishTab({ P }: { P: ProjectFull }) {
             <Button variant="outline" size="sm" onClick={() => copy(full)}><Copy />Chép mô tả + credit</Button>
             <Button variant="outline" size="sm" onClick={() => copy(title)}><Copy />Chép tiêu đề</Button>
           </div>
-          {P.approved_version
+          {P.approved_version && !P.versions.some(v => v.v === P.approved_version && v.cloud !== false)
+            ? <p className="text-[13px] text-muted-foreground">Bản đã duyệt (v{P.approved_version}) không còn trên web: lấy file gốc trên máy.</p>
+            : P.approved_version
             ? <Button variant="success" asChild className="w-fit max-sm:w-full"><a href={downloadUrl(P.slug, `versions/v${P.approved_version}.mp4`)} download={`${P.slug}.mp4`}><Download />Tải video đã duyệt (v{P.approved_version})</a></Button>
             : <p className="text-[13px] text-muted-foreground">Duyệt video trước khi tải bản đăng.</p>}
         </CardContent>

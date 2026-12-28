@@ -1,6 +1,6 @@
 // @ts-check
 // The web dashboard API. It answers with the same JSON as dashboard/server.py, read from the snapshots the worker on
-// the PC writes to Neon; files are signed R2 links. A POST never runs anything here: it is stored in `actions` and the
+// the PC writes to Neon; files are streamed from Neon. A POST never runs anything here: it is stored in `actions` and the
 // worker replays it with server.apply_action().
 import { randomBytes } from 'node:crypto'
 import { checkPassword, makeCookie, clearCookie, isAuthed } from './auth.js'
@@ -8,12 +8,15 @@ import { checkPassword, makeCookie, clearCookie, isAuthed } from './auth.js'
 /** @typedef {import('./db.js').Db} Db */
 /** @typedef {import('./store.js').Store} Store */
 /** @typedef {{ db: Db, store: Store, env: Record<string, string | undefined> }} Deps */
+import { CHUNK } from './store.js'
 
 const SLUG = /^[a-z0-9][a-z0-9-]{0,60}$/
 const SAMPLE = /^[a-z0-9][a-z0-9_-]{0,60}$/
 const JOBID = /^[a-f0-9]{8}$/
+const UPLOAD_KEY = /^uploads\/[a-z0-9_-]+\/[A-Za-z0-9._-]+$/
 const VIDEO_EXT = ['.mp4', '.mov', '.webm', '.mkv', '.m4v']
 const ONLINE_S = 30
+const UPLOAD_MAX = 150 * 1024 * 1024
 
 // ---------------------------------------------------------------- helpers
 /** @param {unknown} body @param {number} [status] @param {Record<string, string>} [headers] */
@@ -75,9 +78,46 @@ const openJobs = async db => (await db.query(`select data from jobs where status
 /** @param {Db} db @param {string} path @param {unknown} body */
 const enqueue = (db, path, body) => db.query(`insert into actions (path, body) values ($1, $2::jsonb) returning id`, [path, JSON.stringify(body ?? {})])
 
+// ---------------------------------------------------------------- files
+/** The bytes [start, end] of a stored file, one chunk at a time and only as fast as the browser reads. */
+function fileStream(/** @type {Store} */ store, /** @type {string} */ key, /** @type {number} */ start, /** @type {number} */ end) {
+  let pos = start
+  return new ReadableStream({
+    async pull(c) {
+      const n = Math.floor(pos / CHUNK), base = n * CHUNK
+      const data = await store.chunk(key, n)
+      const part = data.subarray(pos - base, Math.min(data.length, end - base + 1))
+      if (!part.length) return c.error(new Error('file changed while it was being read'))
+      pos += part.length
+      c.enqueue(new Uint8Array(part))
+      if (pos > end) c.close()
+    },
+  }, { highWaterMark: 0 })
+}
+
+/** A stored file with Range (video seeking), ETag (no second download) and an optional download name. */
+async function serveFile(/** @type {Request} */ req, /** @type {Store} */ store, /** @type {string} */ key, /** @type {string | null} */ saveAs) {
+  const f = await store.info(key)
+  if (!f) return err('not found', 404)
+  /** @type {Record<string, string>} */
+  const h = { 'content-type': f.type, 'accept-ranges': 'bytes', etag: f.etag, 'cache-control': `private, max-age=${key.includes('/versions/') ? 3600 : 60}` }
+  if (saveAs) h['content-disposition'] = `attachment; filename="${saveAs.replace(/[^\w.-]+/g, '_')}"`
+  const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get('range') || '')
+  let start = 0, end = f.size - 1, status = 200
+  if (range && (range[1] || range[2])) {
+    if (range[1]) { start = Number(range[1]); if (range[2]) end = Math.min(end, Number(range[2])) }
+    else start = Math.max(0, f.size - Number(range[2]))
+    if (start > end) return new Response(null, { status: 416, headers: { 'content-range': `bytes */${f.size}` } })
+    status = 206
+    h['content-range'] = `bytes ${start}-${end}/${f.size}`
+  } else if (req.headers.get('if-none-match') === f.etag) return new Response(null, { status: 304, headers: h })
+  h['content-length'] = String(end - start + 1)
+  return new Response(fileStream(store, key, start, end), { status, headers: h })
+}
+
 // ---------------------------------------------------------------- GET
-/** @param {string[]} parts @param {Deps} d */
-async function get(parts, { db, store, env }, query = new URLSearchParams()) {
+/** @param {string[]} parts @param {Deps} d @param {Request} req @param {URLSearchParams} query */
+async function get(parts, { db, store, env }, req, query) {
   const tz = env.APP_TZ || 'Asia/Ho_Chi_Minh'
   const [a, b, c, e] = parts.slice(1)
   if (parts[0] === 'files' || parts[0] === 'sfiles') {
@@ -85,8 +125,7 @@ async function get(parts, { db, store, env }, query = new URLSearchParams()) {
     if (!rest.length || rest.some(x => x === '..' || x === '.' || x.includes('\\'))) return err('not found', 404)
     if (parts[0] === 'files' ? !SLUG.test(parts[1] || '') : !SAMPLE.test(parts[1] || '') || !['sheet.jpg', 'profile.md', 'profile.json'].includes(rest.join('/'))) return err('not found', 404)
     const key = `${parts[0] === 'files' ? 'p' : 's'}/${parts[1]}/${rest.join('/')}`
-    const saveAs = query.get('dl') ? `${parts[1]}-${rest[rest.length - 1]}` : undefined
-    return new Response(null, { status: 302, headers: { location: await store.getUrl(key, saveAs), 'cache-control': 'private, max-age=300' } })
+    return serveFile(req, store, key, query.get('dl') ? `${parts[1]}-${rest[rest.length - 1]}` : null)
   }
   if (a === 'status' && !b) {
     const [w] = await db.query(`select id, tools, last_seen, extract(epoch from now() - last_seen) as age from workers order by last_seen desc limit 1`)
@@ -144,7 +183,7 @@ async function get(parts, { db, store, env }, query = new URLSearchParams()) {
   }
   if (a === 'samples' && !b) {
     const rows = await db.query(`select row from samples order by name`)
-    return json({ root: 'Cloudflare R2 (máy chủ: thư mục samples của worker)', samples: rows.map(r => r.row) })
+    return json({ root: 'thư mục samples trên máy chạy worker', samples: rows.map(r => r.row) })
   }
   if (a === 'samples' && b && !c) {
     if (!SAMPLE.test(b)) return err('tên video mẫu chỉ gồm a-z, 0-9, - và _')
@@ -185,14 +224,22 @@ async function post(parts, body, { db, store }) {
     if (!SAMPLE.test(name)) return err('tên video mẫu chỉ gồm a-z, 0-9, - và _')
     const ext = (file.match(/\.[^.]+$/)?.[0] || '').toLowerCase()
     if (!VIDEO_EXT.includes(ext)) return err('chỉ nhận file video (mp4, mov, webm, mkv)')
-    if (!(Number(body.size) > 0 && Number(body.size) <= 2 ** 30)) return err('file trống hoặc lớn hơn 1 GB')
+    if (!(Number(body.size) > 0 && Number(body.size) <= UPLOAD_MAX)) return err('file trống hoặc lớn hơn 150 MB')
     const key = `uploads/${name}/${file.replace(/[^A-Za-z0-9._-]+/g, '-')}`
-    return json({ url: await store.putUrl(key, String(body.type || 'video/mp4')), key })
+    await store.clearUploads()
+    return json({ key, chunk: CHUNK })
+  }
+  if (a === 'samples' && b === 'chunk' && !c) {
+    const n = Number(body.n), data = String(body.data || '')
+    if (!UPLOAD_KEY.test(String(body.key || ''))) return err('thiếu file đã tải lên')
+    if (!(Number.isInteger(n) && n >= 0 && n * CHUNK < UPLOAD_MAX) || !data || data.length > Math.ceil(CHUNK / 3) * 4) return err('mảnh file không hợp lệ')
+    await store.putChunk(body.key, n, data)
+    return json({ ok: true })
   }
   if (a === 'samples' && !b) {
     const name = String(body.name || '')
     if (!SAMPLE.test(name)) return err('tên video mẫu chỉ gồm a-z, 0-9, - và _')
-    if (!/^uploads\/[a-z0-9_-]+\/[A-Za-z0-9._-]+$/.test(String(body.key || ''))) return err('thiếu file đã tải lên')
+    if (!UPLOAD_KEY.test(String(body.key || '')) || !(await store.uploadSize(body.key))) return err('thiếu file đã tải lên')
     await enqueue(db, path, { name, key: body.key, measure: !!body.measure })
     return json({ name, job: null })
   }
@@ -294,7 +341,7 @@ export async function handle(req, deps) {
     if (parts.join('/') === 'api/auth/logout') return json({ ok: true }, 200, { 'set-cookie': clearCookie(secure) })
     if (!(await isAuthed(req, env.SESSION_SECRET))) return err('Cần đăng nhập', 401)
     if (parts[0] === 'api' && req.method === 'POST') return await post(parts, body || {}, deps)
-    if (req.method === 'GET' && (parts[0] === 'api' || parts[0] === 'files' || parts[0] === 'sfiles')) return await get(parts, deps, url.searchParams)
+    if (req.method === 'GET' && (parts[0] === 'api' || parts[0] === 'files' || parts[0] === 'sfiles')) return await get(parts, deps, req, url.searchParams)
     return err('not found', 404)
   } catch (x) {
     console.error(x)

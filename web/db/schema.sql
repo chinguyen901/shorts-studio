@@ -62,12 +62,22 @@ create table if not exists workers (
   last_seen   timestamptz not null default now()
 );
 
--- Files the worker uploaded to R2 (key = p/<slug>/<path> or s/<name>/<file>), to upload only what changed.
+-- Files the worker stores for the web (key = p/<slug>/<path>, s/<name>/<file>), cut into chunks of at most 2 MB.
+-- Only the newest videos are kept (dashboard/worker.py), so the whole studio fits Neon's free storage.
 create table if not exists files (
   key         text primary key,
-  size        bigint not null,
+  size        bigint not null,              -- bytes stored here
+  src_size    bigint not null,              -- size and mtime of the file on the PC, to upload only what changed
   mtime       double precision not null,
+  type        text not null default 'application/octet-stream',
   updated_at  timestamptz not null default now()
+);
+
+create table if not exists file_chunks (
+  key         text not null,                -- also uploads/<name>/<file>: a reference video sent from the browser
+  n           int not null,
+  data        bytea not null,
+  primary key (key, n)
 );
 
 -- Failed logins per client, for rate limiting.

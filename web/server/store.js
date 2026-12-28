@@ -1,22 +1,41 @@
 // @ts-check
-// Cloudflare R2 (S3 API): the worker uploads videos and images, the browser gets short-lived signed links.
-import { S3Client, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3'
-import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
+// Files live in Neon, cut into chunks (web/db/schema.sql): the worker writes them, the functions stream them out.
+// Data crosses the driver as base64, so bytea looks the same with every Postgres driver.
 
-/** @typedef {{ getUrl: (key: string, saveAs?: string) => Promise<string>, putUrl: (key: string, type: string) => Promise<string> }} Store */
+/** @typedef {import('./db.js').Db} Db */
+/** @typedef {{ size: number, type: string, etag: string }} FileInfo */
+/** @typedef {{
+ *   info: (key: string) => Promise<FileInfo | null>,
+ *   chunk: (key: string, n: number) => Promise<Buffer>,
+ *   putChunk: (key: string, n: number, base64: string) => Promise<void>,
+ *   uploadSize: (key: string) => Promise<number>,
+ *   clearUploads: () => Promise<void>,
+ * }} Store */
 
-/** @param {Record<string, string | undefined>} env @returns {Store} */
-export function r2Store(env) {
-  const endpoint = env.R2_ENDPOINT || `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`
-  const s3 = new S3Client({
-    region: 'auto', endpoint, forcePathStyle: !!env.R2_ENDPOINT,
-    credentials: { accessKeyId: env.R2_ACCESS_KEY_ID || '', secretAccessKey: env.R2_SECRET_ACCESS_KEY || '' },
-  })
-  const Bucket = env.R2_BUCKET || ''
+export const CHUNK = 2 * 1024 * 1024
+
+/** @param {Db} db @returns {Store} */
+export function neonStore(db) {
   return {
-    // saveAs: the browser saves the file under this name instead of showing it
-    getUrl: (key, saveAs) => getSignedUrl(s3, new GetObjectCommand({ Bucket, Key: key,
-      ...(saveAs ? { ResponseContentDisposition: `attachment; filename="${saveAs.replace(/[^\w.-]+/g, '_')}"` } : {}) }), { expiresIn: 3600 }),
-    putUrl: (key, type) => getSignedUrl(s3, new PutObjectCommand({ Bucket, Key: key, ContentType: type }), { expiresIn: 3600 }),
+    async info(key) {
+      const [f] = await db.query(`select size, type, mtime from files where key = $1`, [key])
+      return f ? { size: Number(f.size), type: f.type, etag: `"${f.mtime}-${f.size}"` } : null
+    },
+    async chunk(key, n) {
+      const [c] = await db.query(`select encode(data, 'base64') as b from file_chunks where key = $1 and n = $2`, [key, n])
+      if (!c) throw new Error(`missing chunk ${n} of ${key}`)
+      return Buffer.from(c.b, 'base64')
+    },
+    async putChunk(key, n, base64) {
+      await db.query(`insert into file_chunks (key, n, data) values ($1, $2, decode($3, 'base64')) on conflict (key, n) do update set data = excluded.data`, [key, n, base64])
+    },
+    async uploadSize(key) {
+      const [r] = await db.query(`select coalesce(sum(length(data)), 0) as n from file_chunks where key = $1`, [key])
+      return Number(r.n)
+    },
+    // uploads that no pending action will read (abandoned halfway)
+    async clearUploads() {
+      await db.query(`delete from file_chunks where key like 'uploads/%' and key not in (select body->>'key' from actions where done_at is null and body->>'key' is not null)`)
+    },
   }
 }
