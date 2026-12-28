@@ -2,11 +2,15 @@
 // The one Vercel Function: vercel.json rewrites /api/*, /files/* and /sfiles/* here (?__p=<original path>).
 import { handle } from '../server/handle.js'
 import { neonDb } from '../server/db.js'
-import { r2Store } from '../server/store.js'
+import { neonStore } from '../server/store.js'
 
 /** @type {import('../server/handle.js').Deps | null} */
 let deps = null
-const get = () => (deps ??= { db: neonDb(process.env.DATABASE_URL || ''), store: r2Store(process.env), env: process.env })
+function get() {
+  if (deps) return deps
+  const db = neonDb(process.env.DATABASE_URL || '')
+  return (deps = { db, store: neonStore(db), env: process.env })
+}
 
 /** @param {Request} req */
 export const GET = req => handle(req, get())

@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""Shorts Studio worker: lets the web dashboard (Vercel + Neon + Cloudflare R2) use this PC.
+"""Shorts Studio worker: lets the web dashboard (Vercel + Neon) use this PC.
 
   python dashboard/worker.py                  # run: take jobs from the web, sync results back
   python dashboard/worker.py --sync-all       # push every project, idea run and reference video once, then keep running
   python dashboard/worker.py --once           # one sync pass, then exit (actions are recorded but no job is run)
 
-Needs DATABASE_URL, R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET in the environment (set them
-yourself; they are never written to a file). Everything else is dashboard/server.py: the web stores each button press
+Needs DATABASE_URL in the environment (set it yourself; it is never written to a file). Everything else is dashboard/server.py: the web stores each button press
 in the `actions` table, this worker replays it with server.apply_action(), the same job queue runs it (Claude Code,
-build.py, analyze.py), and the worker mirrors the queue, the logs, the projects and their files back to Neon and R2.
+build.py, analyze.py), and the worker mirrors the queue, the logs, the projects and their files back to Neon.
+
+Files live in Neon too (table file_chunks). To fit the free 1 GB, only the newest KEEP_VIDEOS videos are kept there, as
+a smaller copy; nothing is ever deleted on this PC.
 """
-import argparse, hashlib, json, os, socket, sys, threading, time, traceback
+import argparse, hashlib, json, os, socket, subprocess, sys, threading, time, traceback
 from datetime import datetime
 from pathlib import Path
 
@@ -18,7 +20,11 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import server as S   # noqa: E402  (same folder)
 
-NEED = ("DATABASE_URL", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET")
+NEED = ("DATABASE_URL",)
+CHUNK = 2 * 1024 * 1024
+KEEP_VIDEOS = 5    # projects whose latest video is on the web
+KEEP_IMAGES = 10   # projects whose board and stills are on the web (every project keeps its thumbnail)
+RETRY_S = 600      # after a failed project sync, so a full database or a broken file is not re-encoded every few seconds
 CTYPE = {".mp4": "video/mp4", ".jpg": "image/jpeg", ".png": "image/png", ".json": "application/json", ".md": "text/markdown; charset=utf-8"}
 
 
@@ -27,29 +33,28 @@ def log(*a):
 
 
 class Cloud:
-    """Neon (psycopg, autocommit) + R2 (boto3)."""
+    """Neon (psycopg, autocommit): state and files."""
 
     def __init__(self):
         try:
             import truststore; truststore.inject_into_ssl()   # company networks that inspect HTTPS (see SKILL.md)
         except Exception: pass
-        import psycopg, boto3
+        import psycopg
         from psycopg.types.json import Jsonb
         self.psycopg, self.Jsonb = psycopg, Jsonb
         self.url = os.environ["DATABASE_URL"]
         self.conn = None
-        ep = os.environ.get("R2_ENDPOINT") or f"https://{os.environ.get('R2_ACCOUNT_ID', '')}.r2.cloudflarestorage.com"
-        self.s3 = boto3.client("s3", endpoint_url=ep, region_name="auto", aws_access_key_id=os.environ["R2_ACCESS_KEY_ID"],
-                               aws_secret_access_key=os.environ["R2_SECRET_ACCESS_KEY"])
-        self.bucket = os.environ["R2_BUCKET"]
-        self.lock = threading.Lock()
+        self.lock = threading.RLock()
+
+    def connection(self):
+        if self.conn is None or self.conn.closed: self.conn = self.psycopg.connect(self.url, autocommit=True, connect_timeout=15)
+        return self.conn
 
     def q(self, sql, params=(), fetch=False):
         with self.lock:
             for attempt in (1, 2):
                 try:
-                    if self.conn is None or self.conn.closed: self.conn = self.psycopg.connect(self.url, autocommit=True, connect_timeout=15)
-                    with self.conn.cursor() as cur:
+                    with self.connection().cursor() as cur:
                         cur.execute(sql, params)
                         return cur.fetchall() if fetch else None
                 except self.psycopg.OperationalError:
@@ -59,14 +64,35 @@ class Cloud:
 
     def j(self, v): return self.Jsonb(v)
 
-    def upload(self, path, key):
-        self.s3.upload_file(str(path), self.bucket, key, ExtraArgs={"ContentType": CTYPE.get(Path(path).suffix.lower(), "application/octet-stream")})
+    def upload(self, path, key, meta, tick=lambda: None):
+        """Store a file under key. Chunks go to a temporary key first, so the web never reads half a file."""
+        tmp, size, n = "tmp/" + key, 0, 0
+        self.q("delete from file_chunks where key = %s", (tmp,))
+        with open(path, "rb") as f:
+            while data := f.read(CHUNK):
+                self.q("insert into file_chunks (key, n, data) values (%s, %s, %s) on conflict (key, n) do update set data = excluded.data", (tmp, n, data))
+                size += len(data); n += 1
+                tick()
+        ctype = CTYPE.get(Path(key).suffix.lower(), "application/octet-stream")
+        with self.lock:
+            conn = self.connection()
+            with conn.transaction():
+                conn.execute("delete from file_chunks where key = %s", (key,))
+                conn.execute("update file_chunks set key = %s where key = %s", (key, tmp))
+                conn.execute("""insert into files (key, size, src_size, mtime, type, updated_at) values (%s, %s, %s, %s, %s, now())
+                                on conflict (key) do update set size = excluded.size, src_size = excluded.src_size, mtime = excluded.mtime,
+                                type = excluded.type, updated_at = now()""", (key, size, *meta, ctype))
 
     def download(self, key, dst):
-        self.s3.download_file(self.bucket, key, str(dst))
+        count = self.q("select count(*) from file_chunks where key = %s", (key,), fetch=True)[0][0]
+        if not count: raise FileNotFoundError(f"không có file {key} trên web")
+        with open(dst, "wb") as f:
+            for n in range(count):
+                f.write(self.q("select data from file_chunks where key = %s and n = %s", (key, n), fetch=True)[0][0])
 
     def delete(self, key):
-        self.s3.delete_object(Bucket=self.bucket, Key=key)
+        self.q("delete from file_chunks where key = %s", (key,))
+        self.q("delete from files where key = %s", (key,))
 
 
 class Worker:
@@ -76,7 +102,8 @@ class Worker:
         self.pushed = {}       # job id -> last pushed JSON
         self.logged = {}       # job id -> log size pushed
         self.sigs = {}         # "p:<slug>" / "i:<id>" / "s:<name>" -> signature last synced
-        self.files = {k: (s, m) for k, s, m in self.c.q("select key, size, mtime from files", fetch=True)}
+        self.files = {k: (s, m) for k, s, m in self.c.q("select key, src_size, mtime from files", fetch=True)}
+        self.failed = {}       # "p:<slug>" -> (signature, when) of a sync that failed
         self.beat = 0
 
     # ------------------------------------------------------------ heartbeat
@@ -97,7 +124,7 @@ class Worker:
             body = dict(body or {})
             parts = path.split("/")
             try:
-                if parts == ["api", "samples"] and body.get("key"):   # a video uploaded from the browser: fetch it from R2 first
+                if parts == ["api", "samples"] and body.get("key"):   # a video uploaded from the browser: fetch it from Neon first
                     name = body.get("name", "")
                     d = S.sample_dir(name); d.mkdir(parents=True, exist_ok=True)
                     dst = d / Path(body["key"]).name
@@ -149,16 +176,42 @@ class Worker:
         self.logged[j["id"]] = size
 
     # ------------------------------------------------------------ projects, ideas, samples
-    def put_file(self, base, rel, key):
+    def put_file(self, base, rel, key, video=False):
         f = base / rel
         if not f.is_file(): return
         st = f.stat(); cur = (st.st_size, round(st.st_mtime, 3))
         if self.files.get(key) == cur: return
-        log(f"tải lên R2: {key} ({st.st_size // 1024} KB)")
-        self.c.upload(f, key)
-        self.c.q("""insert into files (key, size, mtime, updated_at) values (%s, %s, %s, now())
-                    on conflict (key) do update set size = excluded.size, mtime = excluded.mtime, updated_at = now()""", (key, *cur))
+        src = self.shrink(f, key) if video else f
+        try:
+            log(f"tải lên web: {key} ({src.stat().st_size // 1024} KB)")
+            self.c.upload(src, key, cur, tick=self.heartbeat)
+        finally:
+            if src != f: src.unlink(missing_ok=True)
         self.files[key] = cur
+
+    def shrink(self, f, key):
+        """A smaller 1080p copy for the web (about 25 MB a minute at most); the render on the PC stays as it is."""
+        out = S.HOME / "cloud" / (key.replace("/", "_") + ".mp4")
+        out.parent.mkdir(parents=True, exist_ok=True)
+        log(f"nén bản web: {key}")
+        p = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-i", str(f), "-vf", "scale='min(1080,iw)':-2", "-c:v", "libx264", "-preset", "medium",
+                              "-crf", "23", "-maxrate", "3500k", "-bufsize", "7000k", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k",
+                              "-movflags", "+faststart", str(out)])
+        while True:
+            try: p.wait(timeout=5); break
+            except subprocess.TimeoutExpired: self.heartbeat()
+        if p.returncode:
+            out.unlink(missing_ok=True)
+            raise RuntimeError(f"ffmpeg không nén được {f}")
+        return out
+
+    def drop_files(self, slug, keep=()):
+        """Remove this project's files from Neon, except the keys in keep. The PC is not touched."""
+        prefix = f"p/{slug}/"
+        for key in [k for k in self.files if k.startswith(prefix) and k not in keep]:
+            log(f"xóa khỏi web: {key}")
+            self.c.delete(key)
+            del self.files[key]
 
     @staticmethod
     def signature(paths):
@@ -168,26 +221,49 @@ class Worker:
             except OSError: h.update(f"{p}:-".encode())
         return h.hexdigest()
 
+    @staticmethod
+    def newest(dirs):
+        """Which projects keep their video and their images on the web."""
+        videos, recent = [], []
+        for d in dirs:
+            v = (S.review(d.name)["versions"] or [None])[-1]
+            if v and (d / v["file"]).is_file(): videos.append((v.get("created", ""), (d / v["file"]).stat().st_mtime, d.name))
+            recent.append((d.stat().st_mtime, d.name))
+        return {x[-1] for x in sorted(videos, reverse=True)[:KEEP_VIDEOS]}, {x[-1] for x in sorted(recent, reverse=True)[:KEEP_IMAGES]}
+
     def sync_projects(self):
-        seen = []
-        for d in sorted(S.videos().iterdir()):
-            if not d.is_dir() or not S.re.fullmatch(r"[a-z0-9][a-z0-9-]*", d.name): continue
-            seen.append(d.name)
+        dirs = [d for d in sorted(S.videos().iterdir()) if d.is_dir() and S.re.fullmatch(r"[a-z0-9][a-z0-9-]*", d.name)]
+        with_video, with_images = self.newest(dirs)
+        seen = [d.name for d in dirs]
+        for slug in {k.split("/")[1] for k in self.files if k.startswith("p/")} - set(seen): self.drop_files(slug)
+        # projects leaving the list first: their space is free before the new video arrives
+        for d in sorted(dirs, key=lambda d: (d.name in with_video, d.name)):
+            has_video, has_images = d.name in with_video, d.name in with_images
             with S.LOCK: js = [(j["id"], j["status"]) for j in S.JOBS if j["slug"] == d.name]
             files = [d, d / "review.json", d / "spec.json", d / "story.json", d / "risk.json", d / "publish.json", d / "sources.md", d / "pitches.json",
                      d / "build/checks.json", d / "build/board.json", d / "stills", d / "versions", d / "stills/board.jpg"]
-            sig = self.signature(files) + json.dumps(js)
+            sig = self.signature(files) + json.dumps([js, has_video, has_images])
             if self.sigs.get("p:" + d.name) == sig: continue
+            bad = self.failed.get("p:" + d.name)
+            if bad and bad[0] == sig and time.time() - bad[1] < RETRY_S: continue
             try:
                 summ, det, risk = S.summary(d.name), S.detail(d.name), S.risk_items(d.name)
-                for rel in {summ.get("thumb"), det.get("sheet"), *det.get("stills", []), *(x for v in det["versions"] for x in (v.get("file"), v.get("thumb")))} - {None}:
-                    self.put_file(d, rel, f"p/{d.name}/{rel}")
+                last = det["versions"][-1] if det["versions"] else None
+                det["versions"] = [{**last, "cloud": has_video}] if last else []   # the web lists the latest version only
+                if not has_images: det["sheet"], det["stills"] = None, []
+                video = last["file"] if last and has_video else None
+                images = {summ.get("thumb"), det.get("sheet"), *det.get("stills", []), *([last.get("thumb")] if last else [])} - {None}
+                self.drop_files(d.name, {f"p/{d.name}/{rel}" for rel in images | ({video} - {None})})
+                for rel in images: self.put_file(d, rel, f"p/{d.name}/{rel}")
+                if video: self.put_file(d, video, f"p/{d.name}/{video}", video=True)
                 self.c.q("""insert into projects (slug, summary, detail, risk, sig, updated_at) values (%s, %s, %s, %s, %s, now())
                             on conflict (slug) do update set summary = excluded.summary, detail = excluded.detail, risk = excluded.risk, sig = excluded.sig, updated_at = now()""",
                          (d.name, self.c.j(summ), self.c.j(det), self.c.j(risk), sig))
                 self.sigs["p:" + d.name] = sig
+                self.failed.pop("p:" + d.name, None)
                 log(f"đồng bộ dự án {d.name}")
             except Exception as e:
+                self.failed["p:" + d.name] = (sig, time.time())
                 log(f"lỗi đồng bộ {d.name}: {e}")
         if seen: self.c.q("delete from projects where not (slug = any(%s))", (seen,))
         else: self.c.q("delete from projects")
@@ -251,7 +327,7 @@ def main():
     ap = argparse.ArgumentParser(description="Shorts Studio worker for the web dashboard")
     ap.add_argument("--home"); ap.add_argument("--sync-all", action="store_true"); ap.add_argument("--once", action="store_true")
     a = ap.parse_args()
-    miss = [k for k in NEED if not os.environ.get(k)] + ([] if os.environ.get("R2_ACCOUNT_ID") or os.environ.get("R2_ENDPOINT") else ["R2_ACCOUNT_ID"])
+    miss = [k for k in NEED if not os.environ.get(k)]
     if miss:
         print("Thiếu biến môi trường: " + ", ".join(miss) + "\nĐặt chúng trong terminal (không ghi vào file), xem README mục 'Dashboard web'."); sys.exit(2)
     if a.home: S.HOME = Path(a.home).expanduser()
@@ -268,7 +344,7 @@ def main():
     if a.sync_all:   # upload every file again, even those the files table says are there
         w.files.clear()
     w.heartbeat(force=True)
-    log(f"Worker {w.id} đã kết nối Neon + R2 (dữ liệu: {S.HOME}, video mẫu: {S.samples_root()})")
+    log(f"Worker {w.id} đã kết nối Neon (dữ liệu: {S.HOME}, video mẫu: {S.samples_root()})")
     if a.once:
         w.tick(0); w.sync_projects(); w.sync_ideas(); w.sync_samples(); return
     threading.Thread(target=S.worker, daemon=True).start()   # the dashboard's own job runner

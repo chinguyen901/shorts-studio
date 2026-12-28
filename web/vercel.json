@@ -3,7 +3,7 @@
   "framework": "vite",
   "buildCommand": "vite build",
   "outputDirectory": "dist",
-  "functions": { "api/router.js": { "maxDuration": 30 } },
+  "functions": { "api/router.js": { "maxDuration": 300 } },
   "rewrites": [
     { "source": "/api/:path*", "destination": "/api/router?__p=api/:path*" },
     { "source": "/files/:path*", "destination": "/api/router?__p=files/:path*" },

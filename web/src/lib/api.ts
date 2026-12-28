@@ -1,5 +1,5 @@
 // Typed client for the dashboard API. The same contract is served by dashboard/server.py (offline, files on this
-// computer) and by the Vercel functions in web/api (Neon + R2, a worker on the PC runs the jobs).
+// computer) and by the Vercel functions in web/api (Neon, a worker on the PC runs the jobs).
 import { useQuery, useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
@@ -16,7 +16,8 @@ export interface Status {
 }
 
 export interface Probe { duration?: number; w?: number; h?: number; audio?: boolean; lufs?: number | null; error?: string }
-export interface Version { v: number; file: string; thumb: string; created: string; draft: boolean; probe?: Probe; secs?: number }
+export interface Version { v: number; file: string; thumb: string; created: string; draft: boolean; probe?: Probe; secs?: number
+  cloud?: boolean /* web only: false = the file is on the PC, not on the web */ }
 export interface HistoryItem { t: string; action: string; note: string }
 
 export interface Job {
@@ -92,9 +93,9 @@ export async function api<T>(path: string, body?: unknown): Promise<T> {
   return j as T
 }
 
-/** URL of a project file (video, board, still). Offline it is served by server.py; on the web /files redirects to R2. */
+/** URL of a project file (video, board, still). Offline it is served by server.py; on the web /files streams it from Neon. */
 export const fileUrl = (slug: string, path: string) => `/files/${encodeURIComponent(slug)}/${path.split('/').map(encodeURIComponent).join('/')}`
-/** A link that saves the file. On the web it redirects to R2, where the `download` attribute is ignored: ask for an attachment. */
+/** A link that saves the file (on the web the server then names it and marks it as an attachment). */
 export const downloadUrl = (slug: string, path: string) => fileUrl(slug, path) + '?dl=1'
 export const sampleFileUrl = (name: string, file: 'sheet.jpg' | 'profile.md' | 'profile.json') => `/sfiles/${encodeURIComponent(name)}/${file}`
 
@@ -123,20 +124,28 @@ export function useAction() {
   })
 }
 
-/** Upload a reference video. Offline: raw bytes to server.py. Web: a signed R2 PUT URL, then register it. */
+/** Upload a reference video. Offline: raw bytes to server.py. Web: in chunks to Neon, then register it. */
 export async function uploadSample(name: string, file: File, mode: Status['mode'], onProgress?: (p: number) => void, measure = false) {
-  const put = (url: string, headers: Record<string, string> = {}) => new Promise<any>((res, rej) => {
-    const x = new XMLHttpRequest(); x.open(mode === 'web' ? 'PUT' : 'POST', url)
-    Object.entries(headers).forEach(([k, v]) => x.setRequestHeader(k, v))
+  if (mode === 'web') {
+    const u = await api<{ key: string; chunk: number }>('samples/upload-url', { name, file: file.name, size: file.size, type: file.type })
+    for (let at = 0, n = 0; at < file.size; at += u.chunk, n++) {
+      await api('samples/chunk', { key: u.key, n, data: await base64(file.slice(at, at + u.chunk)) })
+      onProgress?.(Math.round((Math.min(file.size, at + u.chunk) / file.size) * 100))
+    }
+    return api<{ name: string; job: string }>('samples', { name, key: u.key, measure })
+  }
+  return new Promise<{ name: string; job: string }>((res, rej) => {
+    const x = new XMLHttpRequest(); x.open('POST', `/api/samples/upload?name=${encodeURIComponent(name)}&file=${encodeURIComponent(file.name)}${measure ? '&measure=1' : ''}`)
     x.upload.onprogress = e => e.lengthComputable && onProgress?.(Math.round((e.loaded / e.total) * 100))
-    x.onload = () => { let j: any = null; try { j = JSON.parse(x.responseText) } catch { /* R2 returns xml/empty */ }
+    x.onload = () => { let j: any = null; try { j = JSON.parse(x.responseText) } catch { /* not JSON */ }
       x.status < 300 ? res(j) : rej(new Error(j?.error || `Tải lên lỗi ${x.status}`)) }
     x.onerror = () => rej(new Error('Mất kết nối khi tải lên')); x.send(file)
   })
-  if (mode === 'web') {
-    const u = await api<{ url: string; key: string }>('samples/upload-url', { name, file: file.name, size: file.size, type: file.type })
-    await put(u.url, { 'Content-Type': file.type || 'video/mp4' })
-    return api<{ name: string; job: string }>('samples', { name, key: u.key, measure })
-  }
-  return put(`/api/samples/upload?name=${encodeURIComponent(name)}&file=${encodeURIComponent(file.name)}${measure ? '&measure=1' : ''}`)
 }
+
+const base64 = (b: Blob) => new Promise<string>((res, rej) => {
+  const r = new FileReader()
+  r.onload = () => res(String(r.result).split(',')[1] ?? '')
+  r.onerror = () => rej(r.error)
+  r.readAsDataURL(b)
+})

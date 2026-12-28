@@ -25,3 +25,8 @@ Update after every episode. A later episode may use these facts; it must not con
 
 ## Open threads
 - What is on floor fourteen? (ep 1)
+
+## Outside the city: true-story history Shorts
+Not part of In City canon: no narrator, no 13:07, no city places or people.
+- Ep 3, "Pack Camels vs the Best Cavalry": Herodotus' account of Cyrus and Croesus outside Sardis. Running gag "the
+  baggage"; the camel driver and the Lydian rider are invented, unnamed characters.

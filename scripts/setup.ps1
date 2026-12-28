@@ -83,7 +83,7 @@ Push-Location "$Root\engine"; npm ci; if ($LASTEXITCODE -ne 0) { npm install }; 
 Write-Host "... giao dien dashboard (web/)"
 Push-Location "$Root\web"; npm ci; if ($LASTEXITCODE -ne 0) { npm install }; npm run build; Pop-Location
 Write-Host "... thu vien Python"
-& $Py @PyArgs -m pip install --user numpy scipy soundfile requests truststore pillow "psycopg[binary]" boto3
+& $Py @PyArgs -m pip install --user numpy scipy soundfile requests truststore pillow "psycopg[binary]"
 # Asset that (troi HDR, anh chup be mat, model 3D; khoang 2 GB, voi -LightAssets it hon nhieu) nam o DataDir\assets, noi vao engine\assets bang junction.
 $EA = "$Root\engine\assets"; $DA = "$DataDir\assets"
 if (-not ((Get-Item $EA -ErrorAction SilentlyContinue).LinkType -eq "Junction")) {

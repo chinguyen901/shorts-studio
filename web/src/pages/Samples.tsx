@@ -36,7 +36,7 @@ export default function Samples() {
     <>
       <PageHeader title="Video mẫu" description="Đo một video thành công (điểm cắt, nhịp, sáng tối, âm lượng, lời đọc), Claude xem từng cảnh, rồi so với video của mình." />
       <Card className="mb-6">
-        <CardHeader><div><CardTitle>Thêm video mẫu</CardTitle><CardDescription>{web ? 'File được tải lên R2, worker trên máy tải về và phân tích.' : `Lưu ở ${data?.root ?? '…'}. Chỉ phân tích trên máy, không tải video lên đâu cả.`}</CardDescription></div></CardHeader>
+        <CardHeader><div><CardTitle>Thêm video mẫu</CardTitle><CardDescription>{web ? 'File (tối đa 150 MB) được gửi lên web, worker trên máy tải về và phân tích.' : `Lưu ở ${data?.root ?? '…'}. Chỉ phân tích trên máy, không tải video lên đâu cả.`}</CardDescription></div></CardHeader>
         <CardContent className="grid gap-4">
           <div className="grid gap-3 md:grid-cols-[220px_1fr]">
             <Field label="Tên mẫu"><Input value={name} onChange={e => setName(e.target.value)} placeholder="vd: riskclip" /></Field>

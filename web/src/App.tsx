@@ -120,7 +120,7 @@ export default function App() {
       </nav>
       <div className="mt-auto grid gap-2">
         <Health s={status.data} onSetup={() => setSetup(true)} />
-        {status.data && <div className="truncate px-5 text-[11px] text-muted-foreground/80" title={status.data.home}>{status.data.mode === 'web' ? 'Neon + R2' : status.data.home}</div>}
+        {status.data && <div className="truncate px-5 text-[11px] text-muted-foreground/80" title={status.data.home}>{status.data.mode === 'web' ? 'Neon' : status.data.home}</div>}
       </div>
     </aside>
   )
