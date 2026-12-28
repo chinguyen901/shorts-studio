@@ -94,6 +94,8 @@ export async function api<T>(path: string, body?: unknown): Promise<T> {
 
 /** URL of a project file (video, board, still). Offline it is served by server.py; on the web /files redirects to R2. */
 export const fileUrl = (slug: string, path: string) => `/files/${encodeURIComponent(slug)}/${path.split('/').map(encodeURIComponent).join('/')}`
+/** A link that saves the file. On the web it redirects to R2, where the `download` attribute is ignored: ask for an attachment. */
+export const downloadUrl = (slug: string, path: string) => fileUrl(slug, path) + '?dl=1'
 export const sampleFileUrl = (name: string, file: 'sheet.jpg' | 'profile.md' | 'profile.json') => `/sfiles/${encodeURIComponent(name)}/${file}`
 
 // ---------------------------------------------------------------- queries (polling)

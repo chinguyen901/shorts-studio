@@ -23,15 +23,15 @@ function ProjectCard({ p }: { p: ProjectSummary }) {
         <div className="relative aspect-[3/4] bg-muted">
           {p.thumb ? <img src={fileUrl(p.slug, p.thumb)} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
             : <div className="absolute inset-0 grid place-items-center text-muted-foreground"><ImageOff className="size-6 opacity-50" /></div>}
-          <div className="absolute inset-x-0 top-0 flex items-start justify-between p-2.5">
+          <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-1 p-2 sm:p-2.5">
             <StatusBadge s={p.status} className="bg-card/95 backdrop-blur shadow-sm" />
             {p.versions > 0 && <span className="rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-white backdrop-blur">v{p.versions}</span>}
           </div>
           {p.retired && <div className="absolute inset-x-0 bottom-0 bg-black/60 px-2.5 py-1 text-[11px] text-white">Engine cũ · chỉ xem</div>}
         </div>
-        <div className="p-3.5">
+        <div className="p-2.5 sm:p-3.5">
           <div className="line-clamp-2 min-h-[2.6em] text-[13.5px] font-medium leading-snug">{p.title}</div>
-          <div className="mt-2 flex items-center gap-2.5 whitespace-nowrap text-[11.5px] text-muted-foreground">
+          <div className="mt-2 flex items-center gap-2.5 whitespace-nowrap max-sm:flex-wrap max-sm:gap-x-2 max-sm:gap-y-1 text-[11.5px] text-muted-foreground">
             {p.duration ? <span className="flex items-center gap-1"><Film className="size-3" />{Math.round(p.duration)} s</span> : null}
             {p.story != null && <span className={cn('flex items-center gap-1', p.story < 17 && 'text-danger')}><Star className="size-3" />{p.story}/25</span>}
             <span className="ml-auto flex items-center gap-1"><Clock className="size-3" />{p.updated.slice(5)}</span>
@@ -55,13 +55,13 @@ export default function Projects() {
   return (
     <>
       <PageHeader title="Dự án video" description="Mỗi dự án đi qua: Claude đề xuất kịch bản → bạn duyệt → dựng cảnh và render → bạn duyệt video."
-        actions={<Button onClick={() => ui.openCreate()}><Plus />Tạo video mới</Button>} />
+        actions={<Button className="max-lg:hidden" onClick={() => ui.openCreate()}><Plus />Tạo video mới</Button>} />
       {list.length > 0 && <React.Suspense fallback={<Skeleton className="mb-8 h-72" />}><Overview projects={list} /></React.Suspense>}
       {list.length > 0 && (
         <div className="mb-5 flex flex-wrap items-center gap-3">
-          <div className="surface flex max-w-full overflow-x-auto rounded-full border bg-card p-1">
+          <div className="surface no-scrollbar flex max-w-full overflow-x-auto rounded-full border bg-card p-1">
             {FILTERS.map(([k, l, s]) => (
-              <button key={k} onClick={() => setF(k)} className={cn('whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] transition-colors cursor-pointer', f === k ? 'bg-primary font-medium text-primary-foreground' : 'text-muted-foreground hover:text-foreground')}>
+              <button key={k} onClick={() => setF(k)} className={cn('whitespace-nowrap rounded-full px-3 py-1.5 pointer-coarse:py-2.5 text-[13px] transition-colors cursor-pointer', f === k ? 'bg-primary font-medium text-primary-foreground' : 'text-muted-foreground hover:text-foreground')}>
                 {l}<span className="ml-1.5 text-xs opacity-70 tabular-nums">{count(s)}</span>
               </button>))}
           </div>
@@ -72,7 +72,7 @@ export default function Projects() {
         </div>
       )}
       {isLoading ? (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-5">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="aspect-[3/4.6]" />)}</div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] sm:gap-5">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="aspect-[3/4.6]" />)}</div>
       ) : !list.length ? (
         <Card><EmptyState icon={<Clapperboard />} title="Chưa có video nào" action={<Button onClick={() => ui.openCreate()}><Plus />Tạo video đầu tiên</Button>}>
           Mô tả một câu chuyện có thật. Claude kiểm chứng, viết kịch bản, dựng cảnh; dashboard render và kiểm tra rủi ro trước khi anh duyệt.
@@ -80,7 +80,7 @@ export default function Projects() {
       ) : !shown.length ? (
         <Card><EmptyState icon={<Search />} title="Không có dự án khớp">Thử bỏ bộ lọc hoặc đổi từ khóa.</EmptyState></Card>
       ) : (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-5">{shown.map(p => <ProjectCard key={p.slug} p={p} />)}</div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] sm:gap-5">{shown.map(p => <ProjectCard key={p.slug} p={p} />)}</div>
       )}
     </>
   )

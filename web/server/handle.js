@@ -77,7 +77,7 @@ const enqueue = (db, path, body) => db.query(`insert into actions (path, body) v
 
 // ---------------------------------------------------------------- GET
 /** @param {string[]} parts @param {Deps} d */
-async function get(parts, { db, store, env }) {
+async function get(parts, { db, store, env }, query = new URLSearchParams()) {
   const tz = env.APP_TZ || 'Asia/Ho_Chi_Minh'
   const [a, b, c, e] = parts.slice(1)
   if (parts[0] === 'files' || parts[0] === 'sfiles') {
@@ -85,7 +85,8 @@ async function get(parts, { db, store, env }) {
     if (!rest.length || rest.some(x => x === '..' || x === '.' || x.includes('\\'))) return err('not found', 404)
     if (parts[0] === 'files' ? !SLUG.test(parts[1] || '') : !SAMPLE.test(parts[1] || '') || !['sheet.jpg', 'profile.md', 'profile.json'].includes(rest.join('/'))) return err('not found', 404)
     const key = `${parts[0] === 'files' ? 'p' : 's'}/${parts[1]}/${rest.join('/')}`
-    return new Response(null, { status: 302, headers: { location: await store.getUrl(key), 'cache-control': 'private, max-age=300' } })
+    const saveAs = query.get('dl') ? `${parts[1]}-${rest[rest.length - 1]}` : undefined
+    return new Response(null, { status: 302, headers: { location: await store.getUrl(key, saveAs), 'cache-control': 'private, max-age=300' } })
   }
   if (a === 'status' && !b) {
     const [w] = await db.query(`select id, tools, last_seen, extract(epoch from now() - last_seen) as age from workers order by last_seen desc limit 1`)
@@ -293,7 +294,7 @@ export async function handle(req, deps) {
     if (parts.join('/') === 'api/auth/logout') return json({ ok: true }, 200, { 'set-cookie': clearCookie(secure) })
     if (!(await isAuthed(req, env.SESSION_SECRET))) return err('Cần đăng nhập', 401)
     if (parts[0] === 'api' && req.method === 'POST') return await post(parts, body || {}, deps)
-    if (req.method === 'GET' && (parts[0] === 'api' || parts[0] === 'files' || parts[0] === 'sfiles')) return await get(parts, deps)
+    if (req.method === 'GET' && (parts[0] === 'api' || parts[0] === 'files' || parts[0] === 'sfiles')) return await get(parts, deps, url.searchParams)
     return err('not found', 404)
   } catch (x) {
     console.error(x)

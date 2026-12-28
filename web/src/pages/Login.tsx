@@ -14,7 +14,7 @@ export default function Login({ onDone }: { onDone: () => void }) {
     try { await api('auth/login', { password: pw }); onDone() } catch (x) { setErr((x as Error).message); setBusy(false) }
   }
   return (
-    <div className="grid min-h-screen place-items-center bg-muted/40 px-4">
+    <div className="grid min-h-dvh place-items-center bg-muted/40 px-4">
       <form onSubmit={go} className="w-full max-w-sm rounded-xl border bg-card p-7 shadow-sm">
         <div className="mb-6 flex items-center gap-2.5">
           <div className="grid size-9 place-items-center rounded-lg bg-primary text-primary-foreground"><Clapperboard className="size-4" /></div>

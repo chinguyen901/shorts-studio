@@ -16,7 +16,9 @@ const button = cva(
         destructive: 'text-danger hover:bg-danger/10',
         link: 'text-primary underline-offset-4 hover:underline px-0',
       },
-      size: { default: 'h-9 px-4', sm: 'h-8 px-3 text-[13px]', xs: 'h-7 px-2.5 text-xs', lg: 'h-10 px-5', icon: 'size-9', 'icon-sm': 'size-8' },
+      // pointer-coarse: a finger needs about 40 px; a mouse keeps the compact sizes
+      size: { default: 'h-9 px-4 pointer-coarse:h-11', sm: 'h-8 px-3 text-[13px] pointer-coarse:h-10', xs: 'h-7 px-2.5 text-xs pointer-coarse:h-10 pointer-coarse:px-3',
+        lg: 'h-10 px-5 pointer-coarse:h-11', icon: 'size-9 pointer-coarse:size-11', 'icon-sm': 'size-8 pointer-coarse:size-10' },
     },
     defaultVariants: { variant: 'default', size: 'default' },
   },

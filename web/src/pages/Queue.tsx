@@ -27,7 +27,7 @@ export default function Queue() {
       <Card>
         {isLoading ? <div className="grid gap-3 p-5">{[0, 1, 2].map(i => <Skeleton key={i} className="h-10" />)}</div>
           : !list.length ? <EmptyState icon={<ListTodo />} title="Chưa có việc nào">Việc viết kịch bản, render, kiểm tra và phân tích hiện ở đây.</EmptyState>
-          : <Table head={['Dự án', 'Việc', 'Tiến độ', 'Thời gian', '']}>
+          : <Table stack head={['Dự án', 'Việc', 'Tiến độ', 'Thời gian', '']}>
             {list.map(j => (
               <tr key={j.id}>
                 <td className="max-w-64">
@@ -36,9 +36,9 @@ export default function Queue() {
                     : <Link to={`/p/${j.slug}`} className="block truncate font-medium hover:text-primary">{names[j.slug] ?? j.slug}</Link>}
                 </td>
                 <td><div>{KIND[j.kind] ?? j.kind}</div>{j.note && <div className="text-xs text-muted-foreground">{j.note}</div>}</td>
-                <td className="w-[32%] min-w-48">{j.status === 'running' ? <JobProgress j={j} /> : <JobBadge s={j.status} />}</td>
+                <td className="w-[32%] min-w-48 max-sm:col-span-2">{j.status === 'running' ? <JobProgress j={j} /> : <JobBadge s={j.status} />}</td>
                 <td className="text-xs text-muted-foreground tabular-nums whitespace-nowrap">{j.started || j.created}{j.secs ? <div>{fmtDur(j.secs)}</div> : null}</td>
-                <td className="whitespace-nowrap text-right"><div className="flex justify-end gap-1.5"><LogButton id={j.id} />{isOpen(j) && <CancelButton id={j.id} />}</div></td>
+                <td className="whitespace-nowrap text-right max-sm:col-span-2"><div className="flex justify-end gap-1.5"><LogButton id={j.id} />{isOpen(j) && <CancelButton id={j.id} />}</div></td>
               </tr>))}
           </Table>}
       </Card>

@@ -52,7 +52,7 @@ export default function Samples() {
       {busy.length > 0 && <div className="mb-4 flex items-center gap-2 rounded-lg border border-info/25 bg-info/[0.06] px-3.5 py-2.5 text-[13px]"><Loader2 className="size-4 animate-spin text-info" />Đang phân tích: {busy.map(j => j.slug).join(', ')} · <Link to="/queue" className="text-primary hover:underline">Hàng đợi</Link></div>}
       <Card>
         {isLoading ? <div className="p-5"><Skeleton className="h-24" /></div> : !data?.samples.length ? <EmptyState icon={<Target />} title="Chưa có video mẫu nào">Thêm một Short thành công để đo nhịp cắt, độ sáng và lời đọc của nó.</EmptyState> :
-          <Table head={['Video mẫu', 'Dài', 'Nhịp cắt', 'Cảnh đầu', 'Từ/phút', 'LUFS', 'Đo ngày']}>
+          <Table stack head={['Video mẫu', 'Dài', 'Nhịp cắt', 'Cảnh đầu', 'Từ/phút', 'LUFS', 'Đo ngày']}>
             {data.samples.map(x => (
               <tr key={x.name} className="cursor-pointer" onClick={() => nav('/samples/' + x.name)}>
                 <td className="max-w-96"><div className="font-medium">{x.name}</div><div className="truncate text-xs text-muted-foreground">{x.hook}</div></td>

@@ -8,8 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Select, Check, Field } from '@/components/ui/input'
 import { EmptyState, Skeleton, Stat, Table } from '@/components/ui/misc'
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
-import { PageHeader, isOpen } from '@/components/shared'
+import { PageHeader, isOpen, ZoomDialog } from '@/components/shared'
 import { METRIC_VI, VERDICT, SIZE_VI } from '@/lib/labels'
 
 function ShotChart({ d }: { d: SampleDetail }) {
@@ -84,7 +83,7 @@ export default function Sample() {
         <Stat label="Âm lượng" value={P.audio?.lufs} hint={`LUFS · sáng ${li.mean_luma ?? '–'}`} />
       </div>
       {sp.hook && <Card className="mb-6 flex gap-3 px-5 py-4"><Quote className="size-5 shrink-0 text-primary" /><div><div className="text-xs text-muted-foreground">Câu mở đầu</div><div className="text-base font-medium">{sp.hook}</div></div></Card>}
-      <div className="mb-6 grid items-start gap-6 lg:grid-cols-[1fr_320px]">
+      <div className="mb-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_320px]">
         <Card><CardHeader><div><CardTitle>Độ dài từng cảnh</CardTitle><CardDescription>Cam = dài hơn 5 s; đường đứt = trung bình {d.profile.pace?.mean ?? '–'} s.</CardDescription></div></CardHeader><CardContent><ShotChart d={d} /></CardContent></Card>
         <Card><CardHeader><div><CardTitle>Claude thấy trên sheet</CardTitle>{!seen && <CardDescription>Chưa xem: bấm “Claude xem lại sheet”.</CardDescription>}</div></CardHeader>
           {seen && <CardContent className="grid gap-4">
@@ -112,7 +111,7 @@ export default function Sample() {
                   <span className="text-xs text-muted-foreground">{c.made}{c.story ? ` · câu chuyện ${c.story.total}/25, lộ đáp án ở ${c.story.reveal_at}` : ''}</span>
                   <div className="flex-1" /><Badge tone={off ? 'warning' : 'success'}>{c.rows.length - off}/{c.rows.length} khớp</Badge>
                 </div>
-                <Table head={['Chỉ số', 'Của mình', 'Mẫu', '']}>
+                <Table stack head={['Chỉ số', 'Của mình', 'Mẫu', '']}>
                   {c.rows.map(r => { const [l, tone] = VERDICT[r.verdict] ?? [r.verdict, 'neutral' as const]; return (
                     <tr key={r.metric}><td>{METRIC_VI[r.metric] ?? r.metric}</td><td className="tabular-nums font-medium">{r.ours ?? '–'}</td><td className="tabular-nums text-muted-foreground">{r.sample ?? '–'}</td><td><Badge tone={tone}>{l}</Badge></td></tr>) })}
                 </Table>
@@ -120,15 +119,12 @@ export default function Sample() {
           })}
         </CardContent>
       </Card>
-      <div className="grid items-start gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         <Card><CardHeader><CardTitle>Hồ sơ</CardTitle></CardHeader><CardContent><div className="max-h-[70vh] overflow-auto whitespace-pre-wrap text-[13px] leading-relaxed scrollbar-thin">{d.md}</div></CardContent></Card>
         <Card className="overflow-hidden"><CardHeader><div className="flex-1"><CardTitle>Sheet khung hình</CardTitle><CardDescription>Một khung đánh số cho mỗi cảnh</CardDescription></div>{d.sheet && <Button size="xs" variant="outline" onClick={() => setZoom(true)}><Maximize2 />Phóng to</Button>}</CardHeader>
           <CardContent>{d.sheet ? <img src={sampleFileUrl(name, 'sheet.jpg') + `?m=${P.measured}`} alt="sheet" onClick={() => setZoom(true)} className="w-full cursor-zoom-in rounded-lg border" /> : <p className="text-[13px] text-muted-foreground">Chưa có sheet</p>}</CardContent></Card>
       </div>
-      <Dialog open={zoom} onOpenChange={setZoom}>
-        <DialogContent className="max-w-[95vw] w-auto bg-black border-0 p-0"><DialogTitle className="sr-only">Sheet</DialogTitle>
-          <img src={sampleFileUrl(name, 'sheet.jpg')} alt="" className="max-h-[92vh] max-w-[95vw] rounded-xl object-contain" /></DialogContent>
-      </Dialog>
+      <ZoomDialog title="Sheet" src={zoom ? sampleFileUrl(name, 'sheet.jpg') : null} onClose={() => setZoom(false)} />
     </>
   )
 }

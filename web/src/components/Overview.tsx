@@ -1,13 +1,16 @@
 // The top of the projects page: what is running, what waits for you, and how the studio has been doing.
 // Every number comes from the job queue and the project list. Loaded lazily (recharts is large).
+import * as React from 'react'
 import { Link } from 'react-router-dom'
 import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { ArrowRight, CheckCircle2, Coffee } from 'lucide-react'
+import { ArrowRight, CheckCircle2, ChevronDown, Coffee } from 'lucide-react'
 import { useJobs, type Job, type ProjectStatus, type ProjectSummary } from '@/lib/api'
+import { Button } from './ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card'
 import { Progress } from './ui/misc'
 import { JobProgress, LogButton, StatusBadge, isOpen } from './shared'
 import { KIND } from '@/lib/labels'
+import { cn } from '@/lib/utils'
 
 const ACTION: Partial<Record<ProjectStatus, string>> = {
   pitch: 'Đọc và duyệt kịch bản', review: 'Xem và duyệt video', failed: 'Xem lỗi và thử lại', draft: 'Cần render', changes: 'Đã góp ý, chưa có bản mới',
@@ -55,6 +58,8 @@ const Key = ({ color, line, children }: { color: string; line?: boolean; childre
 
 export default function Overview({ projects }: { projects: ProjectSummary[] }) {
   const { data: jobs = [] } = useJobs()
+  const [stats, setStats] = React.useState(false)   // phones: the charts wait behind a button, the videos come first
+  const later = cn(!stats && 'max-sm:hidden')
   const names = Object.fromEntries(projects.map(p => [p.slug, p.title]))
   const open = jobs.filter(isOpen)
   const now = open.find(j => j.status === 'running') ?? open[open.length - 1]
@@ -83,22 +88,25 @@ export default function Overview({ projects }: { projects: ProjectSummary[] }) {
       <Card>
         <CardHeader><div className="flex-1"><CardTitle>Cần bạn xử lý</CardTitle><CardDescription>{todo.length ? `${todo.length} dự án đang đợi` : 'Không có gì đang đợi'}</CardDescription></div></CardHeader>
         <CardContent>
-          {todo.length ? <ul className="scrollbar-thin grid max-h-44 grid-cols-1 gap-1.5 overflow-y-auto">
+          {todo.length ? <ul className="scrollbar-thin grid max-h-44 max-sm:max-h-60 grid-cols-1 gap-1.5 overflow-y-auto">
             {todo.map(p => <li key={p.slug}>
               <Link to={`/p/${p.slug}`} className="group flex items-center gap-3 rounded-md border bg-background/40 px-3 py-2 transition-colors hover:border-primary/60">
                 <div className="min-w-0 flex-1"><div className="truncate text-[13px] font-medium">{p.title}</div><div className="text-[11.5px] text-muted-foreground">{ACTION[p.status]}</div></div>
-                <StatusBadge s={p.status} /><ArrowRight className="size-4 shrink-0 text-muted-foreground group-hover:text-primary" />
+                <StatusBadge s={p.status} className="max-sm:hidden" /><ArrowRight className="size-4 shrink-0 text-muted-foreground group-hover:text-primary" />
               </Link></li>)}
           </ul> : <div className="flex items-center gap-3 py-4 text-[13px] text-muted-foreground"><CheckCircle2 className="size-5 text-success" />Bạn đã xử lý hết.</div>}
         </CardContent>
       </Card>
 
-      <Card>
+      <Button variant="outline" className="sm:hidden" aria-expanded={stats} onClick={() => setStats(!stats)}>
+        {stats ? 'Ẩn thống kê' : 'Xem thống kê'}<ChevronDown className={cn('transition-transform', stats && 'rotate-180')} /></Button>
+
+      <Card className={later}>
         <CardHeader><div className="flex-1"><CardTitle>Đã duyệt</CardTitle></div></CardHeader>
         <CardContent><Ring done={done} total={projects.length} /></CardContent>
       </Card>
 
-      <Card className="xl:col-span-2">
+      <Card className={cn('xl:col-span-2', later)}>
         <CardHeader><div className="flex-1"><CardTitle>Hoạt động gần đây</CardTitle><CardDescription>Số phút mỗi ngày</CardDescription></div>
           <div className="flex gap-4 text-xs text-muted-foreground"><Key color="var(--chart-1)">Claude</Key><Key color="var(--chart-2)" line>Render</Key></div></CardHeader>
         <CardContent>
@@ -118,7 +126,7 @@ export default function Overview({ projects }: { projects: ProjectSummary[] }) {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className={later}>
         <CardHeader><div className="flex-1"><CardTitle>Dự án theo trạng thái</CardTitle></div></CardHeader>
         <CardContent className="grid gap-2.5">
           {counts.map(([label, n]) => <div key={label}>

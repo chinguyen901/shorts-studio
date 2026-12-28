@@ -47,12 +47,11 @@ export function ActiveJob({ jobs }: { jobs: Job[] }) {
   if (!j) return null
   return (
     <div className="surface rounded-lg border border-primary/40 bg-card px-4 py-3.5 mb-5">
-      <div className="flex items-center gap-3 mb-2.5">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-2.5">
         <span className="font-medium">{KIND[j.kind]}</span>
         <JobBadge s={j.status} />
         {j.note && <span className="text-xs text-muted-foreground truncate">{j.note}</span>}
-        <div className="flex-1" />
-        <LogButton id={j.id} /><CancelButton id={j.id} />
+        <div className="ml-auto flex gap-2"><LogButton id={j.id} /><CancelButton id={j.id} /></div>
       </div>
       <JobProgress j={j} />
     </div>
@@ -83,12 +82,30 @@ export function LogSheet({ id, onClose }: { id: string | null; onClose: () => vo
 export function PageHeader({ title, description, actions, children }: { title: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode; children?: React.ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-end gap-4">
-      <div className="min-w-0 flex-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+      <div className="min-w-0 flex-1 max-sm:basis-full">
+        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">{title}</h1>
         {description && <p className="mt-1 text-[13.5px] text-muted-foreground">{description}</p>}
         {children}
       </div>
-      {actions && <div className="flex items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:[&>*]:flex-1">{actions}</div>}
     </div>
   )
 }
+
+/** Full-screen picture: fitted first, tap to enlarge and drag around. */
+export function ZoomDialog({ src, title, onClose }: { src: string | null; title: string; onClose: () => void }) {
+  const [big, setBig] = React.useState(false)
+  React.useEffect(() => setBig(false), [src])
+  return (
+    <Dialog open={!!src} onOpenChange={o => !o && onClose()}>
+      <DialogContent side="full" aria-describedby={undefined}>
+        <DialogTitle className="sr-only">{title}</DialogTitle>
+        <div className="flex size-full overflow-auto">
+          {src && <img src={src} alt="" onClick={() => setBig(!big)}
+            className={big ? 'm-auto w-[250%] sm:w-[160%] max-w-none shrink-0 cursor-zoom-out' : 'm-auto max-h-full max-w-full cursor-zoom-in object-contain'} />}
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}
+

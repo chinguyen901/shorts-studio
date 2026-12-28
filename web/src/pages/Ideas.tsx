@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Lightbulb, Search, Flame, Clapperboard, AlertTriangle, Link2, Loader2 } from 'lucide-react'
+import { Lightbulb, Search, Flame, Clapperboard, AlertTriangle, Link2, Loader2, ChevronDown } from 'lucide-react'
 import { useIdeaRuns, useIdeas, api, type Idea, type IdeaRun } from '@/lib/api'
 import { useQueryClient } from '@tanstack/react-query'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card'
@@ -47,7 +47,7 @@ function IdeaCard({ i }: { i: Idea }) {
       <CardContent className="grid gap-3.5 text-[13.5px]">
         {i.hook_en && <blockquote className="border-l-2 border-primary pl-3 italic">“{i.hook_en}”</blockquote>}
         {i.summary_vi && <p className="leading-relaxed">{i.summary_vi}</p>}
-        {i.score && <div className="grid grid-cols-5 gap-2">
+        {i.score && <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
           {Object.entries(SCORE_VI).map(([k, l]) => (
             <div key={k}><div className="mb-1 flex justify-between text-[11px] text-muted-foreground"><span className="truncate">{l}</span><span className="tabular-nums">{i.score![k] ?? '?'}</span></div>
               <div className="h-1.5 rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${((i.score![k] ?? 0) / 5) * 100}%` }} /></div></div>))}
@@ -92,6 +92,7 @@ export default function Ideas() {
   const [eras, setEras] = React.useState<string[]>(Object.keys(IDEA_ERAS))
   const [kw, setKw] = React.useState(''); const [n, setN] = React.useState('5'); const [geo, setGeo] = React.useState('US')
   const [busy, setBusy] = React.useState(false)
+  const [history, setHistory] = React.useState(false)
   const curId = id ?? runs[0]?.id
   const cur = runs.find(r => r.id === curId)
   const toggle = (l: string[], v: string) => l.includes(v) ? l.filter(x => x !== v) : [...l, v]
@@ -121,13 +122,16 @@ export default function Ideas() {
           <p className="text-xs text-muted-foreground">Mất khoảng 3–8 phút, dùng gói Claude của anh.</p>
         </CardContent>
       </Card>
-      <div className="grid items-start gap-6 lg:grid-cols-[1fr_300px]">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_300px]">
         <RunBody cur={cur} />
-        <Card className="lg:sticky lg:top-20">
-          <CardHeader><CardTitle>Các lượt tìm</CardTitle></CardHeader>
-          <div className="max-h-[60vh] overflow-y-auto border-t scrollbar-thin">
+        <Card className="max-lg:order-first lg:sticky lg:top-20">
+          <CardHeader className="max-lg:hidden"><CardTitle>Các lượt tìm</CardTitle></CardHeader>
+          <button type="button" aria-expanded={history} onClick={() => setHistory(!history)} className="flex w-full items-center gap-2 px-4 py-3 text-left text-[14px] font-semibold cursor-pointer lg:hidden">
+            Các lượt tìm<span className="font-normal text-muted-foreground tabular-nums">{runs.length}</span><ChevronDown className={cn('ml-auto size-4 transition-transform', history && 'rotate-180')} />
+          </button>
+          <div className={cn('max-h-[60vh] overflow-y-auto border-t scrollbar-thin', !history && 'max-lg:hidden')}>
             {isLoading ? <div className="p-4"><Skeleton className="h-24" /></div> : runs.length ? runs.map(r => (
-              <button key={r.id} onClick={() => nav('/ideas/' + r.id)} className={cn('flex w-full items-start gap-2 border-b px-5 py-3 text-left last:border-0 transition-colors cursor-pointer', r.id === curId ? 'bg-accent' : 'hover:bg-muted/50')}>
+              <button key={r.id} onClick={() => { setHistory(false); nav('/ideas/' + r.id) }} className={cn('flex w-full items-start gap-2 border-b px-5 py-3 text-left last:border-0 transition-colors cursor-pointer', r.id === curId ? 'bg-accent' : 'hover:bg-muted/50')}>
                 <div className="min-w-0 flex-1">
                   <div className="text-[13px] font-medium tabular-nums">{r.created || r.id}</div>
                   <div className="truncate text-xs text-muted-foreground">{(r.opts.cats ?? []).map(c => IDEA_CATS[c] ?? c).join(', ')}{r.opts.keyword ? ' · ' + r.opts.keyword : ''}</div>

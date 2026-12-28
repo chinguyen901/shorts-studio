@@ -54,20 +54,20 @@ export function CreateDialog({ open, preset, onClose }: { open: boolean; preset?
         <DialogHeader>
           <DialogTitle>Tạo video mới</DialogTitle>
           <DialogDescription>{city ? 'Claude đề xuất truyện hư cấu cho bạn duyệt, rồi dựng cảnh và render.' : 'Claude tìm và kiểm chứng nguồn, đề xuất kịch bản cho bạn duyệt, rồi dựng cảnh và render.'}</DialogDescription>
-          <ol className="mt-4 flex items-center gap-2">
+          <ol className="mt-4 flex items-center gap-2 max-sm:gap-1">
             {STEPS.map((s, i) => (
-              <li key={s} className="flex items-center gap-2 text-xs">
+              <li key={s} className="flex items-center gap-2 max-sm:gap-1 text-xs">
                 <button type="button" disabled={i > step && !canNext} onClick={() => (i <= step || canNext) && setStep(i)}
-                  className={cn('flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium transition-colors cursor-pointer',
+                  className={cn('flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 pointer-coarse:py-2.5 font-medium transition-colors cursor-pointer',
                     i === step ? 'bg-primary text-primary-foreground' : i < step ? 'bg-primary/12 text-primary' : 'bg-muted text-muted-foreground')}>
-                  <span className="grid size-4 place-items-center rounded-full bg-current/15 text-[10px]">{i < step ? <CheckIcon className="size-3" /> : i + 1}</span>{s}
+                  <span className="grid size-4 place-items-center rounded-full bg-current/15 text-[10px]">{i < step ? <CheckIcon className="size-3" /> : i + 1}</span><span className={cn(i !== step && 'max-sm:sr-only')}>{s}</span>
                 </button>
-                {i < STEPS.length - 1 && <span className="h-px w-4 bg-border" />}
+                {i < STEPS.length - 1 && <span className="h-px w-4 max-sm:w-3 bg-border" />}
               </li>
             ))}
           </ol>
         </DialogHeader>
-        <DialogBody className="min-h-[300px]">
+        <DialogBody className="sm:min-h-[300px]">
           {step === 0 && <div className="grid gap-4">
             <Field label="Loại video"><div className="flex flex-wrap gap-2">
               <Chip on={city} onClick={() => setSeries('in-city')}>In City (hư cấu, 2–3 phút)</Chip>
@@ -75,7 +75,7 @@ export function CreateDialog({ open, preset, onClose }: { open: boolean; preset?
             </div></Field>
             {city && <Field label="Thể loại"><div className="flex flex-wrap gap-2">{GENRES.map(([v, l]) => <Chip key={v} on={f.genre === v} onClick={() => set('genre', v)}>{l}</Chip>)}</div></Field>}
             <Field label="Câu chuyện / chủ đề" hint={remake ? 'không bắt buộc khi có video tham khảo' : 'bắt buộc'}>
-              <Textarea autoFocus className="min-h-36" value={f.topic} onChange={e => set('topic', e.target.value)}
+              <Textarea autoFocus={!matchMedia('(pointer: coarse)').matches} className="min-h-36" value={f.topic} onChange={e => set('topic', e.target.value)}
                 placeholder={city ? 'VD: Thang máy chung cư dừng ở một tầng không tồn tại…' : 'VD: Năm 1995 thị trưởng Bogotá thay cảnh sát giao thông bằng diễn viên kịch câm…'} />
             </Field>
             <Field label="Video tham khảo" hint="không bắt buộc: video hay bạn muốn làm lại thành hoạt hình">
@@ -94,7 +94,7 @@ export function CreateDialog({ open, preset, onClose }: { open: boolean; preset?
             </Field>
           </div>}
           {step === 1 && <div className="grid gap-5">
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-2 max-sm:[&>button]:px-2">
               {lengths.map(([n, label, words]) => (
                 <button key={n} type="button" onClick={() => set('length', n)}
                   className={cn('rounded-lg border px-3 py-3 text-left transition-colors cursor-pointer', f.length === n ? 'border-primary bg-primary/[0.06] ring-1 ring-primary' : 'hover:bg-accent')}>
@@ -135,7 +135,7 @@ export function CreateDialog({ open, preset, onClose }: { open: boolean; preset?
         <DialogFooter>
           {step > 0 && <Button variant="ghost" onClick={() => setStep(step - 1)}><ArrowLeft />Quay lại</Button>}
           <div className="flex-1" />
-          <Button variant="outline" onClick={onClose}>Hủy</Button>
+          <Button variant="outline" className="max-sm:hidden" onClick={onClose}>Hủy</Button>
           {step < 3 ? <Button disabled={!canNext} onClick={() => setStep(step + 1)}>Tiếp<ArrowRight /></Button>
             : <Button disabled={busy} onClick={submit}><Sparkles />{busy && video && percent < 100 ? `Đang tải video ${percent}%` : 'Bắt đầu'}</Button>}
         </DialogFooter>

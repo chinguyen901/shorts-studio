@@ -107,3 +107,24 @@
 .surface { background-image: linear-gradient(180deg, var(--surface-top), var(--surface-bottom)); box-shadow: 0 10px 30px -18px oklch(0.2 0.08 268 / 0.55), inset 0 1px 0 oklch(1 0 0 / 0.05); }
 /* the selected or primary thing: electric gradient with a soft halo */
 .glow { background-image: linear-gradient(135deg, color-mix(in oklch, var(--primary) 92%, var(--info)), color-mix(in oklch, var(--primary) 85%, var(--violet))); box-shadow: 0 6px 20px -6px var(--glow); }
+
+/* ---------- phones ---------- */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* <Table stack>: one card per row, each cell labelled by its column (unlayered, so it wins over utilities) */
+@media (max-width: 639px) {
+  .stack, .stack tbody { display: block; }
+  .stack thead { display: none; }
+  .stack tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem 0.75rem; padding: 0.9rem 1rem; }
+  .stack tbody td { display: block; min-width: 0; max-width: none; width: auto; padding: 0; text-align: left; }
+  .stack tbody td:first-child, .stack tbody td[colspan] { grid-column: 1 / -1; }
+  .stack tbody td[data-label]:not(:first-child)::before { content: attr(data-label); display: block; margin-bottom: 0.15rem; font-size: 10.5px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted-foreground); }
+  .stack tbody td:empty { display: none; }
+}
+
+/* toasts stay above the bottom bar */
+@media (max-width: 1023px) {
+  [data-sonner-toaster][data-y-position='bottom'] { bottom: calc(5rem + env(safe-area-inset-bottom)) !important; }
+}
+

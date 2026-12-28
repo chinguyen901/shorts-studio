@@ -51,12 +51,16 @@ export function KV({ rows }: { rows: [React.ReactNode, React.ReactNode][] }) {
   )
 }
 
-export function Table({ head, children, className }: { head: React.ReactNode[]; children: React.ReactNode; className?: string }) {
+/** stack: on phones each row becomes a card, its cells labelled with the column names. */
+export function Table({ head, children, className, stack }: { head: React.ReactNode[]; children: React.ReactNode; className?: string; stack?: boolean }) {
+  const rows = !stack ? children : React.Children.map(children, tr => !React.isValidElement<{ children?: React.ReactNode }>(tr) ? tr
+    : React.cloneElement(tr, undefined, React.Children.toArray(tr.props.children).map((td, i) =>
+      React.isValidElement(td) && typeof head[i] === 'string' && head[i] ? React.cloneElement(td, { 'data-label': head[i] } as object) : td)))
   return (
     <div className={cn('overflow-x-auto', className)}>
-      <table className="w-full text-[13px]">
+      <table className={cn('w-full text-[13px]', stack && 'stack')}>
         <thead><tr className="border-b">{head.map((h, i) => <th key={i} className="h-10 px-4 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">{h}</th>)}</tr></thead>
-        <tbody className="[&_tr]:border-b [&_tr:last-child]:border-0 [&_td]:px-4 [&_td]:py-3 [&_td]:align-middle [&_tr:hover]:bg-muted/40">{children}</tbody>
+        <tbody className="[&_tr]:border-b [&_tr:last-child]:border-0 [&_td]:px-4 [&_td]:py-3 [&_td]:align-middle [&_tr:hover]:bg-muted/40">{rows}</tbody>
       </table>
     </div>
   )
