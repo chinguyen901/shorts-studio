@@ -79,15 +79,29 @@ def checker():
         return None
 
 
+def pick_device(v):
+    """voice.device if set; else the GPU only when it has room for the model (4 GB or more), else the CPU."""
+    import torch
+    if v.get("device"):
+        return v["device"]
+    if torch.cuda.is_available() and torch.cuda.get_device_properties(0).total_memory >= 3.8 * 1024 ** 3:
+        return "cuda"
+    return "cpu"
+
+
 def synth(text, v):
     """Generate sentence by sentence. Returns (audio, sr, fallback word timings)."""
     import torch
     if os.name == "nt":
         read_weights_without_mmap()
     from chatterbox.tts import ChatterboxTTS
-    dev = v.get("device") or ("cuda" if torch.cuda.is_available() else "cpu")
+    dev = pick_device(v)
     print("chatterbox device:", dev, flush=True)
-    model = ChatterboxTTS.from_pretrained(device=dev)
+    try:
+        model = ChatterboxTTS.from_pretrained(device=dev)
+    except MemoryError:
+        sys.exit("Not enough memory to load Chatterbox. Close other apps (browser, chat, WSL: wsl --shutdown), free space on "
+                 "C: or move the page file to another drive, then run again. Quick draft without it: --voice kokoro")
     sr = model.sr
     ref = v.get("ref_audio")
     if ref and not pathlib.Path(ref).exists():
@@ -131,14 +145,13 @@ def synth(text, v):
     return np.concatenate(audio), sr, words
 
 
-def align(wav, words, total):
+def align(wav, words, total, device):
     """Replace fallback times with faster-whisper word times where the words match."""
     try:
         from faster_whisper import WhisperModel
-        import torch
     except ImportError:
         print("faster-whisper not installed: syllable timings", file=sys.stderr); return words
-    cuda = torch.cuda.is_available()
+    cuda = device.startswith("cuda")
     wm = WhisperModel("base.en", device="cuda" if cuda else "cpu", compute_type="float16" if cuda else "int8")
     segs, _ = wm.transcribe(str(wav), language="en", word_timestamps=True, beam_size=5, vad_filter=False)
     heard = [(norm(w.word), w.start, w.end) for s in segs for w in (s.words or []) if norm(w.word)]
@@ -184,7 +197,7 @@ def main(job, out_wav, words_out):
     if af:
         for w in words: w["s"] /= speed; w["e"] /= speed
     total = len(audio) / sr / speed
-    words = align(out_wav, words, total)
+    words = align(out_wav, words, total, pick_device(v))
     pathlib.Path(words_out).write_text(json.dumps(words), encoding="utf-8")
 
 
