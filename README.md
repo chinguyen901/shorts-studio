@@ -4,7 +4,7 @@ A Claude Code skill that turns one true, surprising story into a finished 60-sec
 cartoon characters acting in real-looking 3D worlds (three.js in headless Chrome), offline narration, word-timed captions,
 background music and a Subscribe badge. A local dashboard lets you pick stories, render, review and revise.
 
-*Tiếng Việt ở bên dưới.*
+*Tiếng Việt ở bên dưới.* Cài máy mới và kết nối với web: [SETUP.md](SETUP.md).
 
 ## Requirements
 
