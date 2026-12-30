@@ -119,7 +119,7 @@ export default function Ideas() {
             <Field label="Google Trends"><Select disabled={city} value={geo} onChange={e => setGeo(e.target.value)}>{[['US', 'Mỹ'], ['GB', 'Anh'], ['VN', 'Việt Nam'], ['IN', 'Ấn Độ'], ['AU', 'Úc'], ['CA', 'Canada']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
             <Button disabled={busy} onClick={start}><Search />Tìm ngay</Button>
           </div>
-          <p className="text-xs text-muted-foreground">Mất khoảng 3–8 phút, dùng gói Claude của anh.</p>
+          <p className="text-xs text-muted-foreground">Mất khoảng 3–8 phút, dùng gói Claude của bạn.</p>
         </CardContent>
       </Card>
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_300px]">

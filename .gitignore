@@ -13,6 +13,7 @@ channel.json
 
 # Videos, projects, reference clips and build output
 *.mp4
+!web/public/**/*.mp4
 *.mov
 *.wav
 *.zip

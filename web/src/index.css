@@ -39,7 +39,7 @@
   --card-foreground: var(--foreground);
   --popover: oklch(0.245 0.06 268);
   --muted: oklch(0.275 0.058 266);
-  --muted-foreground: oklch(0.735 0.045 258);
+  --muted-foreground: oklch(0.77 0.04 258);
   --border: oklch(0.355 0.075 263);
   --input: oklch(0.41 0.085 262);
   --ring: oklch(0.72 0.17 245);
@@ -91,7 +91,7 @@
   * { @apply border-border; }
   html { font-feature-settings: "cv11", "ss01"; }
   body {
-    @apply bg-background text-foreground antialiased text-[14px];
+    @apply bg-background text-foreground antialiased text-[14.5px];
     background-image: radial-gradient(900px 520px at 12% -8%, color-mix(in oklch, var(--primary) 16%, transparent), transparent 70%),
       radial-gradient(760px 480px at 105% 12%, color-mix(in oklch, var(--info) 10%, transparent), transparent 70%);
     background-attachment: fixed;
@@ -100,6 +100,46 @@
 }
 
 .scrollbar-thin { scrollbar-width: thin; }
+
+/* ---------- motion (all CSS; switched off by prefers-reduced-motion at the end of the file) ---------- */
+@keyframes rise { from { opacity: 0; transform: translateY(14px) } to { opacity: 1; transform: none } }
+@keyframes fade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes fade-out { to { opacity: 0 } }
+@keyframes pop-in { from { opacity: 0; translate: 0 14px; scale: 0.96 } }
+@keyframes pop-out { to { opacity: 0; translate: 0 10px; scale: 0.97 } }
+@keyframes sheet-up { from { translate: 0 100% } }
+@keyframes sheet-down { to { translate: 0 100% } }
+@keyframes sheet-in { from { translate: 100% 0 } }
+@keyframes sheet-out { to { translate: 100% 0 } }
+@keyframes shimmer { to { background-position: -200% 0 } }
+@keyframes float { 50% { translate: 0 -10px } }
+
+.rise { animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+/* children appear one after another */
+.stagger > * { animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.stagger > :nth-child(2) { animation-delay: 60ms } .stagger > :nth-child(3) { animation-delay: 120ms }
+.stagger > :nth-child(4) { animation-delay: 180ms } .stagger > :nth-child(5) { animation-delay: 240ms }
+.stagger > :nth-child(6) { animation-delay: 300ms } .stagger > :nth-child(7) { animation-delay: 360ms }
+.stagger > :nth-child(n + 8) { animation-delay: 420ms }
+
+.overlay[data-state='open'] { animation: fade 0.2s ease both; }
+.overlay[data-state='closed'] { animation: fade-out 0.18s ease both; }
+.dialog[data-state='open'] { animation: pop-in 0.28s cubic-bezier(0.2, 0.9, 0.25, 1.1) both; }
+.dialog[data-state='closed'] { animation: pop-out 0.16s ease both; }
+.sheet-right[data-state='open'] { animation: sheet-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.sheet-right[data-state='closed'] { animation: sheet-out 0.2s ease both; }
+@media (max-width: 639px) {
+  .dialog[data-state='open'] { animation: sheet-up 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .dialog[data-state='closed'] { animation: sheet-down 0.2s ease both; }
+}
+
+.shimmer { background: linear-gradient(100deg, var(--muted) 35%, color-mix(in oklch, var(--muted) 55%, var(--muted-foreground) 14%) 50%, var(--muted) 65%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+.float { animation: float 6s ease-in-out infinite; }
+
+/* sections that appear as they scroll into view (browsers without scroll timelines simply show them) */
+@supports (animation-timeline: view()) {
+  .reveal { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 45%; }
+}
 
 @keyframes slide { 0% { transform: translateX(-100%) } 100% { transform: translateX(300%) } }
 
@@ -128,3 +168,7 @@
   [data-sonner-toaster][data-y-position='bottom'] { bottom: calc(5rem + env(safe-area-inset-bottom)) !important; }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  .reveal { animation: none !important; }
+}

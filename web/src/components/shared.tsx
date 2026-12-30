@@ -2,7 +2,7 @@ import * as React from 'react'
 import { Badge } from './ui/badge'
 import { Button } from './ui/button'
 import { Progress } from './ui/misc'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogBody } from './ui/dialog'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogBody, DialogFooter } from './ui/dialog'
 import { useAction, useLog, type Job, type JobStatus, type ProjectStatus } from '@/lib/api'
 import { JST, JST_TONE, KIND, STATUS, STATUS_TONE } from '@/lib/labels'
 import { fmtDur, pct } from '@/lib/utils'
@@ -33,7 +33,21 @@ export function JobProgress({ j }: { j: Job }) {
 
 export function CancelButton({ id, size = 'xs' }: { id: string; size?: 'xs' | 'sm' }) {
   const act = useAction()
-  return <Button variant="destructive" size={size} onClick={() => confirm('Hủy việc này?') && act.mutate({ path: `jobs/${id}/cancel`, ok: 'Đã hủy' })}><X />Hủy</Button>
+  const [ask, setAsk] = React.useState(false)
+  return (
+    <>
+      <Button variant="destructive" size={size} onClick={() => setAsk(true)}><X />Hủy</Button>
+      <Dialog open={ask} onOpenChange={setAsk}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader><DialogTitle>Hủy việc này?</DialogTitle><DialogDescription>Việc đang chạy sẽ dừng lại. Phần đã làm xong không bị xóa.</DialogDescription></DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAsk(false)}>Để chạy tiếp</Button>
+            <Button variant="outline" className="border-danger/50 text-danger" onClick={() => { setAsk(false); act.mutate({ path: `jobs/${id}/cancel`, ok: 'Đã hủy' }) }}><X />Hủy việc</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  )
 }
 
 export function LogButton({ id, size = 'xs' }: { id: string; size?: 'xs' | 'sm' }) {

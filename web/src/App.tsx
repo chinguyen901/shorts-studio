@@ -1,6 +1,6 @@
 import * as React from 'react'
-import { NavLink, Route, Routes, useLocation, Link } from 'react-router-dom'
-import { Clapperboard, Lightbulb, Target, ListTodo, Plus, Moon, Sun, Menu, CircleHelp, Cloud, HardDrive, LogOut, ChevronRight } from 'lucide-react'
+import { NavLink, Route, Routes, useLocation, useNavigate, Link } from 'react-router-dom'
+import { Clapperboard, Lightbulb, Target, ListTodo, Plus, Moon, Sun, Menu, LogOut, ChevronRight, PowerOff } from 'lucide-react'
 import { Button } from './components/ui/button'
 import { Tip } from './components/ui/misc'
 import { UIContext, type CreatePreset } from './components/ui-context'
@@ -16,6 +16,7 @@ import Samples from './pages/Samples'
 const Sample = React.lazy(() => import('./pages/Sample'))
 import Queue from './pages/Queue'
 import Login from './pages/Login'
+import Landing from './pages/Landing'
 
 function useTheme() {
   const [dark, setDark] = React.useState(() => document.documentElement.classList.contains('dark'))
@@ -23,28 +24,29 @@ function useTheme() {
   return [dark, setDark] as const
 }
 
+/** One line about whether work can run; the technical list opens in the setup dialog. */
 function Health({ s, onSetup }: { s?: Status; onSetup: () => void }) {
-  if (!s) return <div className="px-3 text-xs text-muted-foreground">Đang kết nối…</div>
+  if (!s) return <div className="px-5 text-xs text-muted-foreground">Đang kết nối…</div>
   const web = s.mode === 'web'
-  const rows: [boolean, string][] = [[s.claude, 'Claude Code'], [s.ffmpeg, 'ffmpeg'], [s.node && s.engine, 'Engine three.js'], [s.surfaces > 0, 'Bối cảnh ảnh thật'],
-    [s.pylibs, 'Thư viện Python'], ...(s.windows ? [[s.gitbash, 'Git for Windows'] as [boolean, string]] : []), [s.chatterbox, 'Giọng Chatterbox']]
-  const missing = rows.filter(r => !r[0]).length
+  const missing = [s.claude, s.ffmpeg, s.node && s.engine, s.surfaces > 0, s.pylibs, !s.windows || s.gitbash, s.chatterbox].filter(x => !x).length
+  const off = web && !s.worker?.online
   return (
-    <div className="surface mx-3 rounded-lg border bg-card p-3 text-xs">
-      <div className="mb-2 flex items-center gap-2 font-medium">
-        {web ? <Cloud className="size-3.5" /> : <HardDrive className="size-3.5" />}
-        {web ? 'Worker trên máy' : 'Máy này'}
-        <span className={cn('ml-auto size-2 rounded-full', (web ? s.worker?.online : true) && !missing ? 'bg-success' : missing ? 'bg-warning' : 'bg-danger')} />
-      </div>
-      {web && !s.worker?.online
-        ? <p className="text-muted-foreground">Worker đang tắt{s.worker?.last_seen ? ` (lần cuối ${s.worker.last_seen})` : ''}. Chạy <code>start-worker</code> trên máy để nhận việc.</p>
-        : <div className="grid gap-1">
-            {rows.map(([ok, l]) => <div key={l} className="flex items-center gap-2"><span className={cn('size-1.5 rounded-full', ok ? 'bg-success' : 'bg-danger')} /><span className={ok ? 'text-muted-foreground' : ''}>{l}</span></div>)}
-          </div>}
-      <button onClick={onSetup} className={cn('mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-md py-1.5 font-medium transition-colors cursor-pointer',
-        missing ? 'glow bg-primary text-primary-foreground' : 'bg-muted hover:bg-accent')}>
-        <CircleHelp className="size-3.5" />{missing ? `Thiếu ${missing} mục · hướng dẫn` : 'Hướng dẫn cài đặt'}
-      </button>
+    <button type="button" onClick={onSetup} className="surface mx-3 flex items-center gap-2.5 rounded-lg border bg-card px-3 py-2.5 text-left text-xs transition-colors hover:border-primary/60 cursor-pointer">
+      <span className={cn('size-2 shrink-0 rounded-full', off ? 'bg-danger' : missing ? 'bg-warning' : 'bg-success')} />
+      <span className="min-w-0 flex-1"><span className="block font-medium">{off ? 'Máy dựng video đang tắt' : missing ? `Cần cài thêm ${missing} mục` : 'Sẵn sàng làm video'}</span>
+        <span className="block text-muted-foreground">Xem chi tiết</span></span>
+    </button>
+  )
+}
+
+/** Web only: nothing runs while the PC is off, so say it on every page (and on phones). */
+function OfflineBanner({ s }: { s?: Status }) {
+  if (s?.mode !== 'web' || s.worker?.online) return null
+  return (
+    <div role="status" className="rise mb-5 flex items-start gap-3 rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-[13.5px]">
+      <PowerOff className="mt-0.5 size-4 shrink-0 text-warning" />
+      <div><b>Máy dựng video đang tắt.</b> Việc bạn giao sẽ chờ trong hàng đợi. Mở <code>start-worker</code> trên máy tính để chạy.
+        {s.worker?.last_seen && <span className="text-muted-foreground"> Hoạt động lần cuối: {s.worker.last_seen}.</span>}</div>
     </div>
   )
 }
@@ -95,19 +97,25 @@ export default function App() {
   const status = useStatus()
   const jobs = useJobs()
   const loc = useLocation()
+  const go = useNavigate()
+  const [login, setLogin] = React.useState(false)
   React.useEffect(() => setNav(false), [loc.pathname])
   React.useEffect(() => { const f = () => setAuth(true); window.addEventListener('auth-required', f); return () => window.removeEventListener('auth-required', f) }, [])
 
   const open = (jobs.data ?? []).filter(isOpen).length
   const ui = React.useMemo(() => ({ openLog: setLog, openCreate: (pre?: CreatePreset) => setCreate({ open: true, pre }), openSetup: () => setSetup(true) }), [])
-  if (auth) return <Login onDone={() => { setAuth(false); location.reload() }} />
+  // the public page: for anybody not signed in (web), and at #/gioi-thieu any time
+  const intro = loc.pathname === '/gioi-thieu'
+  if (auth) return login ? <Login onBack={() => setLogin(false)} onDone={() => { setAuth(false); location.reload() }} /> : <Landing onLogin={() => setLogin(true)} />
+  if (intro) return <Landing onLogin={() => go('/')} loginLabel="Vào ứng dụng" />
+  if (status.isLoading) return <div className="grid min-h-dvh place-items-center" role="status" aria-label="Đang tải"><div className="glow grid size-14 animate-pulse place-items-center rounded-2xl bg-primary text-primary-foreground"><Clapperboard className="size-6" /></div></div>
 
   const links: [string, string, React.ElementType, number?][] = [['/', 'Dự án', Clapperboard], ['/ideas', 'Tìm ý tưởng', Lightbulb], ['/samples', 'Video mẫu', Target], ['/queue', 'Hàng đợi', ListTodo, open]]
   const sidebar = (
     <aside className="flex h-full w-60 flex-col gap-1 overflow-y-auto scrollbar-thin border-r bg-sidebar/85 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur max-lg:bg-sidebar">
       <Link to="/" className="mb-5 flex items-center gap-2.5 px-5">
         <div className="glow grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground"><Clapperboard className="size-4" /></div>
-        <div className="leading-tight"><div className="font-semibold tracking-tight">Shorts Studio</div><div className="text-[11px] text-muted-foreground">Video ngắn · kiểm tra rủi ro</div></div>
+        <div className="leading-tight"><div className="font-semibold tracking-tight">Shorts Studio</div><div className="text-[11px] text-muted-foreground">Xưởng video ngắn</div></div>
       </Link>
       <div className="px-3 pb-3"><Button className="w-full" onClick={() => { setNav(false); ui.openCreate() }}><Plus />Tạo video mới</Button></div>
       <div className="px-5 pb-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground/80">Studio</div>
@@ -120,7 +128,7 @@ export default function App() {
       </nav>
       <div className="mt-auto grid gap-2">
         <Health s={status.data} onSetup={() => setSetup(true)} />
-        {status.data && <div className="truncate px-5 text-[11px] text-muted-foreground/80" title={status.data.home}>{status.data.mode === 'web' ? 'Neon' : status.data.home}</div>}
+        <Link to="/gioi-thieu" className="px-5 text-[11.5px] text-muted-foreground hover:text-foreground">Trang giới thiệu</Link>
       </div>
     </aside>
   )
@@ -140,6 +148,8 @@ export default function App() {
             {status.data?.mode === 'web' && <Tip content="Đăng xuất"><Button variant="ghost" size="icon-sm" onClick={() => api('auth/logout', {}).finally(() => location.reload())}><LogOut /></Button></Tip>}
           </header>
           <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 py-5 max-lg:pb-[calc(6rem+env(safe-area-inset-bottom))] sm:py-7 lg:px-8">
+            <OfflineBanner s={status.data} />
+            <div key={loc.pathname.split('/').slice(0, 3).join('/')} className="rise">
             <Routes>
               <Route path="/" element={<Projects />} />
               <Route path="/p/:slug" element={<Project />} />
@@ -151,6 +161,7 @@ export default function App() {
               <Route path="/queue" element={<Queue />} />
               <Route path="*" element={<Projects />} />
             </Routes>
+            </div>
           </main>
         </div>
       </div>

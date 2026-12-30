@@ -11,12 +11,12 @@ export const DialogClose = D.Close
 export function DialogContent({ className, children, side, ...p }: D.DialogContentProps & { side?: 'right' | 'full' }) {
   return (
     <D.Portal>
-      <D.Overlay className="fixed inset-0 z-50 bg-[oklch(0.1_0.04_268/0.65)] backdrop-blur-[3px] data-[state=open]:animate-in" />
+      <D.Overlay className="overlay fixed inset-0 z-50 bg-[oklch(0.1_0.04_268/0.65)] backdrop-blur-[3px]" />
       <D.Content
         className={cn('surface fixed z-50 bg-card border shadow-2xl outline-none flex flex-col',
-          side === 'right' ? 'inset-y-0 right-0 w-full max-w-3xl pt-[env(safe-area-inset-top)]'
-            : side === 'full' ? 'inset-0 border-0 bg-black bg-none'
-            : 'max-sm:inset-x-0 max-sm:bottom-0 max-sm:max-h-[92dvh] max-sm:rounded-t-2xl max-sm:border-b-0 sm:left-1/2 sm:top-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:w-[calc(100%-2rem)] sm:max-w-xl sm:max-h-[90vh] sm:rounded-xl',
+          side === 'right' ? 'sheet-right inset-y-0 right-0 w-full max-w-3xl pt-[env(safe-area-inset-top)]'
+            : side === 'full' ? 'overlay inset-0 border-0 bg-black bg-none'
+            : 'dialog max-sm:inset-x-0 max-sm:bottom-0 max-sm:max-h-[92dvh] max-sm:rounded-t-2xl max-sm:border-b-0 sm:left-1/2 sm:top-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:w-[calc(100%-2rem)] sm:max-w-xl sm:max-h-[90vh] sm:rounded-xl',
           className)} {...p}>
         {children}
         <D.Close className={cn('absolute right-3.5 top-3.5 rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer pointer-coarse:right-2 pointer-coarse:top-2 pointer-coarse:p-3',

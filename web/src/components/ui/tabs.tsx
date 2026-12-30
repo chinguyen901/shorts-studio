@@ -3,7 +3,7 @@ import * as T from '@radix-ui/react-tabs'
 import { cn } from '@/lib/utils'
 
 export const Tabs = T.Root
-export const TabsContent = ({ className, ...p }: T.TabsContentProps) => <T.Content className={cn('outline-none', className)} {...p} />
+export const TabsContent = ({ className, ...p }: T.TabsContentProps) => <T.Content className={cn('rise outline-none', className)} {...p} />
 /** Scrolls sideways on narrow screens and keeps the selected tab in view. */
 export function TabsList({ className, ...p }: T.TabsListProps) {
   const ref = React.useRef<HTMLDivElement>(null)

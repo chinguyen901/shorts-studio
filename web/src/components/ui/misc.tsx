@@ -2,7 +2,7 @@ import * as React from 'react'
 import * as TT from '@radix-ui/react-tooltip'
 import { cn } from '@/lib/utils'
 
-export const Skeleton = ({ className, ...p }: React.HTMLAttributes<HTMLDivElement>) => <div className={cn('animate-pulse rounded-md bg-muted', className)} {...p} />
+export const Skeleton = ({ className, ...p }: React.HTMLAttributes<HTMLDivElement>) => <div className={cn('shimmer rounded-md', className)} {...p} />
 
 export function Progress({ value, className, indeterminate }: { value?: number | null; className?: string; indeterminate?: boolean }) {
   return (

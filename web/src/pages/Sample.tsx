@@ -95,7 +95,7 @@ export default function Sample() {
         </Card>
       </div>
       <Card className="mb-6">
-        <CardHeader><div><CardTitle>So với video của mình</CardTitle><CardDescription>Dự án cần có board (build/board.json).</CardDescription></div></CardHeader>
+        <CardHeader><div><CardTitle>So với video của mình</CardTitle><CardDescription>Dự án cần đã dựng xong ảnh cảnh.</CardDescription></div></CardHeader>
         <CardContent className="grid gap-5">
           <div className="grid items-end gap-3 md:grid-cols-[1fr_auto_auto]">
             <Field label="Dự án"><Select value={slug} onChange={e => setSlug(e.target.value)}><option value="">Chọn dự án…</option>{projects.map(p => <option key={p.slug} value={p.slug}>{p.title || p.slug}</option>)}</Select></Field>

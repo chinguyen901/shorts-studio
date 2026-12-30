@@ -15,6 +15,7 @@ import { Skeleton, EmptyState, KV, Stat, Table, Tip } from '@/components/ui/misc
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogDescription } from '@/components/ui/dialog'
 import { ActiveJob, StatusBadge, JobBadge, LogButton, ZoomDialog } from '@/components/shared'
 import { useUI } from '@/components/ui-context'
+import { Stepper } from '@/components/Steps'
 import { KIND, LEVEL, LEVEL_TONE, SCORE_VI, SIZE_VI } from '@/lib/labels'
 import { cn, fmtDur, safeUrl } from '@/lib/utils'
 
@@ -44,23 +45,27 @@ export default function Project() {
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">{P.title}</h1>
             <StatusBadge s={P.status} />
-            {P.retired && <Badge tone="neutral">Engine cũ: {P.engine}</Badge>}
+            {P.retired && <Badge tone="neutral">Bản cũ · chỉ xem</Badge>}
           </div>
           <p className="mt-1 break-words text-[13px] text-muted-foreground">
-            {P.slug} · tạo {P.created || '—'} · cập nhật {P.updated}{P.worlds.length ? ` · ${P.worlds.join(', ')}` : ''}
+            Tạo {P.created || '—'} · cập nhật {P.updated}
           </p>
         </div>
       </div>
+      {!P.retired && <Card className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-3 px-4 py-3.5 sm:px-5">
+        <div className="min-w-0 flex-1 basis-72"><Stepper s={P.status} hasScript={!!P.script} /></div>
+        <NextAction P={P} go={v => nav(`/p/${slug}/${v}`, { replace: true })} />
+      </Card>}
       <ActiveJob jobs={P.jobs} />
       <Tabs value={tab} onValueChange={v => nav(`/p/${slug}/${v}`, { replace: true })}>
         <TabsList className="mb-6 max-sm:w-full">
           {hasPitch && <TabsTrigger value="pitch"><Lightbulb />Duyệt kịch bản</TabsTrigger>}
           <TabsTrigger value="video"><PlayCircle />Video & duyệt</TabsTrigger>
-          <TabsTrigger value="board"><LayoutGrid />Board{failedChecks > 0 && <Badge tone="warning" className="px-1.5 py-0">{failedChecks}</Badge>}</TabsTrigger>
           <TabsTrigger value="risk"><ShieldAlert />Rủi ro{high ? <Badge tone="danger" className="px-1.5 py-0">{high}</Badge> : warn ? <Badge tone="warning" className="px-1.5 py-0">{warn}</Badge> : null}</TabsTrigger>
           <TabsTrigger value="publish"><Send />Đăng tải</TabsTrigger>
           <TabsTrigger value="script"><FileText />Kịch bản & nguồn</TabsTrigger>
-          <TabsTrigger value="activity"><History />Hoạt động</TabsTrigger>
+          <TabsTrigger value="board"><LayoutGrid />Cảnh quay{failedChecks > 0 && <Badge tone="warning" className="px-1.5 py-0">{failedChecks}</Badge>}</TabsTrigger>
+          <TabsTrigger value="activity"><History />Lịch sử</TabsTrigger>
         </TabsList>
         <TabsContent value="pitch"><PitchTab P={P} /></TabsContent>
         <TabsContent value="video"><VideoTab P={P} high={high} /></TabsContent>
@@ -72,6 +77,19 @@ export default function Project() {
       </Tabs>
     </>
   )
+}
+
+/** The one thing to do now, next to the steps. */
+function NextAction({ P, go }: { P: ProjectFull; go: (tab: Tab) => void }) {
+  const act = useAction()
+  const s = P.status
+  if (s === 'pitch') return <Button onClick={() => go('pitch')}><Lightbulb />Đọc và duyệt kịch bản</Button>
+  if (s === 'review') return <Button onClick={() => go('video')}><PlayCircle />Xem và duyệt video</Button>
+  if (s === 'changes') return <Button onClick={() => go('video')}><Wand2 />Xem góp ý</Button>
+  if (s === 'approved') return <Button variant="success" onClick={() => go('publish')}><Send />Chuẩn bị đăng</Button>
+  if (s === 'failed') return <Button variant="outline" onClick={() => go('activity')}><AlertTriangle />Xem lỗi</Button>
+  if (s === 'draft' && P.script) return <Button disabled={act.isPending} onClick={() => act.mutate({ path: `projects/${P.slug}/render`, body: { draft: false }, ok: 'Đã đưa vào hàng đợi render' })}><Play />Render video</Button>
+  return <span className="text-[13px] text-muted-foreground">Đang xử lý, bạn chưa cần làm gì</span>
 }
 
 // ---------------------------------------------------------------- script proposals
@@ -203,7 +221,7 @@ function VideoTab({ P, high }: { P: ProjectFull; high: number }) {
         </Card>
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
           <Card>
-            <CardHeader><div><CardTitle>Yêu cầu sửa</CardTitle><CardDescription>Claude sửa kịch bản/spec theo góp ý, chạy lại board.</CardDescription></div></CardHeader>
+            <CardHeader><div><CardTitle>Yêu cầu sửa</CardTitle><CardDescription>Claude sửa theo góp ý rồi dựng lại ảnh cảnh.</CardDescription></div></CardHeader>
             <CardContent className="grid gap-3">
               <Textarea value={note} onChange={e => setNote(e.target.value)} placeholder="VD: Cảnh 2 quá tối; câu mở đầu gây tò mò hơn; thị trưởng nên đeo kính…" />
               <CheckBox checked={auto} onChange={setAuto}>Tự render lại sau khi Claude sửa xong</CheckBox>
@@ -240,12 +258,12 @@ function Timeline({ shots, bad }: { shots: BoardShot[]; bad: Set<string> }) {
       <div className="flex h-12 w-full overflow-hidden rounded-lg border">
         {shots.map((s, i) => (
           <Tip key={s.id} content={<span>{info(s)}</span>}>
-            <div onClick={() => setAt(at === i ? null : i)} style={{ width: `${((s.t1 - s.t0) / end) * 100}%` }}
-              className={cn('relative grid min-w-[3px] place-items-center border-r border-card text-[10px] font-semibold text-white/95 last:border-0', SIZE_COLOR[s.size ?? ''] ?? 'bg-muted-foreground/50')}>
+            <button type="button" aria-label={`Cảnh ${s.id}`} aria-pressed={at === i} onClick={() => setAt(at === i ? null : i)} style={{ width: `${((s.t1 - s.t0) / end) * 100}%` }}
+              className={cn('relative grid min-w-[3px] cursor-pointer place-items-center border-r border-card text-[10px] font-semibold text-white/95 last:border-0', SIZE_COLOR[s.size ?? ''] ?? 'bg-muted-foreground/50')}>
               {(s.t1 - s.t0) / end > 0.025 && s.id}
               {at === i && <span className="absolute inset-0 ring-2 ring-inset ring-white" />}
               {bad.has(s.id) && <span className="absolute right-0.5 top-0.5 size-1.5 rounded-full bg-danger ring-1 ring-white" />}
-            </div>
+            </button>
           </Tip>))}
       </div>
       <div className="mt-1.5 flex justify-between text-[11px] text-muted-foreground tabular-nums"><span>0 s</span><span>{(end / 2).toFixed(0)} s</span><span>{end.toFixed(1)} s</span></div>
@@ -296,7 +314,7 @@ function BoardTab({ P }: { P: ProjectFull }) {
   const bad = new Set(fails.map(r => r.group.match(/^cảnh (\w+)/)?.[1]).filter(Boolean) as string[])
   const shots = P.board ?? []
   const lens = shots.map(s => s.t1 - s.t0)
-  if (!P.sheet && !P.checks && !shots.length && !P.sets?.length) return <Card><EmptyState icon={<LayoutGrid />} title="Chưa có board">Board được tạo khi Claude viết xong kịch bản (build.py --board) hoặc sau khi render.</EmptyState></Card>
+  if (!P.sheet && !P.checks && !shots.length && !P.sets?.length) return <Card><EmptyState icon={<LayoutGrid />} title="Chưa có ảnh cảnh">Ảnh các cảnh có sau khi Claude viết xong kịch bản hoặc sau khi render.</EmptyState></Card>
   return (
     <div className="grid grid-cols-1 gap-6">
       {(P.sets?.length ?? 0) > 0 && <SaveSetCard P={P} />}
@@ -314,11 +332,11 @@ function BoardTab({ P }: { P: ProjectFull }) {
       )}
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_360px]">
         <Card className="overflow-hidden">
-          <CardHeader><div className="flex-1"><CardTitle>Board</CardTitle><CardDescription>Một khung mỗi cảnh: khung đỏ = có lỗi, nét đứt = dải phụ đề.</CardDescription></div>
+          <CardHeader><div className="flex-1"><CardTitle>Bảng cảnh</CardTitle><CardDescription>Một khung mỗi cảnh: khung đỏ = có lỗi, nét đứt = dải phụ đề.</CardDescription></div>
             {P.sheet && <Button size="xs" variant="outline" onClick={() => setZoom(P.sheet)}><Maximize2 />Phóng to</Button>}</CardHeader>
           <CardContent>
-            {P.sheet ? <img src={fileUrl(P.slug, P.sheet) + `?t=${P.updated}`} alt="board" onClick={() => setZoom(P.sheet)} className="w-full cursor-zoom-in rounded-lg border" />
-              : <div className="text-[13px] text-muted-foreground">Chưa có ảnh board.</div>}
+            {P.sheet ? <button type="button" onClick={() => setZoom(P.sheet)} className="block w-full cursor-zoom-in"><img src={fileUrl(P.slug, P.sheet) + `?t=${P.updated}`} alt="Bảng các cảnh" className="w-full rounded-lg border" /></button>
+              : <div className="text-[13px] text-muted-foreground">Chưa có ảnh.</div>}
           </CardContent>
         </Card>
         <Card>
@@ -327,14 +345,14 @@ function BoardTab({ P }: { P: ProjectFull }) {
           <CardContent className="grid gap-1.5">
             {fails.map((r, i) => <div key={'f' + i} className="flex items-start gap-2.5 rounded-md bg-danger/[0.06] px-2.5 py-2 text-[13px]"><XCircle className="mt-0.5 size-4 shrink-0 text-danger" /><div><span className="font-medium">{r.group}</span><span className="text-muted-foreground"> · {r.name}</span></div></div>)}
             {passes.map((r, i) => <div key={'p' + i} className="flex items-start gap-2.5 px-2.5 py-1.5 text-[13px]"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" /><div><span className="font-medium">{r.group}</span><span className="text-muted-foreground"> · {r.name}</span></div></div>)}
-            {!rows.length && <p className="text-[13px] text-muted-foreground">Chưa có build/checks.json.</p>}
+            {!rows.length && <p className="text-[13px] text-muted-foreground">Chưa có kết quả kiểm tra.</p>}
           </CardContent>
         </Card>
       </div>
       {P.stills.length > 0 && (
         <Card><CardHeader><CardTitle>Ảnh thử từng cảnh</CardTitle></CardHeader>
           <CardContent><div className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-2">
-            {P.stills.map(s => <img key={s} src={fileUrl(P.slug, s)} alt="" onClick={() => setZoom(s)} className="aspect-[9/16] w-full cursor-zoom-in rounded-md border object-cover" />)}
+            {P.stills.map((s, i) => <button key={s} type="button" aria-label={`Phóng to ảnh ${i + 1}`} onClick={() => setZoom(s)} className="cursor-zoom-in"><img src={fileUrl(P.slug, s)} alt="" loading="lazy" className="aspect-[9/16] w-full rounded-md border object-cover" /></button>)}
           </div></CardContent></Card>
       )}
       <ZoomDialog title="Ảnh" src={zoom && fileUrl(P.slug, zoom)} onClose={() => setZoom(null)} />
@@ -357,7 +375,7 @@ function RiskTab({ P, risk }: { P: ProjectFull; risk: RiskItem[] }) {
       </div>
       <Card>
         <CardHeader>
-          <div className="flex-1"><CardTitle>Danh sách kiểm tra</CardTitle><CardDescription>Tự động (nguồn tin, từ nhạy cảm, giấy phép model, nhạc, giọng, lộ khóa API, thông số) và đánh giá của Claude (risk.json).</CardDescription></div>
+          <div className="flex-1"><CardTitle>Danh sách kiểm tra</CardTitle><CardDescription>Tự động (nguồn tin, từ nhạy cảm, giấy phép model, nhạc, giọng, lộ khóa API, thông số) và đánh giá của Claude.</CardDescription></div>
           <Button variant="outline" size="sm" disabled={!P.script} onClick={() => act.mutate({ path: `projects/${P.slug}/riskcheck`, ok: 'Claude sẽ kiểm tra lại' })}><RefreshCw />Claude kiểm tra lại</Button>
         </CardHeader>
         {risk.length ? (
@@ -382,7 +400,7 @@ function RiskTab({ P, risk }: { P: ProjectFull; risk: RiskItem[] }) {
       <Dialog open={!!ack} onOpenChange={o => !o && setAck(null)}>
         <DialogContent>
           <DialogHeader><DialogTitle>Đánh dấu đã xử lý</DialogTitle><DialogDescription>{ack?.area}: {ack?.detail}</DialogDescription></DialogHeader>
-          <DialogBody><Field label="Anh đã xử lý thế nào?" hint="có thể để trống"><Textarea autoFocus value={note} onChange={e => setNote(e.target.value)} /></Field></DialogBody>
+          <DialogBody><Field label="Bạn đã xử lý thế nào?" hint="có thể để trống"><Textarea autoFocus value={note} onChange={e => setNote(e.target.value)} /></Field></DialogBody>
           <DialogFooter><Button variant="outline" onClick={() => setAck(null)}>Hủy</Button>
             <Button onClick={() => { act.mutate({ path: `projects/${P.slug}/ack`, body: { id: ack!.id, note }, ok: 'Đã đánh dấu' }); setAck(null) }}><Check />Xác nhận</Button></DialogFooter>
         </DialogContent>
@@ -405,7 +423,7 @@ function PublishTab({ P }: { P: ProjectFull }) {
   return (
     <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
       <Card>
-        <CardHeader><div><CardTitle>Thông tin đăng YouTube</CardTitle><CardDescription>Claude ghi sẵn publish.json; sửa rồi lưu.</CardDescription></div></CardHeader>
+        <CardHeader><div><CardTitle>Thông tin đăng YouTube</CardTitle><CardDescription>Claude viết sẵn; bạn sửa rồi lưu.</CardDescription></div></CardHeader>
         <CardContent className="grid gap-4">
           <Field label="Tiêu đề" hint={<span className={title.length > 40 ? 'text-danger' : ''}>{title.length}/40</span>}><Input value={title} onChange={e => setTitle(e.target.value)} /></Field>
           <Field label="Mô tả"><Textarea className="min-h-40" value={desc} onChange={e => setDesc(e.target.value)} /></Field>
@@ -416,7 +434,7 @@ function PublishTab({ P }: { P: ProjectFull }) {
       <Card>
         <CardHeader><div><CardTitle>Bản để dán khi đăng</CardTitle><CardDescription>Mô tả + credit model 3D CC-BY + hashtag</CardDescription></div></CardHeader>
         <CardContent className="grid gap-4">
-          <div className="max-h-64 overflow-auto whitespace-pre-wrap rounded-lg border bg-muted/40 p-3.5 text-[13px] scrollbar-thin">{full || <span className="text-muted-foreground">Chưa có: Claude ghi publish.json sau khi viết kịch bản.</span>}</div>
+          <div className="max-h-64 overflow-auto whitespace-pre-wrap rounded-lg border bg-muted/40 p-3.5 text-[13px] scrollbar-thin">{full || <span className="text-muted-foreground">Chưa có: Claude viết sau khi xong kịch bản.</span>}</div>
           <div className="flex flex-wrap gap-2 max-sm:[&>*]:w-full">
             <Button variant="outline" size="sm" onClick={() => copy(full)}><Copy />Chép mô tả + credit</Button>
             <Button variant="outline" size="sm" onClick={() => copy(title)}><Copy />Chép tiêu đề</Button>

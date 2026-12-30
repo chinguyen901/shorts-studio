@@ -55,7 +55,7 @@ export default function Samples() {
           <Table stack head={['Video mẫu', 'Dài', 'Nhịp cắt', 'Cảnh đầu', 'Từ/phút', 'LUFS', 'Đo ngày']}>
             {data.samples.map(x => (
               <tr key={x.name} className="cursor-pointer" onClick={() => nav('/samples/' + x.name)}>
-                <td className="max-w-96"><div className="font-medium">{x.name}</div><div className="truncate text-xs text-muted-foreground">{x.hook}</div></td>
+                <td className="max-w-96"><Link to={`/samples/${x.name}`} className="font-medium hover:text-primary" onClick={e => e.stopPropagation()}>{x.name}</Link><div className="truncate text-xs text-muted-foreground">{x.hook}</div></td>
                 <td className="tabular-nums">{x.duration ? `${x.duration.toFixed(0)} s` : '–'}</td>
                 <td className="tabular-nums">{x.shots ?? '–'} cảnh · {x.per_min ?? '–'}/ph</td>
                 <td className="tabular-nums">{x.first ?? '–'} s</td>
