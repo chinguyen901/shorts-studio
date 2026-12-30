@@ -20,9 +20,9 @@ export async function loadManifest() {
 function loadImage(src) { if (!src) return Promise.resolve(null); return new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = url(src); }); }
 
 // collect every model / hdri the spec mentions and load them before building worlds
-export async function preload(spec) {
+export async function preload(spec, extra = []) {
   const M = ASSETS.manifest; if (!M) return;
-  const wantModels = new Set(), wantHdri = new Set();
+  const wantModels = new Set(extra.filter(m => M.models?.[m])), wantHdri = new Set();   // extra: what the sets declare (theme.models)
   const scan = (p) => { if (!p) return; if (p.model) wantModels.add(p.model); if (p.type === 'model' && p.src) wantModels.add(p.src); };
   for (const w of Object.values(spec.worlds || {})) {
     (w.props || []).forEach(scan); (w.carModels || []).forEach(m => wantModels.add(m));
@@ -53,8 +53,43 @@ async function loadModel(name) {
   try {
     const g = await gltf.loadAsync(url(def.src));
     let shadow = null; if (def.shadow) shadow = await new THREE.TextureLoader().loadAsync(url(def.shadow)).catch(() => null);
-    ASSETS.models[name] = { def, scene: g.scene, shadow };
+    let scene = g.scene;
+    if (def.parts) {                     // a model made of several files (car body + wheels, a tower + its night lights)
+      scene = new THREE.Group(); scene.add(g.scene);
+      for (const p of def.parts) {
+        const part = (await gltf.loadAsync(url(p.src))).scene, holder = new THREE.Group();
+        holder.name = p.name || ''; holder.position.set(...p.at); holder.userData.night = !!p.night; holder.add(part); scene.add(holder);
+      }
+    }
+    if (def.materials) await applyMaterials(scene, def.materials);
+    ASSETS.models[name] = { def, scene, shadow };
   } catch (e) { console.warn('model failed', name, e.message); }
+}
+// Some packs ship meshes without textures: the manifest lists their materials ("materialSets") by name.
+const matSets = {};
+const texLoader = new THREE.TextureLoader();
+function setTexture(src, color) {
+  return texLoader.loadAsync(url(src)).then(t => { t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (color) t.colorSpace = THREE.SRGBColorSpace; return t; }, () => null);
+}
+async function makeMaterial(name, d, vertex) {
+  const [map, emissiveMap, normalMap, roughnessMap] = await Promise.all([d.map && setTexture(d.map, true), d.emissiveMap && setTexture(d.emissiveMap, true), d.normal && setTexture(d.normal), d.rough && setTexture(d.rough)]);
+  const m = new THREE.MeshStandardMaterial({ name, color: d.color || '#ffffff', roughness: d.roughness ?? (roughnessMap ? 1 : 0.7), metalness: d.metalness ?? 0, vertexColors: vertex, side: THREE.DoubleSide });
+  if (map) m.map = map; if (normalMap) m.normalMap = normalMap; if (roughnessMap) m.roughnessMap = roughnessMap;
+  if (d.emissive) { m.emissive.set('#ffffff'); m.emissiveMap = emissiveMap || null; m.emissiveIntensity = d.emissive; if (!emissiveMap) m.emissive.set(d.color || '#ffffff'); }
+  if (d.opacity != null || /graffiti|scrolling/i.test(name)) { m.transparent = true; m.opacity = d.opacity ?? 1; m.depthWrite = false; }
+  return m;
+}
+async function applyMaterials(scene, setName) {
+  const set = ASSETS.manifest.materialSets?.[setName]; if (!set) return;
+  const cache = (matSets[setName] ||= new Map()), meshes = [];
+  scene.traverse(m => { if (m.isMesh) meshes.push(m); });
+  for (const mesh of meshes) {
+    const name = mesh.material.name, d = set[name]; if (!d) continue;
+    const vertex = !!d.vertex && !!mesh.geometry.attributes.color, key = name + vertex;
+    if (!cache.has(key)) cache.set(key, makeMaterial(name, d, vertex));
+    mesh.material = await cache.get(key);
+    mesh.castShadow = !mesh.material.transparent; mesh.receiveShadow = true;
+  }
 }
 async function loadHdri(name) {
   const def = ASSETS.manifest.hdri?.[name] || { src: name };
@@ -70,7 +105,7 @@ export function modelInstance(name, o = {}) {
   pivot.rotation.y = { '+z': Math.PI / 2, '-z': -Math.PI / 2, '-x': Math.PI, '+x': 0 }[def.front || '+x'];
   pivot.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(pivot), size = box.getSize(new THREE.Vector3());
-  const k = (o.length || def.length || size.x) / size.x;
+  const k = (o.length || def.length) ? (o.length || def.length) / size.x : (def.scale || 1);
   pivot.scale.setScalar(k); pivot.updateMatrixWorld(true);
   const b2 = new THREE.Box3().setFromObject(pivot), c = b2.getCenter(new THREE.Vector3());
   pivot.position.set(-c.x, -b2.min.y, -c.z);
@@ -78,8 +113,14 @@ export function modelInstance(name, o = {}) {
   const paint = new THREE.MeshPhysicalMaterial({ color: o.color || def.color || '#c8303c', metalness: 0.9, roughness: 0.45, clearcoat: 1.0, clearcoatRoughness: 0.03 });
   const glass = new THREE.MeshPhysicalMaterial({ color: '#ffffff', metalness: 0.25, roughness: 0, transmission: 0, transparent: true, opacity: o.tint ?? 0.25, depthWrite: false });
   const trim = new THREE.MeshStandardMaterial({ color: '#ffffff', metalness: 1.0, roughness: 0.3 });
+  let tint = null;
   inner.traverse(m => {
-    if (!m.isMesh) return; m.castShadow = true; m.receiveShadow = true;
+    if (m.userData.night) m.visible = !!o.night;
+    if (!m.isMesh) return; m.castShadow = !m.material.transparent; m.receiveShadow = true;
+    if (def.materials && o.color && m.material.name === 'Car_Color') {   // repaint: a flat colour instead of the atlas swatch
+      if (!tint) { tint = m.material.clone(); tint.map = null; tint.emissiveMap = null; tint.vertexColors = false; tint.color.set(o.color); tint.emissive.set(o.color); tint.emissiveIntensity = 0.12; }
+      m.material = tint;
+    }
     if ((def.paint || []).includes(m.name)) m.material = paint;
     else if ((def.glass || []).includes(m.name)) { m.material = glass; m.castShadow = false; m.renderOrder = 2; }
     else if ((def.trim || []).includes(m.name)) m.material = trim;

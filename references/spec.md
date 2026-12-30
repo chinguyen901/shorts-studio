@@ -11,6 +11,7 @@ seconds from the start of that shot.
   "size": [1080, 1920], "fps": 30,
   "tail": 1.0,                       // seconds held after the last word
   "characters": "chibi",             // optional: everybody drawn chibi (big head, thick limbs, sneakers); omit = stick figures
+  "volume": false,                   // optional: flat characters as before (default: rounded shading, curved stick limbs)
   "style": "story",                  // story pacing: 24-32 cuts/min, shots up to 8 s, checks 185-220 words a minute
   "output": "ghost_army",            // -> <project>/ghost_army.mp4
   "voice": {

@@ -20,6 +20,9 @@ export const GRADES = {
   bleach:      { lift: [0.02, 0.02, 0.02], gamma: [1.0, 1.0, 1.0], gain: [1.0, 1.0, 1.0], sat: 0.6, contrast: 1.18, warm: 0.0 },
   war:         { lift: [0.03, 0.03, 0.01], gamma: [1.02, 1.0, 1.04], gain: [0.98, 0.98, 0.86], sat: 0.7, contrast: 1.12, warm: 0.02 },
   fantasy:     { lift: [0.02, 0.0, 0.05], gamma: [0.96, 1.0, 0.98], gain: [1.06, 1.03, 1.0], sat: 1.2, contrast: 1.05, warm: 0.06 },
+  // saturated and neutral: colours stay apart (blue sky, green lawn, red paint) instead of one warm wash
+  vivid:       { lift: [0.0, 0.0, 0.012], gamma: [1.0, 1.0, 1.0], gain: [1.02, 1.01, 1.0], sat: 1.22, contrast: 1.13, warm: 0.005, bloom: 0.28 },
+  vivid_night: { lift: [0.012, 0.018, 0.045], gamma: [0.95, 0.95, 0.93], gain: [1.05, 1.03, 1.08], sat: 1.16, contrast: 1.1, warm: 0.01, bloom: 0.26 },
   // measured looks (from the 3D-cutout kit's LIGHT.md): punchy daylight exterior, soft interior, readable night
   day:         { lift: [0.0, 0.0, 0.01], gamma: [1.0, 1.0, 1.0], gain: [1.03, 1.0, 0.97], sat: 1.12, contrast: 1.22, warm: 0.04, bloom: 0.42 },
   interior:    { lift: [0.01, 0.005, 0.0], gamma: [0.99, 1.0, 1.01], gain: [1.03, 1.0, 0.96], sat: 1.04, contrast: 1.06, warm: 0.05, bloom: 0.3 },

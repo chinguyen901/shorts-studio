@@ -5,6 +5,35 @@ golden (warm low sun, purple shadows – default) · noon · dusk · dawn · nig
 At night put `lamp` {on: true} props near the action: each throws a warm pool of light on the ground (`power`, `pool` radius).
 Interiors have their own lights.
 
+Vivid pair (used by `lib_suburb` and `lib_cartoon_street` unless the world sets `sky`): **clear_day** (deep saturated
+blue sky) · **blue_hour** (bright blue evening, warm rim; windows and lamps stand out).
+
+## Bright outdoor sets (the look of the two reference Shorts)
+| theme | options | anchors |
+|---|---|---|
+| `lib_suburb` | `night`, `snow`, `lights` (string lights, on at night), `color` (the house), `car` false or "#hex" | lawn, path, porch, wall, driveway, car, gate, mailbox |
+| `lib_cartoon_street` | `night` (lit windows and lamps), `traffic` false | pavement, kerb, road, bus_stop, shop, near_end |
+| `lib_home` | `room` living / kitchen / bedroom, `christmas` (living only), `night`, `color` (wall), `pet` "dog" or "cat", `boxes` | floor, rug, sofa, left, right, door |
+
+They bring their own sky and grade (`vivid`, `vivid_night`). Prefer them for daylight and cosy-evening comedy and
+true stories; horror keeps the In City sets.
+
+## Imported model packs (`scripts/import_pack.py`, files stay out of git)
+- `ic_*`: ithappy Cartoon City Free (cars `ic_car_06/13/16/19`, `ic_van`, `ic_futuristic_car_1`; towers
+  `ic_eco_building_*`; traffic lights, bins, bus stop, fountain, billboards, roads). Free in videos; never share the files.
+- `ks_*`: Kenney City Kit Suburban (CC0), used for `lib_suburb`'s neighbour houses when imported.
+
+`scripts/import_blend.py` (packs in `model/cgtrader/<pack>/`, CGTrader Royalty Free, no AI; needs `bpy` 5.0 in its
+own venv: `<venv>/python -I scripts/import_blend.py`):
+- `fu_*` 44 pieces of furniture (beds, sofas, chairs, tables, wardrobes, kitchen units, bathroom)
+- `xm_*` 29 Christmas pieces (fireplace, tree, gift boxes, armchair, wreath, train)
+- `lr_*` 19 cosy living-room props (sofas, TV, cabinet, lamps, plants, pictures)
+- `bx_boxes_01..10` cardboard boxes, `pet_cartoonanimal_dog` / `_cat`
+Use any of them with `{"type": "model", "src": "<id>", "at": [x, 0, z], "rot": r}`. Keep wide or full shots level
+in `lib_home` (a high angle fills the frame with floor).
+- Use: `{"type": "car", "model": "ic_car_13", "color": "#2f8fe0"}` or `{"type": "model", "src": "ic_fountain_03"}`
+  (`"night": true` lights a tower's windows; `"length"` in metres resizes). Characters are about 2.5 m tall.
+
 ## Themes and anchors
 | theme | anchors (use as "@name") |
 |---|---|
@@ -148,7 +177,8 @@ Era presets (start here):
 - `grade: {preset, saturation, vignette, grain, bloom, fringe, ao, aoIntensity}` — presets: film (default), teal_orange,
   warm, vintage, night, bleach (snow, cold), war (desaturated, dirty), fantasy (lifted purples).
   Measured presets (from the 3D-cutout kit's lighting notes): `day` (exterior: contrast 1.22, sat 1.12, bloom 0.42),
-  `interior` (soft: contrast 1.06), `night_lit` (cool lift, readable faces).
+  `interior` (soft: contrast 1.06), `night_lit` (cool lift, readable faces), `vivid` / `vivid_night` (saturated, no warm
+wash: blue stays blue, green stays green).
 - Depth of field is automatic on close-ups (the subject stays sharp, the background melts). Per shot:
   `"dof": {"focus": 4.5, "aperture": 1}` or `"dof": false`.
 - `quality.motionBlur: 4` (sub-frames per frame; 1 = off), `quality.shutter: 0.5`. Use 3-5 for fast action shots

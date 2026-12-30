@@ -66,6 +66,14 @@ tightest framing → payoff → an ending image or line that stays. No long esta
 An action has a start, a peak and a settle. Eyes move before the head, the head before the body. Nobody is frozen:
 breath, blink, weight shift. One clear emotion per shot, changed on the key word.
 
+## 11. Moves measured on the reference Shorts
+- **Open close, pull out.** Start on the act itself (hand, brush, face) and in the first 1-2 s pull back to show where
+  it happens (`"move": "pull"`, or two camera keys).
+- **A held shot keeps changing.** A shot over 5 s must grow while we watch: more people arrive, a number climbs, a
+  thing fills up.
+- **Colour contrast per place:** name the two colours before building (blue sky and red paint, blue night and yellow
+  windows). Do not wash a whole video in one warm tone.
+
 ## Output: the shot list
 Before building, write `shotlist.md` in the project, one row per shot: shot ID, scene ID, duration, size, angle,
 perspective (third / POV / OTS), movement, position, action, expression, environment, transition, intent (what the

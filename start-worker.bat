@@ -1,7 +1,29 @@
 @echo off
-rem Shorts Studio worker: runs the jobs of the web dashboard (Vercel + Neon) on this PC.
-rem Needs DATABASE_URL (see README, "Web dashboard").
+title Shorts Studio Worker
+
+rem Move to Shorts Studio directory
 cd /d "%~dp0"
+
+rem Configure Neon PostgreSQL connection
+if exist "worker.env.bat" call "worker.env.bat"
+if not defined DATABASE_URL (
+    echo DATABASE_URL is missing: create worker.env.bat next to this file with  set "DATABASE_URL=..."
+    pause
+    exit /b 1
+)
+
+rem Start worker
+echo ========================================
+echo       SHORTS STUDIO WORKER
+echo ========================================
+echo.
+echo Connecting to Neon Database...
+
 where py >nul 2>nul
-if %errorlevel%==0 (py -3 dashboard\worker.py %*) else (python dashboard\worker.py %*)
+if %errorlevel%==0 (
+    py -3 dashboard\worker.py %*
+) else (
+    python dashboard\worker.py %*
+)
+
 pause

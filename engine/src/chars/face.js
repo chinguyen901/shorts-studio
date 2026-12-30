@@ -148,11 +148,36 @@ export function face(g, f, skin, look = {}) {
 }
 
 // ---------------- head with soft shading ----------------
+// "volume": characters read as round, not as paper: a lit side, a shaded side and a highlight ("volume": false in the spec)
+let VOLUME = true;
+export const setVolume = (v) => { VOLUME = v !== false; };
+export const hasVolume = () => VOLUME;
+/** a limb that bends like a rubber hose through [start, joint, end] */
+export function hose(g, pts, w = 12, c = INK) {
+  if (!VOLUME || pts.length !== 3) return ln(g, pts, w, c);
+  const [a, b, d] = pts, cx = b[0] + (b[0] - (a[0] + d[0]) / 2) * 0.8, cy = b[1] + (b[1] - (a[1] + d[1]) / 2) * 0.8;
+  g.beginPath(); g.moveTo(a[0], a[1]); g.quadraticCurveTo(cx, cy, d[0], d[1]); g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke();
+}
+/** light from the upper left over whatever path() draws: highlight, then shade towards the far edge */
+export function roundShade(g, path, x, y, r) {
+  if (!VOLUME) return;
+  g.save(); path(); g.clip();
+  const sh = g.createRadialGradient(x - r * 0.38, y - r * 0.42, r * 0.35, x - r * 0.1, y - r * 0.1, r * 1.3);
+  sh.addColorStop(0, 'rgba(40,20,80,0)'); sh.addColorStop(0.55, 'rgba(40,20,80,0)'); sh.addColorStop(1, 'rgba(40,20,80,0.34)');
+  g.fillStyle = sh; g.fillRect(x - r * 1.5, y - r * 1.5, r * 3, r * 3);
+  const hi = g.createRadialGradient(x - r * 0.42, y - r * 0.48, 0, x - r * 0.42, y - r * 0.48, r * 0.55);
+  hi.addColorStop(0, 'rgba(255,255,255,0.55)'); hi.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = hi; g.fillRect(x - r * 1.5, y - r * 1.5, r * 3, r * 3);
+  g.restore();
+}
+
 export function headShape(g, skin) {
   g.beginPath(); g.ellipse(CX, CY, R * 1.03, R * 0.98, 0, 0, Math.PI * 2);
   const gr = g.createRadialGradient(CX - R * 0.35, CY - R * 0.4, R * 0.2, CX, CY, R * 1.08);
   gr.addColorStop(0, skin); gr.addColorStop(0.7, skin); gr.addColorStop(1, shade(skin, 0.86));
-  g.fillStyle = gr; g.fill(); g.strokeStyle = INK; g.lineWidth = 10; g.stroke();
+  g.fillStyle = gr; g.fill();
+  roundShade(g, () => { g.beginPath(); g.ellipse(CX, CY, R * 1.03, R * 0.98, 0, 0, Math.PI * 2); }, CX, CY, R);
+  g.beginPath(); g.ellipse(CX, CY, R * 1.03, R * 0.98, 0, 0, Math.PI * 2); g.strokeStyle = INK; g.lineWidth = VOLUME ? 12 : 10; g.stroke();
 }
 export function shade(hex, k) {
   const n = parseInt(hex.slice(1), 16); const r = (n >> 16) & 255, gg = (n >> 8) & 255, b = n & 255;

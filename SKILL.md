@@ -77,7 +77,9 @@ re-rendered.
    into spec.json or any project file.
 3. The asset library (HDR skies, **real photo surfaces**: asphalt, paving, wood floors, floor tiles, plaster walls,
    grass, sand, mud, dirt, cobblestone, snow, marble; and the CC0 model packs, ~250 MB) lives in `<data>/assets`,
-   joined to `engine/assets` by a junction on Windows. `get_assets.py` re-downloads any file that came down broken
+   joined to `engine/assets` by a junction on Windows.
+   Model packs the user downloaded into `<skill>/model` (ithappy Cartoon City Free, Kenney City Kit Suburban) are added
+   with `python <skill>/scripts/import_pack.py`. `get_assets.py` re-downloads any file that came down broken
    (a Git LFS pointer or the wrong size).
 4. Channel badge: fill `<skill>/channel.json` (`name`, optional `avatar` image path). Setup creates it from
    `channel.example.json`; it is per computer and not in git.
@@ -226,6 +228,12 @@ The two should agree: a tense section gets a suspense tone, the comic ending a p
 | offices, throne rooms, war rooms, taverns, labs, schools, prisons | `interior` | `room:"office|throne|bunker|tavern|lab|classroom|cell"` | – |
 
 Mix worlds freely inside one video (e.g. `trenches` at night → `trenches` with `snow:true` at dawn).
+
+Indoors at home use `lib_home` (living room, kitchen, bedroom, Christmas room, dog or cat; needs
+`import_blend.py` for the furniture).
+For bright daylight or a cosy evening outdoors use `lib_suburb` (front yard, house, lawn; day, night, snow) or
+`lib_cartoon_street` (pavement, road, cars, towers): the look of the reference Shorts (references/catalog.md
+*Bright outdoor sets*).
 
 First check the set library (`python scripts/setlib.py`, references/spec.md 'Set library').
 If nothing fits (e.g. a space station, a Japanese castle, a jungle), write a small `custom.js` in the project
