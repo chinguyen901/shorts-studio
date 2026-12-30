@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { facialHair, hat, outfit, item } from './draw.js';
 import { face, headShape, hairBack, hairFront, EXPR, sf, ln, INK, CX, CY, R, shade, hose, hasVolume, setVolume } from './face.js';
 import * as CH from './chibi.js';
+import * as A2 from './art2.js';
 export { EXPR };
 
 // "characters": "chibi" in spec.json draws everybody in the chibi style (chars/chibi.js); main.js sets it once
@@ -26,7 +27,37 @@ const clone = (s) => JSON.parse(JSON.stringify(s));
 // chibi walking and running: speed builds up over the first fifth and dies down over the last (same total distance)
 const RAMP = 0.2;
 const accel = (k) => (k < RAMP ? k * k / (2 * RAMP) : k > 1 - RAMP ? 1 - RAMP - (1 - k) * (1 - k) / (2 * RAMP) : k - RAMP / 2) / (1 - RAMP);
-const POSE_BLEND = 0.24;                                    // seconds to move from one action's pose into the next
+const POSE_BLEND = 0.24;
+// spec "motion": "natural" = poses flow with a little overshoot, the hand trails the elbow, talking has varied
+// gestures and a held object is gripped. Off by default, so earlier videos render as before.
+let NATURAL = false;
+export const setMotion = (m) => { NATURAL = m === 'natural'; };
+const overshoot = (x) => { x = clamp(x) - 1; return 1 + x * x * (2.4 * x + 1.4); };   // eases out past the target, then settles
+// talking gestures: [right arm, left arm (null = resting), head tilt, hands in front of the body]
+const GESTURES = [
+  [[0.25, 0.15], null, 0, false],            // hand down, just the head talks
+  [[0.95, 1.75], null, 0.05, false],         // open hand out to the side
+  [[0.6, 2.75], null, -0.05, false],         // forearm up, explaining
+  [[0.4, -2.0], null, 0.07, true],           // hand to the chest
+  [[1.0, 1.8], [1.0, 1.8], -0.04, false],    // both hands open
+  [[1.35, 2.0], null, 0.03, false],          // reaching towards the listener
+  [[0.25, 0.15], [0.95, -0.75], -0.06, false], // one hand on the hip
+];
+const rnd = (a, b) => { const x = Math.sin(a * 91.7 + b * 47.3) * 43758.5453; return x - Math.floor(x); };
+function gestureTalk(s, τ, p) {
+  const per = 1.25, seed = p.phase || 1, i = Math.floor(τ / per);
+  const pick = (n) => (n < 0 ? 0 : 1 + Math.floor(rnd(n, seed) * (GESTURES.length - 1)));
+  const at = (n) => { let g = pick(n); if (g === pick(n - 1)) g = 1 + (g % (GESTURES.length - 1)); return GESTURES[g]; };
+  const A = at(i - 1), B = at(i), u = τ - i * per, k = overshoot(u / 0.42), late = overshoot((u - 0.08) / 0.42);
+  const rest = [0.2, 0.12], beat = Math.sin(τ * 7.3) * 0.07;
+  const arm = (a, b) => [lerp((a || rest)[0], (b || rest)[0], k), lerp((a || rest)[1], (b || rest)[1], late) + (b ? beat : 0)];
+  if (!p.still && !s.handR) s.armR = arm(A[0], B[0]);
+  if (!p.still && !s.handL) s.armL = arm(A[1], B[1]);
+  s.head.tilt = (s.head.tilt || 0) + lerp(A[2], B[2], k);
+  s.head.dy = (s.head.dy || 0) + Math.abs(Math.sin(τ * 5)) * 4 + (u < 0.25 ? Math.sin(u / 0.25 * Math.PI) * 7 : 0);
+  s.body.tilt = (s.body.tilt || 0) + lerp(A[2], B[2], late) * 0.45;
+  s.front = B[3];
+}                                    // seconds to move from one action's pose into the next
 const FACE_BLEND = { shocked: 0.14, scared: 0.18 };         // a shock snaps, other feelings build
 
 const SLEEVE = { suit: '#2f3644', police_vest: '#2c3442', uniform_ww2: '#6b6a45', uniform_grey: '#6c7276', armor: '#7a4a2a', tunic: '#7a5a3a', robe: '#4a3f8c', king_robe: '#9c1f2e', labcoat: '#f8f8f6', kimono: '#2b4f8e', hoodie: '#3f4a5a', peasant: '#a88a5c', sailor: '#f4f4f2', overalls: '#d9534f', mime: '#ffffff', jacket: '#5c6b3c', blouse: '#d12c2c', delivery: '#8a6232', vest_brown: '#8a6232' };
@@ -63,6 +94,14 @@ function armPoints(side, st, M) {
 function drawArm(g, p, skin, sleeve, fist) {
   hose(g, p, 17, INK); hose(g, p, 9, sleeve);
   g.beginPath(); g.arc(p[2][0], p[2][1], fist ? 19 : 16, 0, 7); sf(g, skin, 7);
+}
+/** fingers across the front of a held object and a thumb on the other side */
+function grip(g, at, rot, skin) {
+  g.save(); g.translate(at[0], at[1]); g.rotate(rot);
+  const finger = (x0, y0, x1, y1, w) => { for (const [c, lw] of [[INK, w + 7], [skin, w]]) { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.lineCap = 'round'; g.lineWidth = lw; g.strokeStyle = c; g.stroke(); } };
+  for (const y of [-12, 3, 18]) finger(34, y, 17, y + 2, 9);
+  finger(-30, 6, -23, -14, 10);
+  g.restore();
 }
 function drawLeg(g, side, st, M, color, shoe) {
   if (st.sideDir) return drawSideLeg(g, side, st, M, color, shoe);
@@ -147,7 +186,7 @@ function signatureBody(g, look) {
   if (k === 'badge' || k === 'medal') { const y = k === 'medal' ? 520 : 500, x = k === 'medal' ? 222 : 300; if (k === 'medal') { g.beginPath(); g.rect(x - 14, y - 50, 28, 40); sf(g, '#2b5aa8', 5); } g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 12 : 28; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.closePath(); sf(g, c || '#e8b93a', 6); }
 }
 function signatureHead(g, look, turn) {
-  const c = look.signatureColor, k = look.signature, cx = CX + turn * R * 0.32;
+  const c = look.signatureColor, k = look.art && look.signature === 'earring' ? null : look.signature, cx = CX + turn * R * 0.32;
   if (k === 'eyepatch') { ln(g, [[cx - R * 0.95, CY - 60], [cx + R * 0.9, CY + 30]], 8); g.beginPath(); g.ellipse(cx + R * 0.32, CY + 16, 38, 32, 0, 0, 7); sf(g, '#1b1b22', 6); }
   if (k === 'bandage') { g.save(); g.translate(cx - R * 0.45, CY - R * 0.55); g.rotate(-0.5); g.beginPath(); g.roundRect(-46, -16, 92, 32, 8); sf(g, c || '#f2d7b0', 6); ln(g, [[-10, -16], [-10, 16]], 4, '#c9a27a'); ln(g, [[10, -16], [10, 16]], 4, '#c9a27a'); g.restore(); }
   if (k === 'scar') { ln(g, [[cx - R * 0.55, CY - 40], [cx - R * 0.35, CY + 40]], 7, '#b0524a'); for (let i = 0; i < 3; i++) ln(g, [[cx - R * 0.55 - 12 + i * 4, CY - 22 + i * 26], [cx - R * 0.35 + 12 + i * 4, CY - 30 + i * 26]], 5, '#b0524a'); }
@@ -162,7 +201,9 @@ export function paint(g, look, st, t = 0, sway = 0) {
   const chibi = !!look.chibi, drop = chibi ? CH.DROP - (st.sit ? CH.SIT_LIFT : 0) : 0;
   if (chibi) st = raiseForBigHead({ ...st, chibi: true, drop });
   const shoe = look.shoe || (['toga', 'chiton'].includes(look.outfit) ? '#8a5a32' : chibi ? null : '#24242a');
-  const armOf = chibi ? CH.arm : drawArm;
+  const v2 = chibi && A2.art2On();
+  if (v2) look = { ...look, art: A2 };
+  const armOf = v2 ? (g, p, sk, sl, fist) => A2.arm(g, p, sk, sl, fist, look) : chibi ? CH.arm : drawArm;
   const b = st.body || {}, hd = st.head || {}, M = upperM(b);
   g.save(); g.translate(X0 + (b.x || 0), 0);
   drawLeg(g, -1, st, M, look.legColor, shoe); drawLeg(g, 1, st, M, look.legColor, shoe);
@@ -174,12 +215,13 @@ export function paint(g, look, st, t = 0, sway = 0) {
   const headT = () => { g.translate(256, 395 + (hd.dy || 0)); g.rotate(hd.tilt || 0); if (chibi) g.scale(CH.HEAD, CH.HEAD); g.translate(-256, -395); };
   // "hood": true — the hood of a sweater resting on the back, seen round the neck
   if (look.hood) { g.beginPath(); g.ellipse(256, 420, 128, 68, 0, 0, Math.PI * 2); sf(g, shade(look.color || '#3f4a5a', 0.82)); }
-  g.save(); headT(); hairBack(g, look.hair, look.hairColor, sway); g.restore();
+  const ownHair = v2 && A2.HAIR.includes(look.hair);
+  g.save(); headT(); (ownHair ? A2.hairBack : hairBack)(g, look.hair, look.hairColor, sway); g.restore();
   const pL0 = armPoints(-1, st, M);
   if (st.sideDir) { armOf(g, pL0, skin, shade(sleeve.startsWith('#') ? sleeve : '#888888', 0.7), st.fistL); g.save(); g.translate(256, 0); g.scale(0.84, 1); g.translate(-256, 0); }
   g.save();
   if (chibi) { g.translate(256, 395); g.scale(CH.TORSO_W, CH.SKIRTS.includes(look.outfit) ? 0.9 : 1); g.translate(-256, -395); }
-  outfit(g, look.outfit || 'shirt', look, skin);
+  (v2 && A2.OUTFITS.includes(look.outfit || 'shirt') ? A2.outfit : outfit)(g, look.outfit || 'shirt', look, skin);
   g.restore();
   if (st.sideDir) g.restore();
   signatureBody(g, look);
@@ -191,12 +233,15 @@ export function paint(g, look, st, t = 0, sway = 0) {
     const now = armPoints(side, st, M);
     if (!st.prev) return now;
     const was = armPoints(side, st.prev, M);
-    return now.map((p, i) => [lerp(was[i][0], p[0], st.mix), lerp(was[i][1], p[1], st.mix)]);
+    return now.map((p, i) => { const k = i === 2 ? st.mixHand ?? st.mix : st.mix; return [lerp(was[i][0], p[0], k), lerp(was[i][1], p[1], k)]; });
   };
   const pL = armsAt(-1), pR = armsAt(1);
   const arms = () => {
     if (!st.sideDir) armOf(g, pL, skin, sleeve, st.fistL);
-    if (look.item && st.showItem !== false) { g.save(); g.translate(pR[2][0], pR[2][1]); g.rotate(st.itemRot || 0); item(g, look.item, 0, 0, look); g.restore(); }
+    const held = look.item && st.showItem !== false;
+    const drawItem = () => { g.save(); g.translate(pR[2][0], pR[2][1]); g.rotate(st.itemRot || 0); if (NATURAL) g.scale(1.7, 1.7); item(g, look.item, 0, 0, look); g.restore(); };
+    if (held && NATURAL) { armOf(g, pR, skin, sleeve, true); drawItem(); grip(g, pR[2], st.itemRot || 0, skin); return; }
+    if (held) drawItem();
     armOf(g, pR, skin, sleeve, st.fistR);
   };
   // the big chibi head would swallow a raised hand: draw the arms over it then
@@ -207,16 +252,18 @@ export function paint(g, look, st, t = 0, sway = 0) {
   headShape(g, skin);
   if (st.back) {   // seen from behind (over-the-shoulder foreground): back of the head, no face
     if (!['bald', 'none'].includes(look.hair)) { g.beginPath(); if (chibi) g.ellipse(CX, CY, R * 0.99, R * 0.9, 0, 0, Math.PI * 2); else g.ellipse(CX, CY - 10, R * 0.98, R * 0.92, 0, Math.PI * 0.92, Math.PI * 2.08); g.closePath(); sf(g, look.hairColor || '#3a2a22', 8); }
-    if (look.hat && look.hat !== 'none') hat(g, look.hat, look);
+    if (v2 && A2.HATS.includes(look.hat)) A2.hat(g, look.hat, look, hd.turn || 0); else if (look.hat && look.hat !== 'none') hat(g, look.hat, look);
     g.restore(); g.restore();
     if (late) { g.save(); g.translate(0, drop); g.translate(256, 700 + M.by); g.rotate(M.tl); g.translate(-256, -700); arms(); g.restore(); }
     g.restore(); return;
   }
-  hairFront(g, look.hair, look.hairColor, sway, hd.turn || 0);
+  if (v2) A2.ears(g, skin, hd.turn || 0, look);
+  if (ownHair) A2.hairFront(g, look.hair, look.hairColor, sway, hd.turn || 0); else hairFront(g, look.hair, look.hairColor, sway, hd.turn || 0);
   face(g, { ...st.face, turn: hd.turn, t }, skin, look);
   if (look.facial) { g.save(); g.translate((hd.turn || 0) * R * 0.32, 0); facialHair(g, look.facial, look.facialColor || look.hairColor); g.restore(); }
   if (look.glasses) { const cx = CX + (hd.turn || 0) * R * 0.32; for (const s of [-1, 1]) { g.beginPath(); g.arc(cx + s * R * 0.32, CY + 18, R * 0.2, 0, 7); g.strokeStyle = INK; g.lineWidth = 8; g.stroke(); } ln(g, [[cx - R * 0.12, CY + 14], [cx + R * 0.12, CY + 14]], 7); }
-  if (look.hat && look.hat !== 'none') { g.save(); g.translate((hd.turn || 0) * R * 0.08, 0); hat(g, look.hat, look); g.restore(); }
+  if (v2 && A2.HATS.includes(look.hat)) A2.hat(g, look.hat, look, hd.turn || 0);
+  else if (look.hat && look.hat !== 'none') { g.save(); g.translate((hd.turn || 0) * R * 0.08, 0); hat(g, look.hat, look); g.restore(); }
   signatureHead(g, look, hd.turn || 0);
   emote(g, st.face?.emote, t);
   g.restore();
@@ -297,6 +344,7 @@ function gait(s, τ, p, running) {
     s.body.y = (running ? 16 : 8) - Math.cos(φ * 4 * Math.PI) * (running ? 14 : 6);
     s.body.tilt = Math.sin(φ * 2 * Math.PI) * 0.025 + (running ? 0.04 : 0);
     s.head.tilt = -Math.sin(φ * 2 * Math.PI) * 0.025; s.head.turn = p.turn ?? 0;
+    if (NATURAL) s.head.dy = (s.head.dy || 0) - Math.cos(φ * 4 * Math.PI - 1.1) * (running ? 9 : 6);
     const sw = Math.sin(φ * 2 * Math.PI);
     if (!s.handL) s.armL = running ? [0.45 + 0.3 * sw, -0.7 - 0.6 * Math.max(0, sw)] : [0.2 + 0.12 * Math.max(0, sw), 0.12 + 0.45 * Math.max(0, sw)];
     if (!s.handR) s.armR = running ? [0.45 - 0.3 * sw, -0.7 - 0.6 * Math.max(0, -sw)] : [0.2 + 0.12 * Math.max(0, -sw), 0.12 + 0.45 * Math.max(0, -sw)];
@@ -307,7 +355,7 @@ function gait(s, τ, p, running) {
 const sitBase = (s, y = 150) => { s.sit = true; s.body.y = (s.body.y || 0) + y; return s; };
 export const ACTIONS = {
   idle,
-  talk(s, τ, p) { idle(s, τ, p); s.head.tilt += Math.sin(τ * 3.1) * 0.05; s.head.dy = (s.head.dy || 0) + Math.abs(Math.sin(τ * 5)) * 3; if (!p.still && !s.handR) s.armR = [0.75 + 0.35 * Math.sin(τ * 2.6), 1.5 + 0.7 * Math.sin(τ * 2.6 + 0.6)]; s.talking = true; return s; },
+  talk(s, τ, p) { idle(s, τ, p); if (NATURAL) { gestureTalk(s, τ, p); s.talking = true; return s; } s.head.tilt += Math.sin(τ * 3.1) * 0.05; s.head.dy = (s.head.dy || 0) + Math.abs(Math.sin(τ * 5)) * 3; if (!p.still && !s.handR) s.armR = [0.75 + 0.35 * Math.sin(τ * 2.6), 1.5 + 0.7 * Math.sin(τ * 2.6 + 0.6)]; s.talking = true; return s; },
   shout(s, τ, p) { s.talking = true; s.armL = [2.1 + 0.2 * Math.sin(τ * 9), 3.0]; s.fistL = true; s.head.tilt = 0.05 * Math.sin(τ * 9); s.body.x = Math.sin(τ * 18) * 2; s.head.turn = p.turn ?? 0.3; s.suggest = { expr: 'shouting' }; return s; },
   // Walk cycle driven by distance travelled, so feet stay planted (no sliding).
   // p.motion = {mode: 'side'|'front', dir: ±1} is set by the Actor from the screen-space direction of travel.
@@ -372,7 +420,7 @@ export const ACTIONS = {
   hammer(s, τ, p) { const per = p.cycle || 0.55, u = (τ % per) / per, k = u < 0.6 ? smooth(u / 0.6) : 1 - smooth((u - 0.6) / 0.15); s.armR = [lerp(0.7, 2.7, k), lerp(0.2, 3.3, k)]; s.itemRot = lerp(0.6, -0.3, k); s.body.tilt = lerp(0.1, -0.06, k); s.handL = [330, 620]; s.face = { ...s.face, gazeY: 0.6 }; return s; },
   dig(s, τ, p) { const per = p.cycle || 0.9, u = (τ % per) / per, k = Math.sin(u * Math.PI * 2); s.handR = [330, 520 + k * 50]; s.handL = [300, 610 + k * 50]; s.itemRot = 0.25; s.body.tilt = 0.12 + k * 0.05; s.body.y += 20 + k * 10; return s; },
   sweep(s, τ, p) { const k = Math.sin(τ * (p.speed ?? 5)); s.handR = [300 + k * 70, 520]; s.handL = [290 + k * 70, 630]; s.itemRot = k * 0.35; s.body.tilt = k * 0.05; return s; },
-  drink(s, τ, p) { const per = p.cycle || 2.2, u = (τ % per) / per, k = u < 0.2 ? smooth(u / 0.2) : u < 0.6 ? 1 : 1 - smooth((u - 0.6) / 0.2); s.handR = [lerp(350, 300, k), lerp(600, 340, k)]; s.itemRot = -0.6 * k; s.head.tilt = -0.15 * k; s.face = { ...s.face, gazeY: -0.5 * k }; return s; },
+  drink(s, τ, p) { const per = p.cycle || 2.2, u = (τ % per) / per, k = u < 0.2 ? smooth(u / 0.2) : u < 0.6 ? 1 : 1 - smooth((u - 0.6) / 0.2); s.handR = [lerp(350, 300, k), lerp(600, 340, k)]; s.itemRot = -0.6 * k; s.head.tilt = -0.15 * k; s.face = { ...s.face, gazeY: -0.5 * k }; if (NATURAL) { s.handR = [lerp(350, 290, k), lerp(600, 405, k)]; s.front = k > 0.35; } return s; },
   phone(s, τ, p) { s.handR = [372, 262]; s.itemRot = -0.2; s.head.tilt = 0.1; s.talking = p.talk !== false; s.face = { ...s.face, gaze: -0.4 }; return idle(s, τ, p); },
   mic(s, τ, p) { const side = p.side ?? 1, k = smooth(τ / 0.25); s.handR = [lerp(330, 256 + side * 230, k), lerp(620, 430, k) + Math.sin(τ * 2) * 4]; s.itemRot = side * 0.25; s.head.turn = side * 0.5; s.face = { ...s.face, gaze: side * 0.8 }; return idle(s, τ, p); },
   write(s, τ) { s.handR = [330 + Math.sin(τ * 18) * 10 + (τ % 1) * 30, 640 + Math.sin(τ * 31) * 4]; s.handL = [220, 650]; s.head.dy = 10; s.head.tilt = 0.06; s.face = { ...s.face, gazeY: 1, gaze: 0.4 }; return s; },
@@ -469,7 +517,7 @@ export class Actor {
     if (st.suggest && !cur?.expr && !a.exprLock && !(a.expr && !cur)) st.face.expr = st.suggest.expr || st.face.expr;
     if (st.suggest?.emote && !st.face.emote) st.face.emote = st.suggest.emote;
     if (cur?.expr) st.face.expr = cur.expr;
-    if (this.look.chibi && !st.world) this.alive(st, τ, tg, cur, name, τa, acts);
+    if ((this.look.chibi || NATURAL) && !st.world) this.alive(st, τ, tg, cur, name, τa, acts);
     if (a.turn != null) st.head.turn = (st.head.turn || 0) + a.turn;
     const line = mouthAt && this.lineAt?.(tg);   // own dialogue line: own voice level (mouthAt is null for the lag pose)
     const talking = line || st.talking || a.talk === true || (Array.isArray(a.talk) && a.talk.some(([t0, t1]) => τ >= t0 && τ <= t1));
@@ -487,6 +535,10 @@ export class Actor {
     st.head.tilt = (st.head.tilt || 0) + Math.sin(τ * 0.63 + this.seed * 2) * 0.012;
     if (name === 'look_around') st.face.gaze = Math.sin((τa + 0.18) * 2.2);
     if (name === 'look_at') st.face.gaze = (cur?.lookSide ?? cur?.side ?? 1) * smooth(τa / 0.12);
+    if (NATURAL && name === 'idle') {      // a glance now and then
+      const n = Math.floor(τ / 1.7), r = rnd(n, this.seed);
+      if (r > 0.55) { const k = Math.sin(clamp((τ - n * 1.7) / 1.1) * Math.PI); st.face.gaze = (r > 0.78 ? 1 : -1) * k; st.head.turn = (st.head.turn || 0) + (r > 0.78 ? 0.25 : -0.25) * k; }
+    }
     // where the last change happened: a new action, or the moment a walk arrives and the body settles
     let since = null, from = null;
     if (cur) {
@@ -495,11 +547,13 @@ export class Actor {
       if (arrived != null && τ >= arrived) { since = τ - arrived; from = { ac: cur, at: arrived - cur.t - 0.02 }; }
       else if (before) { since = τ - cur.t; from = { ac: before, at: cur.t - before.t }; }
     }
-    if (from && since < POSE_BLEND && !this.back) {
+    const T = NATURAL ? 0.42 : POSE_BLEND;
+    if (from && since < T + (NATURAL ? 0.09 : 0) && !this.back) {
       let p = clone(POSES[from.ac.pose || this.a.pose || 'stand'] || POSES.stand); p.body ||= {}; p.head ||= {}; p.face = { ...st.face };
       p = (ACTIONS[from.ac.do] || idle)(p, from.at, { ...from.ac, phase: this.seed, motion: this.motion, heightM: this.h }) || p;
-      const k = smooth(since / POSE_BLEND);
-      p.chibi = true; st.prev = p; st.mix = k;
+      const k = NATURAL ? overshoot(since / T) : smooth(since / T);
+      p.chibi = !!this.look.chibi; st.prev = p; st.mix = k;
+      if (NATURAL) st.mixHand = overshoot((since - 0.09) / T);
       for (const key of ['body', 'head']) for (const f of ['x', 'y', 'tilt', 'dy', 'turn']) {
         const A = p[key]?.[f] || 0, B = st[key]?.[f] || 0; if (A || B) st[key][f] = lerp(A, B, k);
       }

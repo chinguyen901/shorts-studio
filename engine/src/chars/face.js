@@ -109,7 +109,8 @@ export function face(g, f, skin, look = {}) {
   const turn = f.turn || 0, cx = CX + turn * R * 0.32, cy = CY + 22, ex = R * 0.32, ey = cy - 4;
   for (const s of [-1, 1]) {
     const far = (s < 0 && turn > 0) || (s > 0 && turn < 0) ? 1 - Math.abs(turn) * 0.35 : 1;
-    eye(g, cx + s * ex * (1 - Math.abs(turn) * 0.15), ey, s, E.eye, look.chibi ? { ...f, dots: true } : f, skin, far);
+    const x = cx + s * ex * (1 - Math.abs(turn) * 0.15);
+    if (!look.art?.eye(g, x, ey, s, E.eye, f, skin, far, look)) eye(g, x, ey, s, E.eye, look.chibi ? { ...f, dots: true } : f, skin, far);
   }
   // brows
   const B = E.brow;
@@ -117,6 +118,7 @@ export function face(g, f, skin, look = {}) {
     const x = cx + s * ex * (1 - Math.abs(turn) * 0.15), lift = (B.y || 0) + (s > 0 ? (B.asym || 0) : 0) + (f.browLift || 0);
     const by = ey - R * 0.27 - lift * R, t = (B.tilt || 0) * R * 0.14;
     const inner = [x - s * R * 0.13, by + t], outer = [x + s * R * 0.15, by - t * 0.6], mid = [(inner[0] + outer[0]) / 2, (inner[1] + outer[1]) / 2 - (B.curve || 0.15) * 16];
+    if (look.art) { look.art.brow(g, inner, mid, outer, look); continue; }
     g.beginPath(); g.moveTo(...inner); g.quadraticCurveTo(...mid, ...outer); g.strokeStyle = look.browColor || INK; g.lineWidth = look.thickBrows ? 18 : 13; g.lineCap = 'round'; g.stroke();
   }
   // mouth
@@ -144,7 +146,8 @@ export function face(g, f, skin, look = {}) {
   if (E0.sweat || f.emote === 'sweat') { const sx = cx + R * 0.82, sy = cy - R * 0.45; g.beginPath(); g.moveTo(sx, sy - 34); g.quadraticCurveTo(sx + 22, sy + 4, sx, sy + 14); g.quadraticCurveTo(sx - 22, sy + 4, sx, sy - 34); g.fillStyle = '#7cc8ff'; g.fill(); g.strokeStyle = INK; g.lineWidth = 6; g.stroke(); }
   if (E0.tears) for (const s of [-1, 1]) ln(g, [[cx + s * ex, ey + 18], [cx + s * ex + s * 4, ey + 70 + ((f.t || 0) * 60) % 30]], 11, '#7cc8ff');
   if (E0.vein || f.emote === 'anger') { const vx = cx + R * 0.55, vy = cy - R * 0.8; for (const [a, b] of [[[-18, -6], [-6, -6]], [[-6, -6], [-6, -18]], [[6, -18], [6, -6]], [[6, -6], [18, -6]], [[-18, 6], [-6, 6]], [[-6, 6], [-6, 18]], [[6, 18], [6, 6]], [[6, 6], [18, 6]]]) ln(g, [[vx + a[0], vy + a[1]], [vx + b[0], vy + b[1]]], 7, '#d62c2c'); }
-  if (look.blush || f.blush) for (const s of [-1, 1]) { g.beginPath(); g.ellipse(cx + s * R * 0.52, cy + R * 0.22, 24, 12, 0, 0, Math.PI * 2); g.fillStyle = 'rgba(240,120,130,0.35)'; g.fill(); }
+  if (look.art) look.art.cheeksAndNose(g, cx, cy, turn, look);
+  else if (look.blush || f.blush) for (const s of [-1, 1]) { g.beginPath(); g.ellipse(cx + s * R * 0.52, cy + R * 0.22, 24, 12, 0, 0, Math.PI * 2); g.fillStyle = 'rgba(240,120,130,0.35)'; g.fill(); }
 }
 
 // ---------------- head with soft shading ----------------

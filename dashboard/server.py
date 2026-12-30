@@ -483,7 +483,7 @@ def city_rules(b):
             "(present tense, no name; his cast block is in the profile; never put his words in {{...}}, only other characters speak that way). "
             + (f"Genre: {genre}. " if genre else "Genre: pick mystery, horror or comedy, whichever the story needs. ")
             + "sources.md starts with the line \"Original fiction\"; publish.json's description says it is a fictional story. In spec.json set "
-              "\"series\": \"in-city\", \"genre\", \"style\": \"story\" and \"characters\": \"chibi\". ")
+              "\"series\": \"in-city\", \"genre\", \"style\": \"story\", \"characters\": \"chibi\", \"art\": \"v2\" and \"motion\": \"natural\". ")
 
 
 def standard(b):

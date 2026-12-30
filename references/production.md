@@ -12,7 +12,7 @@ Learned from the user's reviews of episode 1. Use with `directing.md`, `animatio
 - Never reuse one flat warm light for a whole suspense episode.
 
 ## Characters
-- `"characters": "chibi"`, motion by `animation.md`. When holding something the elbows point out.
+- `"characters": "chibi"` with `"art": "v2"` and `"motion": "natural"`, motion by `animation.md`. When holding something the elbows point out.
 - Look at every new action or prop in a still: crossed arms, a hand over the face, a wrong symbol on a prop.
 
 ## First person (what the user means by POV)

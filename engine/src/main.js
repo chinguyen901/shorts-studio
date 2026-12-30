@@ -10,14 +10,17 @@ import './themes/more.js';
 import { makeProp, PROPS, registerProp } from './props/index.js';
 import './props/text.js';
 import { setReal, applyPbr } from './core/textures.js';
-import { Actor, ACTIONS, POSES, EXPR, setCharacterStyle } from './chars/rig.js';
+import { Actor, ACTIONS, POSES, EXPR, setCharacterStyle, setMotion } from './chars/rig.js';
 import { makeViewHands } from './chars/viewhands.js';
 import { setVolume } from './chars/face.js';
+import { setArt } from './chars/art2.js';
 
 // ---------- load spec + timing ----------
 const q = new URLSearchParams(location.search);
 const spec = await (await fetch(q.get('spec'))).json();
 setCharacterStyle(spec.characters);
+setMotion(spec.motion);
+setArt(spec.art);
 setVolume(spec.volume);   // "volume": false = the earlier flat drawing   // "characters": "chibi" = big heads and thick limbs for everybody
 const timing = q.get('timing') ? await (await fetch(q.get('timing'))).json() : null;
 // the set library (engine/library, plus sets saved from earlier videos): load only what this spec uses

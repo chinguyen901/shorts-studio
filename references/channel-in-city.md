@@ -28,7 +28,8 @@ told by the man it happens to. The viewer should think "that could be my buildin
 Return to the same places across episodes. One episode: one main place with 2-4 corners of it, plus at most two more.
 
 ## The narrator in `spec.json` (copy exactly)
-Every In City episode draws its people in the chibi style: `"characters": "chibi"`.
+Every In City episode draws its people in the chibi style: `"characters": "chibi"`, `"art": "v2"` (the richer drawing) and
+`"motion": "natural"`.
 ```json
 "hero": {"hair": "tousled", "hairColor": "#17151a", "hat": "cap_back", "hatColor": "#d5332a",
          "outfit": "hoodie", "color": "#f2731d", "sleeve": "#f2731d", "hood": true, "legColor": "#2b2b33",
@@ -42,7 +43,7 @@ First-person shots with the narrator's hands at the discoveries; for mystery and
 suspense sound layer (`production.md`). Set `"transition": "cut"`.
 
 ## Spec header for every episode
-`"series": "in-city", "genre": "mystery" | "horror" | "comedy", "style": "story", "characters": "chibi"`
+`"series": "in-city", "genre": "mystery" | "horror" | "comedy", "style": "story", "characters": "chibi", "art": "v2", "motion": "natural"`
 
 ## Idea filter: all five
 1. **A place everyone knows, with one thing wrong.** "The lift shows a floor the building doesn't have."

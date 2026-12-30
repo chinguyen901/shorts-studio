@@ -109,6 +109,10 @@ Anchors can be written `"@sidewalk"` or just `"sidewalk"`, with an offset `"@sid
   Every named role gets one (the `design` check flags `no-signature`).
 - emote (above the head): "!", "?", "!?", sweat, anger, heart, zzz, sparkle, shock, music, idea
 
+**Richer art (chibi):** `"art": "v2"` redraws eyes (`eyeColor`), brows, ears, hands; hair `bun short messy long curly
+tousled`, hats `cap_back cap`, outfits `dress shirt hoodie jacket suit`; anything else keeps the older drawing.
+`"motion": "natural"` adds overshoot, varied gestures and a grip on held items.
+
 **Drawing style:** top-level `"characters": "chibi"` in spec.json draws every person with a big head, a short sturdy body,
 round hands, trousers and sneakers (same poses and actions). Extra looks made for it: `hair: "tousled"`,
 `hat: "cap_back"` (backwards snapback), `shoe` and `legColor` colours.
