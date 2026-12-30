@@ -70,7 +70,7 @@ function getWorld(id) {
   const scene = new THREE.Scene();
   const theme = THEMES[def.theme];
   if (!theme) throw new Error('unknown theme ' + def.theme);
-  const isIndoor = def.theme === 'interior' || !!theme.indoor;   // library sets mark themselves indoor
+  const isIndoor = def.theme === 'interior' || !!(typeof theme.indoor === 'function' ? theme.indoor(def) : theme.indoor);   // library sets mark themselves indoor (some only at night)
   // a set may bring its own sky and grade (theme.sky, theme.grade: a value or a function of the world); the spec wins
   const own = (v) => (typeof v === 'function' ? v(def) : v);
   const skyName = def.sky || own(theme.sky) || 'golden';

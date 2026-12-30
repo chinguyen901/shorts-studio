@@ -1670,6 +1670,426 @@
    "scale": 0.75,
    "license": "cgtrader-royalty-free-no-ai",
    "credit": "CGTrader dog_cat pack (see model/cgtrader/nguon.txt)"
+  },
+  "car_sedan_01": {
+   "src": "packs/cgtrader/cars/car_sedan_01.glb",
+   "scale": 1.2,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader cars pack (see model/cgtrader/nguon.txt)",
+   "front": "+z",
+   "materials": "flat"
+  },
+  "car_sedan_02": {
+   "src": "packs/cgtrader/cars/car_sedan_02.glb",
+   "scale": 1.2,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader cars pack (see model/cgtrader/nguon.txt)",
+   "front": "+z",
+   "materials": "flat"
+  },
+  "car_sedan_03": {
+   "src": "packs/cgtrader/cars/car_sedan_03.glb",
+   "scale": 1.2,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader cars pack (see model/cgtrader/nguon.txt)",
+   "front": "+z",
+   "materials": "flat"
+  },
+  "car_sedan_04": {
+   "src": "packs/cgtrader/cars/car_sedan_04.glb",
+   "scale": 1.2,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader cars pack (see model/cgtrader/nguon.txt)",
+   "front": "+z",
+   "materials": "flat"
+  },
+  "car_sedan_05": {
+   "src": "packs/cgtrader/cars/car_sedan_05.glb",
+   "scale": 1.2,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader cars pack (see model/cgtrader/nguon.txt)",
+   "front": "+z",
+   "materials": "flat"
+  },
+  "car_sedan_06": {
+   "src": "packs/cgtrader/cars/car_sedan_06.glb",
+   "scale": 1.2,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader cars pack (see model/cgtrader/nguon.txt)",
+   "front": "+z",
+   "materials": "flat"
+  },
+  "car_sedan_07": {
+   "src": "packs/cgtrader/cars/car_sedan_07.glb",
+   "scale": 1.2,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader cars pack (see model/cgtrader/nguon.txt)",
+   "front": "+z",
+   "materials": "flat"
+  },
+  "car_sedan_08": {
+   "src": "packs/cgtrader/cars/car_sedan_08.glb",
+   "scale": 1.2,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader cars pack (see model/cgtrader/nguon.txt)",
+   "front": "+z",
+   "materials": "flat"
+  },
+  "car_sedan_09": {
+   "src": "packs/cgtrader/cars/car_sedan_09.glb",
+   "scale": 1.2,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader cars pack (see model/cgtrader/nguon.txt)",
+   "front": "+z",
+   "materials": "flat"
+  },
+  "car_sedan_10": {
+   "src": "packs/cgtrader/cars/car_sedan_10.glb",
+   "scale": 1.2,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader cars pack (see model/cgtrader/nguon.txt)",
+   "front": "+z",
+   "materials": "flat"
+  },
+  "car_sedan_11": {
+   "src": "packs/cgtrader/cars/car_sedan_11.glb",
+   "scale": 1.2,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader cars pack (see model/cgtrader/nguon.txt)",
+   "front": "+z",
+   "materials": "flat"
+  },
+  "car_sedan_12": {
+   "src": "packs/cgtrader/cars/car_sedan_12.glb",
+   "scale": 1.2,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader cars pack (see model/cgtrader/nguon.txt)",
+   "front": "+z",
+   "materials": "flat"
+  },
+  "car_sedan_13": {
+   "src": "packs/cgtrader/cars/car_sedan_13.glb",
+   "scale": 1.2,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader cars pack (see model/cgtrader/nguon.txt)",
+   "front": "+z",
+   "materials": "flat"
+  },
+  "car_sedan_14": {
+   "src": "packs/cgtrader/cars/car_sedan_14.glb",
+   "scale": 1.2,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader cars pack (see model/cgtrader/nguon.txt)",
+   "front": "+z",
+   "materials": "flat"
+  },
+  "car_sedan_15": {
+   "src": "packs/cgtrader/cars/car_sedan_15.glb",
+   "scale": 1.2,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader cars pack (see model/cgtrader/nguon.txt)",
+   "front": "+z",
+   "materials": "flat"
+  },
+  "car_sedan_16": {
+   "src": "packs/cgtrader/cars/car_sedan_16.glb",
+   "scale": 1.2,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader cars pack (see model/cgtrader/nguon.txt)",
+   "front": "+z",
+   "materials": "flat"
+  },
+  "car_sedan_17": {
+   "src": "packs/cgtrader/cars/car_sedan_17.glb",
+   "scale": 1.2,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader cars pack (see model/cgtrader/nguon.txt)",
+   "front": "+z",
+   "materials": "flat"
+  },
+  "car_sedan_18": {
+   "src": "packs/cgtrader/cars/car_sedan_18.glb",
+   "scale": 1.2,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader cars pack (see model/cgtrader/nguon.txt)",
+   "front": "+z",
+   "materials": "flat"
+  },
+  "car_sedan_19": {
+   "src": "packs/cgtrader/cars/car_sedan_19.glb",
+   "scale": 1.2,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader cars pack (see model/cgtrader/nguon.txt)",
+   "front": "+z",
+   "materials": "flat"
+  },
+  "car_sedan_20": {
+   "src": "packs/cgtrader/cars/car_sedan_20.glb",
+   "scale": 1.2,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader cars pack (see model/cgtrader/nguon.txt)",
+   "front": "+z",
+   "materials": "flat"
+  },
+  "car_sedan_21": {
+   "src": "packs/cgtrader/cars/car_sedan_21.glb",
+   "scale": 1.2,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader cars pack (see model/cgtrader/nguon.txt)",
+   "front": "+z",
+   "materials": "flat"
+  },
+  "car_sedan_22": {
+   "src": "packs/cgtrader/cars/car_sedan_22.glb",
+   "scale": 1.2,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader cars pack (see model/cgtrader/nguon.txt)",
+   "front": "+z",
+   "materials": "flat"
+  },
+  "car_truck_01": {
+   "src": "packs/cgtrader/cars/car_truck_01.glb",
+   "scale": 1.2,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader cars pack (see model/cgtrader/nguon.txt)",
+   "front": "+z",
+   "materials": "flat"
+  },
+  "car_tractor_01": {
+   "src": "packs/cgtrader/cars/car_tractor_01.glb",
+   "scale": 1.2,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader cars pack (see model/cgtrader/nguon.txt)",
+   "front": "+z",
+   "materials": "flat"
+  },
+  "car_tractor_02": {
+   "src": "packs/cgtrader/cars/car_tractor_02.glb",
+   "scale": 1.2,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader cars pack (see model/cgtrader/nguon.txt)",
+   "front": "+z",
+   "materials": "flat"
+  },
+  "car_tractor_03": {
+   "src": "packs/cgtrader/cars/car_tractor_03.glb",
+   "scale": 1.2,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader cars pack (see model/cgtrader/nguon.txt)",
+   "front": "+z",
+   "materials": "flat"
+  },
+  "car_truck_02": {
+   "src": "packs/cgtrader/cars/car_truck_02.glb",
+   "scale": 1.2,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader cars pack (see model/cgtrader/nguon.txt)",
+   "front": "+z",
+   "materials": "flat"
+  },
+  "car_truck_03": {
+   "src": "packs/cgtrader/cars/car_truck_03.glb",
+   "scale": 1.2,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader cars pack (see model/cgtrader/nguon.txt)",
+   "front": "+z",
+   "materials": "flat"
+  },
+  "car_truck_04": {
+   "src": "packs/cgtrader/cars/car_truck_04.glb",
+   "scale": 1.2,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader cars pack (see model/cgtrader/nguon.txt)",
+   "front": "+z",
+   "materials": "flat"
+  },
+  "car_truck_05": {
+   "src": "packs/cgtrader/cars/car_truck_05.glb",
+   "scale": 1.2,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader cars pack (see model/cgtrader/nguon.txt)",
+   "front": "+z",
+   "materials": "flat"
+  },
+  "cs_prop_scaffolding_tower": {
+   "src": "packs/cgtrader/construction/cs_prop_scaffolding_tower.glb",
+   "scale": 1.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader construction pack (see model/cgtrader/nguon.txt)"
+  },
+  "cs_prop_cement_mixer": {
+   "src": "packs/cgtrader/construction/cs_prop_cement_mixer.glb",
+   "scale": 1.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader construction pack (see model/cgtrader/nguon.txt)"
+  },
+  "cs_prop_portable_generator": {
+   "src": "packs/cgtrader/construction/cs_prop_portable_generator.glb",
+   "scale": 1.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader construction pack (see model/cgtrader/nguon.txt)"
+  },
+  "cs_prop_wheelbarrow": {
+   "src": "packs/cgtrader/construction/cs_prop_wheelbarrow.glb",
+   "scale": 1.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader construction pack (see model/cgtrader/nguon.txt)"
+  },
+  "cs_prop_site_floodlight_tripod": {
+   "src": "packs/cgtrader/construction/cs_prop_site_floodlight_tripod.glb",
+   "scale": 1.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader construction pack (see model/cgtrader/nguon.txt)"
+  },
+  "cs_prop_portable_toilet": {
+   "src": "packs/cgtrader/construction/cs_prop_portable_toilet.glb",
+   "scale": 1.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader construction pack (see model/cgtrader/nguon.txt)"
+  },
+  "cs_prop_dumpster_skip": {
+   "src": "packs/cgtrader/construction/cs_prop_dumpster_skip.glb",
+   "scale": 1.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader construction pack (see model/cgtrader/nguon.txt)"
+  },
+  "cs_prop_jobsite_tool_chest": {
+   "src": "packs/cgtrader/construction/cs_prop_jobsite_tool_chest.glb",
+   "scale": 1.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader construction pack (see model/cgtrader/nguon.txt)"
+  },
+  "cs_prop_steel_oil_drum": {
+   "src": "packs/cgtrader/construction/cs_prop_steel_oil_drum.glb",
+   "scale": 1.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader construction pack (see model/cgtrader/nguon.txt)"
+  },
+  "cs_prop_gas_cylinder_rack": {
+   "src": "packs/cgtrader/construction/cs_prop_gas_cylinder_rack.glb",
+   "scale": 1.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader construction pack (see model/cgtrader/nguon.txt)"
+  },
+  "cs_prop_cable_reel_spool": {
+   "src": "packs/cgtrader/construction/cs_prop_cable_reel_spool.glb",
+   "scale": 1.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader construction pack (see model/cgtrader/nguon.txt)"
+  },
+  "cs_prop_trash_chute_section": {
+   "src": "packs/cgtrader/construction/cs_prop_trash_chute_section.glb",
+   "scale": 1.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader construction pack (see model/cgtrader/nguon.txt)"
+  },
+  "cs_prop_pallet_cinder_blocks": {
+   "src": "packs/cgtrader/construction/cs_prop_pallet_cinder_blocks.glb",
+   "scale": 1.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader construction pack (see model/cgtrader/nguon.txt)"
+  },
+  "cs_prop_pallet_cement_bags": {
+   "src": "packs/cgtrader/construction/cs_prop_pallet_cement_bags.glb",
+   "scale": 1.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader construction pack (see model/cgtrader/nguon.txt)"
+  },
+  "cs_prop_lumber_timber_stack": {
+   "src": "packs/cgtrader/construction/cs_prop_lumber_timber_stack.glb",
+   "scale": 1.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader construction pack (see model/cgtrader/nguon.txt)"
+  },
+  "cs_prop_rebar_bundle": {
+   "src": "packs/cgtrader/construction/cs_prop_rebar_bundle.glb",
+   "scale": 1.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader construction pack (see model/cgtrader/nguon.txt)"
+  },
+  "cs_prop_pvc_pipe_stack": {
+   "src": "packs/cgtrader/construction/cs_prop_pvc_pipe_stack.glb",
+   "scale": 1.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader construction pack (see model/cgtrader/nguon.txt)"
+  },
+  "cs_prop_brick_pallet_stack": {
+   "src": "packs/cgtrader/construction/cs_prop_brick_pallet_stack.glb",
+   "scale": 1.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader construction pack (see model/cgtrader/nguon.txt)"
+  },
+  "cs_prop_step_ladder_aframe": {
+   "src": "packs/cgtrader/construction/cs_prop_step_ladder_aframe.glb",
+   "scale": 1.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader construction pack (see model/cgtrader/nguon.txt)"
+  },
+  "cs_prop_sawhorse": {
+   "src": "packs/cgtrader/construction/cs_prop_sawhorse.glb",
+   "scale": 1.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader construction pack (see model/cgtrader/nguon.txt)"
+  },
+  "cs_prop_jackhammer_stand": {
+   "src": "packs/cgtrader/construction/cs_prop_jackhammer_stand.glb",
+   "scale": 1.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader construction pack (see model/cgtrader/nguon.txt)"
+  },
+  "cs_prop_plate_compactor": {
+   "src": "packs/cgtrader/construction/cs_prop_plate_compactor.glb",
+   "scale": 1.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader construction pack (see model/cgtrader/nguon.txt)"
+  },
+  "cs_prop_hand_tools_bucket": {
+   "src": "packs/cgtrader/construction/cs_prop_hand_tools_bucket.glb",
+   "scale": 1.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader construction pack (see model/cgtrader/nguon.txt)"
+  },
+  "cs_prop_survey_total_station": {
+   "src": "packs/cgtrader/construction/cs_prop_survey_total_station.glb",
+   "scale": 1.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader construction pack (see model/cgtrader/nguon.txt)"
+  },
+  "cs_prop_traffic_cone": {
+   "src": "packs/cgtrader/construction/cs_prop_traffic_cone.glb",
+   "scale": 1.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader construction pack (see model/cgtrader/nguon.txt)"
+  },
+  "cs_prop_jersey_barrier_plastic": {
+   "src": "packs/cgtrader/construction/cs_prop_jersey_barrier_plastic.glb",
+   "scale": 1.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader construction pack (see model/cgtrader/nguon.txt)"
+  },
+  "cs_prop_concrete_jersey_barrier": {
+   "src": "packs/cgtrader/construction/cs_prop_concrete_jersey_barrier.glb",
+   "scale": 1.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader construction pack (see model/cgtrader/nguon.txt)"
+  },
+  "cs_prop_safety_barricade_fence": {
+   "src": "packs/cgtrader/construction/cs_prop_safety_barricade_fence.glb",
+   "scale": 1.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader construction pack (see model/cgtrader/nguon.txt)"
+  },
+  "cs_prop_aframe_warning_sign": {
+   "src": "packs/cgtrader/construction/cs_prop_aframe_warning_sign.glb",
+   "scale": 1.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader construction pack (see model/cgtrader/nguon.txt)"
+  },
+  "cs_prop_beacon_warning_light": {
+   "src": "packs/cgtrader/construction/cs_prop_beacon_warning_light.glb",
+   "scale": 1.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader construction pack (see model/cgtrader/nguon.txt)"
   }
  },
  "surfaces": {

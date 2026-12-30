@@ -11,9 +11,9 @@ blue sky) · **blue_hour** (bright blue evening, warm rim; windows and lamps sta
 ## Bright outdoor sets (the look of the two reference Shorts)
 | theme | options | anchors |
 |---|---|---|
-| `lib_suburb` | `night`, `snow`, `lights` (string lights, on at night), `color` (the house), `car` false or "#hex" | lawn, path, porch, wall, driveway, car, gate, mailbox |
-| `lib_cartoon_street` | `night` (lit windows and lamps), `traffic` false | pavement, kerb, road, bus_stop, shop, near_end |
-| `lib_home` | `room` living / kitchen / bedroom, `christmas` (living only), `night`, `color` (wall), `pet` "dog" or "cat", `boxes` | floor, rug, sofa, left, right, door |
+| `lib_suburb` | `night`, `mood` horror, `snow`, `lights` (string lights, on at night), `color` (the house), `car` false or "#hex" | lawn, path, porch, wall, driveway, car, gate, mailbox |
+| `lib_cartoon_street` | `night` (lit windows and lamps), `mood` horror, `traffic` false | pavement, kerb, road, bus_stop, shop, near_end |
+| `lib_home` | `room` living / kitchen / bedroom, `christmas` (living only), `night`, `mood` horror, `color` (wall), `pet` "dog" or "cat", `boxes` | floor, rug, sofa, left, right, door |
 
 They bring their own sky and grade (`vivid`, `vivid_night`). Prefer them for daylight and cosy-evening comedy and
 true stories; horror keeps the In City sets.
@@ -29,6 +29,9 @@ own venv: `<venv>/python -I scripts/import_blend.py`):
 - `xm_*` 29 Christmas pieces (fireplace, tree, gift boxes, armchair, wreath, train)
 - `lr_*` 19 cosy living-room props (sofas, TV, cabinet, lamps, plants, pictures)
 - `bx_boxes_01..10` cardboard boxes, `pet_cartoonanimal_dog` / `_cat`
+- `cs_prop_*` 30 construction-site props (cone, barricade, barrier, ladder, dumpster, generator, pallets)
+- `car_sedan_01..22`, `car_truck_01..05`, `car_tractor_01..03` from the low-poly car pack (`model/*.blend`); `color`
+  repaints the body. The pack's palette image is missing, so the importer gives each part a flat material.
 Use any of them with `{"type": "model", "src": "<id>", "at": [x, 0, z], "rot": r}`. Keep wide or full shots level
 in `lib_home` (a high angle fills the frame with floor).
 - Use: `{"type": "car", "model": "ic_car_13", "color": "#2f8fe0"}` or `{"type": "model", "src": "ic_fountain_03"}`
@@ -118,7 +121,7 @@ round hands, trousers and sneakers (same poses and actions). Extra looks made fo
 `hat: "cap_back"` (backwards snapback), `shoe` and `legColor` colours.
 
 **In City apartment set** `lib_apartment_hall` options: `mood` night | horror | lobby, `flicker` 0-1, `window`, `lift`,
-`floor`, `numbers`, `exposure`. Props from the same file: `lift`, `povdoors` {open, openFor, floor} (seen from inside
+`floor`, `numbers`, `exposure`, `decor` false (no pack dressing). Props from the same file: `lift`, `povdoors` {open, openFor, floor} (seen from inside
 the lift), `metro`, `departures`.
 
 ## Actions (`actions[].do`) — every visible character should be doing one

@@ -22,8 +22,18 @@ told by the man it happens to. The viewer should think "that could be my buildin
 | apartment corridor and lift | `lib_apartment_hall` |
 | metro platform and train | `lib_subway` |
 | 24-hour store | `lib_store24` |
-| street, alley, rooftop | `urban` with `"sky": "night_lit"`, `"wet": true`, `lamp` {on} props near the action |
-| flat, office, police desk | `interior` rooms (`home` with `night: true`, `office`, `police`) |
+| his flat, someone's living room, kitchen, bedroom | `lib_home` {`room`, `night: true`, `pet`, `boxes`} |
+| city street with shops, cars, a bus stop, road works | `lib_cartoon_street` {`night: true`} |
+| a house with a front yard outside the centre | `lib_suburb` {`night: true`} |
+| alley, rooftop | `urban` with `"sky": "night_lit"`, `"wet": true`, `lamp` {on} props near the action |
+| office, police desk | `interior` rooms (`office`, `police`) |
+
+For dread use `"mood": "horror"` on `lib_apartment_hall`, `lib_home`, `lib_cartoon_street` and `lib_suburb`, and
+`"dim": true` on `lib_subway` and `lib_store24`. Use the ready sets before `urban` and `interior`: they carry the
+model packs. Vehicles for the story: `{"type": "model", "src": "car_sedan_01".."car_sedan_22" (a yellow or white one
+reads as a taxi with "color"), "car_truck_01".."05", "car_tractor_01".."03", "at": [x, 0, z], "rot": r}`.
+Street and site objects: `cs_prop_traffic_cone`, `cs_prop_safety_barricade_fence`, `cs_prop_dumpster_skip`,
+`cs_prop_step_ladder_aframe`, `cs_prop_aframe_warning_sign`; parcels `bx_boxes_01`..`10`.
 
 Return to the same places across episodes. One episode: one main place with 2-4 corners of it, plus at most two more.
 

@@ -26,22 +26,22 @@
  {
   "file": "city.js",
   "themes": {
-   "lib_apartment_hall": "In City: a night apartment corridor, numbered doors, a lift at the far end (options floor, dim, numbers, lift:false to use the animated 'lift' prop at @lift); anchors hall, lift, at_lift, door_left, door_right, near_end",
-   "lib_subway": "In City: a metro platform, track and tiled wall with the station name (options station, dim; animated props 'metro' at @track and 'departures' at @board); anchors platform, edge, bench, board, track, machine",
-   "lib_store24": "In City: a 24-hour store with shelves, fridges, counter, clock and a glass door to the night (options name, time, dim); anchors aisle, counter, behind_counter, shelves, fridges, door"
+   "lib_apartment_hall": "In City: a night apartment corridor, numbered doors, a lift at the far end (options floor, mood horror, numbers, decor:false for the plainer old look, lift:false to use the animated 'lift' prop at @lift); anchors hall, lift, at_lift, door_left, door_right, near_end",
+   "lib_subway": "In City: a metro platform, track and tiled wall with the station name (options station, dim, decor:false; animated props 'metro' at @track and 'departures' at @board); anchors platform, edge, bench, board, track, machine",
+   "lib_store24": "In City: a 24-hour store with shelves, fridges, counter, clock, a window on the night street with a parked car (options name, time, dim, decor:false); anchors aisle, counter, behind_counter, shelves, fridges, door"
   }
  },
  {
   "file": "suburb.js",
   "themes": {
-   "lib_suburb": "a suburban front yard, bright and saturated: blue clapboard house with a front gable, picket fences, swaying 3D grass, driveway with a parked car, neighbours, round trees (options night, snow, lights, color, car); anchors lawn, path, porch, wall, driveway, car, gate, mailbox",
-   "lib_cartoon_street": "a cartoon city pavement and road with shop towers across it, parked and passing cars, bus stop, lamps (options night: lit windows, traffic); anchors pavement, kerb, road, bus_stop, shop, near_end"
+   "lib_suburb": "a suburban front yard, bright and saturated: blue clapboard house with a front gable, picket fences, swaying 3D grass, driveway with a parked car, neighbours, round trees (options night, mood horror, snow, lights, color, car); anchors lawn, path, porch, wall, driveway, car, gate, mailbox",
+   "lib_cartoon_street": "a cartoon city pavement and road with shop towers across it, parked and passing cars, bus stop, lamps (options night: lit windows, mood horror, traffic); anchors pavement, kerb, road, bus_stop, shop, near_end"
   }
  },
  {
   "file": "home.js",
   "themes": {
-   "lib_home": "rooms of a cartoon home, open to the camera (options room: living | kitchen | bedroom, christmas, night, color); furniture from import_blend.py; anchors floor, rug, sofa, left, right, door"
+   "lib_home": "rooms of a cartoon home, open to the camera (options room: living | kitchen | bedroom, christmas, night, mood horror, color, pet, boxes); furniture from import_blend.py; anchors floor, rug, sofa, left, right, door"
   }
  }
 ]

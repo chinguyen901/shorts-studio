@@ -488,7 +488,8 @@ def city_rules(b):
 
 def standard(b):
     if not is_city(b): return STANDARD
-    return (city_rules(b) + "Night places: use the sets lib_apartment_hall, lib_subway, lib_store24, or urban / interior at night; things that "
+    return (city_rules(b) + "Night places: use the sets lib_apartment_hall, lib_subway, lib_store24, lib_home, lib_cartoon_street, lib_suburb (all at night; see the "
+            "places table of channel-in-city.md), urban or interior only for places those do not cover; things that "
             "matter change on screen and keep their state; a real action on every line; small captions; framed with camera.frame, faces clear "
             "of the caption band; readable light (faces lit, warm lamps near the action). Pace and cut rate follow the genre (template D).")
 

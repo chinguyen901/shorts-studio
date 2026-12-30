@@ -4,10 +4,13 @@
 //   lib_store24         a 24-hour store: shelves, fridges, a counter
 // Props that change inside a shot (shot-local seconds): lift, metro, departures. They are registered when a set of
 // this file is used by the spec. All three sets are indoors (no sky).
+// Extra dressing uses the model packs (scripts/import_blend.py, import_pack.py); a missing model is simply left out.
+// "decor": false gives the older, plainer look (to re-render an earlier episode unchanged).
 import * as THREE from 'three';
 import * as P from './painters.js';
 import { box, cyl, flat, mesh } from './common.js';
 import { canvasTex, photoTex } from '../src/core/textures.js';
+import { modelInstance } from '../src/core/assets.js';
 
 const glow = (color) => new THREE.MeshBasicMaterial({ color, toneMapped: false });
 
@@ -39,6 +42,17 @@ function label(parent, text, w, h, x, y, z, { fg = '#f4efe2', bg = '#171a21', li
 function group(scene, x = 0, y = 0, z = 0, rotY = 0) {
   const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rotY; g.userData.prop = true; scene.add(g); return g;
 }
+
+/** a pack model of a given length along x, or nothing when the pack is not imported */
+function extra(scene, name, x, z, { rot = 0, y = 0, length, color } = {}) {
+  const m = modelInstance(name, { length, color });
+  if (!m) return null;
+  const g = group(scene, x, y, z, rot); g.add(m); return g;
+}
+
+const HALL = ['bx_boxes_02', 'bx_boxes_03', 'bx_boxes_09', 'potted_plant_01', 'potted_plant_02', 'drawer_cabinet'];
+const METRO = ['ic_trash_can_06', 'ic_trash_03', 'ic_graffiti_03', 'ic_billboard_2x1_03', 'fire_hydrant', 'cs_prop_traffic_cone', 'cs_prop_safety_barricade_fence', 'cs_prop_aframe_warning_sign'];
+const STORE = ['car_sedan_19', 'bx_boxes_02', 'bx_boxes_05', 'potted_plant_01', 'cs_prop_aframe_warning_sign', 'ic_trash_can_06'];
 
 function lamp(scene, x, y, z, color, power, range, shadow = false) {
   const l = new THREE.PointLight(color, power, range, 1.4); l.position.set(x, y, z);
@@ -240,6 +254,16 @@ export default function ({ THEMES, registerProp }) {
     const stair = group(scene, -2.6, 3.5, Z0 + 0.05);
     label(stair, 'STAIRS', 1.1, 0.4, 0, 0, 0, { fg: '#e9ffe9', bg: '#1f7a46' });
 
+    if (o.decor !== false) {
+      extra(scene, 'drawer_cabinet', -3.5, -5.6, { rot: Math.PI / 2, length: 1.3 });
+      extra(scene, 'potted_plant_02', -3.45, -5.6, { y: 0.92, length: 0.45 });
+      extra(scene, 'potted_plant_01', 3.4, -3.7, { length: 0.8 });
+      extra(scene, 'potted_plant_01', -3.45, -11.7, { length: 0.8 });
+      extra(scene, 'bx_boxes_03', 3.3, -1.0, { rot: -Math.PI / 2 + 0.15, length: 0.95 });
+      extra(scene, 'bx_boxes_02', -3.35, -2.9, { rot: Math.PI / 2 - 0.2, length: 0.8 });
+      extra(scene, 'bx_boxes_09', 3.35, -9.6, { rot: -Math.PI / 2, length: 0.8 });
+    }
+
     // the window at the end: the city at night and rain running down the glass
     let rainTex = null;
     if (o.window !== false && !lobby) {
@@ -304,18 +328,19 @@ export default function ({ THEMES, registerProp }) {
     };
   };
   THEMES.lib_apartment_hall.indoor = true;
+  THEMES.lib_apartment_hall.models = (o) => (o.decor === false ? [] : HALL);
 
   // ---- platform: stand at z > -3; the track is behind, the station wall at z = -10 ----
   THEMES.lib_subway = (scene, o = {}) => {
-    const W = 34, H = 6;
+    const W = 34, H = 6, decor = o.decor !== false;
     scene.background = new THREE.Color('#10141a');
-    scene.add(new THREE.HemisphereLight('#dfeaff', '#2c3038', o.dim ? 0.55 : 0.95));
-    box(scene, W, 0.1, 22, P.mat(P.stone(4, 210, 6, 56), 14, 9), 0, -0.05, 8).castShadow = false;     // platform
+    scene.add(new THREE.HemisphereLight(decor ? '#a9bde8' : '#dfeaff', '#2c3038', o.dim ? 0.4 : decor ? 0.5 : 0.95));
+    box(scene, W, 0.1, 22, P.mat(P.stone(4, 210, 6, 56), 14, 9, decor ? { color: '#8b93a6' } : {}), 0, -0.05, 8).castShadow = false;     // platform
     box(scene, W, 0.04, 0.35, flat('#f2c230'), 0, 0.03, -2.75);                                              // the yellow line
     box(scene, W, 0.06, 6.6, flat('#23252b'), 0, -0.02, -6.4).castShadow = false;                            // track bed
     for (const z of [-5.3, -6.9]) box(scene, W, 0.1, 0.12, flat('#8d939c', { metalness: 0.7 }), 0, 0.07, z);
     for (let x = -16; x <= 16; x += 1.1) box(scene, 0.35, 0.05, 2.4, flat('#4b3a2c'), x, 0.03, -6.1);
-    const tiles = P.mat(P.stone(9, 190, 18, 74), 14, 2);
+    const tiles = P.mat(P.stone(9, 190, 18, 74), 14, 2, decor ? { color: '#a7b6c8' } : {});
     box(scene, W, H, 0.3, tiles, 0, H / 2, -10);
     box(scene, W, 0.5, 0.06, flat(o.stripe || '#e0662b'), 0, 2.9, -9.82);
     box(scene, W, H, 0.3, tiles, 0, H / 2, 19);
@@ -333,8 +358,20 @@ export default function ({ THEMES, registerProp }) {
       box(g, 2.2, 0.6, 0.08, P.mat(P.planks(2), 1, 0.5), 0, 1.05, -0.26);
       for (const dx of [-0.95, 0.95]) box(g, 0.1, 0.62, 0.5, flat('#2f333a'), dx, 0.31, 0);
     }
-    const bin = group(scene, -3.6, 0, -0.9);
-    cyl(bin, 0.32, 0.28, 0.9, flat('#3d5a4a', { metalness: 0.4 }), 0, 0.45, 0);
+    if (!(decor && extra(scene, 'ic_trash_can_06', -3.6, -0.9, { length: 0.85 }))) {
+      const bin = group(scene, -3.6, 0, -0.9);
+      cyl(bin, 0.32, 0.28, 0.9, flat('#3d5a4a', { metalness: 0.4 }), 0, 0.45, 0);
+    }
+    if (decor) {   // a tired station late at night: paint on the wall, rubbish, works nobody finished
+      extra(scene, 'ic_graffiti_03', -3.1, -9.7, { y: 0.45, length: 2.6 });
+      extra(scene, 'ic_graffiti_03', 9.5, -9.7, { y: 1.2, length: 2.2 });
+      extra(scene, 'ic_trash_03', 2.6, -2.3, { length: 0.6 });
+      extra(scene, 'fire_hydrant', 5.9, -1.3, { length: 0.45 });
+      extra(scene, 'cs_prop_safety_barricade_fence', -6.3, -2.2, { length: 1.8, rot: 0.15 });
+      extra(scene, 'cs_prop_traffic_cone', -4.9, -2.1, { length: 0.42 });
+      extra(scene, 'cs_prop_aframe_warning_sign', 2.9, 0.9, { length: 0.7, rot: -0.4 });
+      for (const x of [-13.5, 13.5]) extra(scene, 'ic_billboard_2x1_03', x, -9.4, { length: 4 });
+    }
     const vend = group(scene, 3.9, 0, -1.3);
     box(vend, 1.1, 2.3, 0.6, flat('#b8332e'), 0, 1.15, 0);
     box(vend, 0.8, 1.3, 0.04, glow('#dff3ff'), 0, 1.45, 0.32);
@@ -350,7 +387,7 @@ export default function ({ THEMES, registerProp }) {
     for (let x = -12; x <= 12; x += 6) {
       const tube = group(scene, x, H - 0.05, -0.5);
       box(tube, 2.6, 0.08, 0.35, glow(o.dim ? '#8f9aa8' : '#eaf6ff'), 0, 0, 0);
-      lamp(scene, x, H - 0.6, -0.5, '#e4f0ff', o.dim ? 8 : 18, 13, x === 0);
+      lamp(scene, x, H - 0.6, -0.5, '#e4f0ff', o.dim ? 8 : decor ? 14 : 18, 13, decor ? Math.abs(x) <= 6 : x === 0);
     }
     lamp(scene, -5, 4.5, -7.5, '#bcd4ff', 12, 12); lamp(scene, 5, 4.5, -7.5, '#bcd4ff', 12, 12);
     return {
@@ -359,15 +396,39 @@ export default function ({ THEMES, registerProp }) {
     };
   };
   THEMES.lib_subway.indoor = true;
+  THEMES.lib_subway.models = (o) => (o.decor === false ? [] : METRO);
 
   // ---- 24-hour store: counter on the right, shelves left and back, the glass door front-left ----
   THEMES.lib_store24 = (scene, o = {}) => {
-    const W = 14, H = 4.4;
+    const W = 14, H = 4.4, decor = o.decor !== false;
     scene.background = new THREE.Color('#0d1018');
-    scene.add(new THREE.HemisphereLight('#f4f8ff', '#4a4640', o.dim ? 0.4 : 0.65));
-    box(scene, W, 0.1, 27, P.mat(P.marble(10), 5, 9, { color: '#8d949c' }), 0, -0.05, 5.5).castShadow = false;
-    const wall = P.mat(P.plaster(9, 190), 5, 1);
-    box(scene, W, H, 0.2, wall, 0, H / 2, -8.1); box(scene, W, H, 0.2, wall, 0, H / 2, 19);
+    scene.add(new THREE.HemisphereLight('#f4f8ff', '#4a4640', o.dim ? (decor ? 0.28 : 0.4) : decor ? 0.45 : 0.65));
+    box(scene, W, 0.1, 27, P.mat(P.marble(10), 5, 9, { color: decor ? '#5f6a7a' : '#8d949c' }), 0, -0.05, 5.5).castShadow = false;
+    const wall = P.mat(P.plaster(9, 190), 5, 1, decor ? { color: '#8fa8a6' } : {});
+    box(scene, W, H, 0.2, wall, 0, H / 2, 19);
+    if (!decor) box(scene, W, H, 0.2, wall, 0, H / 2, -8.1);
+    else {
+      // the back wall leaves a window open on the street: x -5.6 .. -1.3, y 1 .. 3
+      box(scene, 1.4, H, 0.2, wall, -6.3, H / 2, -8.1); box(scene, 8.3, H, 0.2, wall, 2.85, H / 2, -8.1);
+      box(scene, 4.3, 1, 0.2, wall, -3.45, 0.5, -8.1); box(scene, 4.3, H - 3, 0.2, wall, -3.45, (H + 3) / 2, -8.1);
+      const frame = group(scene, -3.45, 2, -7.98), alu = flat('#3b424d', { metalness: 0.6, roughness: 0.4 });
+      for (const y of [-1.02, 1.02]) box(frame, 4.45, 0.1, 0.14, alu, 0, y, 0);
+      for (const x of [-2.17, 0, 2.17]) box(frame, 0.1, 2.1, 0.14, alu, x, 0, 0);
+      // outside: a wet road, a parked car, a street lamp and dark buildings with a few lit windows
+      box(scene, 14, 0.1, 9, flat('#1b2030', { roughness: 0.25, metalness: 0.4 }), -3.5, -0.05, -12.8).castShadow = false;
+      const sky = new THREE.Mesh(new THREE.PlaneGeometry(30, 14), new THREE.MeshBasicMaterial({ color: '#16244a', toneMapped: false })); sky.position.set(-4, 5, -18); scene.add(sky);
+      const far = P.rand(5);
+      for (let i = 0; i < 8; i++) {
+        const x = -10 + i * 1.7, h = 2 + far() * 2.6;
+        box(scene, 1.6, h, 0.4, flat('#141a2e'), x, h / 2, -16.5);
+        for (let y = 0.7; y < h - 0.3; y += 0.55) for (const dx of [-0.4, 0.3]) if (far() < 0.28) box(scene, 0.22, 0.26, 0.02, glow('#ffc76a'), x + dx, y, -16.28);
+      }
+      extra(scene, 'car_sedan_19', -3.7, -10.3, { length: 4.6, color: '#8c2f3a' });
+      const pole = group(scene, -1.9, 0, -11.6);
+      cyl(pole, 0.05, 0.07, 3.3, flat('#2a2f3a', { metalness: 0.5 }), 0, 1.65, 0, 8);
+      mesh(pole, new THREE.SphereGeometry(0.16, 12, 10), glow('#ffd27a'), 0, 3.0, 0);
+      lamp(scene, -1.9, 2.9, -10.9, '#ffc97a', 24, 9);
+    }
     for (const s of [-1, 1]) box(scene, 0.2, H, 27.2, wall, s * (W / 2 + 0.1), H / 2, 5.5);
     box(scene, W, 0.1, 27, flat('#aeb4b8'), 0, H + 0.05, 5.5).castShadow = false;
     const colors = ['#d8452f', '#e9b23a', '#4a86c5', '#6f9a3a', '#c65f9a', '#e07a2f'];
@@ -384,7 +445,7 @@ export default function ({ THEMES, registerProp }) {
         }
       }
     };
-    shelf(-5.4, -3.5, 4, Math.PI / 2); shelf(-5.4, 1.5, 4, Math.PI / 2); shelf(-2.8, -5.2, 3.4, 0);
+    shelf(-5.4, -3.5, 4, Math.PI / 2); shelf(-5.4, 1.5, 4, Math.PI / 2); if (!decor) shelf(-2.8, -5.2, 3.4, 0);
     for (let i = 0; i < 4; i++) {                                                                  // fridges, back wall
       const g = group(scene, -0.2 + i * 1.55, 0, -7.6);
       box(g, 1.45, 3.0, 0.7, flat('#e6ebee', { metalness: 0.3 }), 0, 1.5, 0);
@@ -404,6 +465,13 @@ export default function ({ THEMES, registerProp }) {
     }
     const baskets = group(scene, -2.6, 0, -2.6);
     for (let k = 0; k < 4; k++) box(baskets, 0.7, 0.14, 0.5, flat('#c8303c'), 0, 0.1 + k * 0.16, 0);
+    if (decor) {
+      extra(scene, 'bx_boxes_02', -4.2, -6.6, { length: 1.1 });
+      extra(scene, 'bx_boxes_05', -1.6, -6.9, { length: 0.9 });
+      extra(scene, 'potted_plant_01', 5.6, -5.8, { length: 0.9 });
+      extra(scene, 'cs_prop_aframe_warning_sign', 1.5, -1.9, { length: 0.65, rot: -0.3 });
+      extra(scene, 'ic_trash_can_06', 5.0, 1.2, { length: 0.7 });
+    }
     const sign = group(scene, 4.6, 3.3, -8.0);
     label(sign, o.name || 'OPEN 24 HOURS', 3.6, 0.75, 0, 0, 0.02, { fg: '#ffffff', bg: '#1f7a6a' });
     const clock = group(scene, -3.2, 3.4, -7.98);
@@ -414,7 +482,7 @@ export default function ({ THEMES, registerProp }) {
     for (const [x, y] of [[-0.7, 2.3], [0.5, 1.9], [0.85, 2.6]]) mesh(door, new THREE.SphereGeometry(0.07, 8, 6), glow('#ffd77a'), x, y, 0.08);
     for (let x = -3.5; x <= 3.5; x += 3.5) for (const z of [-4, 2]) {
       box(group(scene, x, H - 0.02, z), 1.6, 0.06, 0.4, glow(o.dim ? '#97a0a8' : '#ffffff'), 0, 0, 0);
-      lamp(scene, x, H - 0.4, z, '#eef5ff', o.dim ? 2.5 : 4, 10, x === 0 && z === 2);
+      lamp(scene, x, H - 0.4, z, '#eef5ff', o.dim ? 2.5 : decor ? 5 : 4, decor ? 8 : 10, decor ? x === 0 : x === 0 && z === 2);
     }
     return {
       indoor: true,
@@ -422,4 +490,5 @@ export default function ({ THEMES, registerProp }) {
     };
   };
   THEMES.lib_store24.indoor = true;
+  THEMES.lib_store24.models = (o) => (o.decor === false ? [] : STORE);
 }

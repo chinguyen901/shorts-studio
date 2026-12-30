@@ -18,7 +18,11 @@ export const LEVEL_TONE: Record<Level, Tone> = { high: 'danger', warn: 'warning'
 export type Tone = 'neutral' | 'info' | 'violet' | 'warning' | 'danger' | 'success' | 'primary'
 
 export const THEMES = ['urban', 'countryside', 'trenches', 'ancient', 'medieval', 'desert', 'forest', 'snow', 'jungle', 'beach', 'east_asia', 'frontier', 'olympus', 'sea', 'interior']
-export const CITY_THEMES = ['lib_apartment_hall', 'lib_subway', 'lib_store24', 'urban', 'interior']
+export const CITY_THEMES = ['lib_apartment_hall', 'lib_subway', 'lib_store24', 'lib_home', 'lib_cartoon_street', 'lib_suburb', 'urban', 'interior']
+export const THEME_NAMES: Record<string, string> = {
+  lib_apartment_hall: 'Hành lang chung cư', lib_subway: 'Ga tàu điện', lib_store24: 'Cửa hàng 24 giờ', lib_home: 'Trong nhà',
+  lib_cartoon_street: 'Phố đêm', lib_suburb: 'Nhà ngoại ô', urban: 'Đô thị', interior: 'Phòng khác',
+}
 export const GENRES: [string, string][] = [['', 'Claude chọn theo cốt truyện'], ['mystery', 'Bí ẩn'], ['horror', 'Kinh dị'], ['comedy', 'Hài']]
 export const LENGTHS: Record<'in-city' | 'true', [number, string, string][]> = {
   'in-city': [[120, '~2 phút', '330–380'], [150, '~2,5 phút', '410–470'], [170, '~2 phút 50', '470–510']],

@@ -7,7 +7,7 @@ import { Button } from './ui/button'
 import { Field, Textarea, Select, Input, Check, Chip } from './ui/input'
 import { api, uploadSample, useStatus } from '@/lib/api'
 import { useQueryClient } from '@tanstack/react-query'
-import { THEMES, CITY_THEMES, GENRES, LENGTHS, TONES, PROVIDERS } from '@/lib/labels'
+import { THEMES, CITY_THEMES, THEME_NAMES, GENRES, LENGTHS, TONES, PROVIDERS } from '@/lib/labels'
 import { cn } from '@/lib/utils'
 import type { CreatePreset } from './ui-context'
 
@@ -116,7 +116,7 @@ export function CreateDialog({ open, preset, onClose }: { open: boolean; preset?
           </div>}
           {step === 2 && <div className="grid gap-3">
             <p className="text-[13px] text-muted-foreground">Chọn bối cảnh mong muốn, hoặc để trống cho Claude tự chọn theo câu chuyện.</p>
-            <div className="flex flex-wrap gap-2">{(city ? CITY_THEMES : THEMES).map(t => <Chip key={t} on={f.themes.includes(t)} onClick={() => set('themes', f.themes.includes(t) ? f.themes.filter(x => x !== t) : [...f.themes, t])}>{t}</Chip>)}</div>
+            <div className="flex flex-wrap gap-2">{(city ? CITY_THEMES : THEMES).map(t => <Chip key={t} on={f.themes.includes(t)} onClick={() => set('themes', f.themes.includes(t) ? f.themes.filter(x => x !== t) : [...f.themes, t])}>{THEME_NAMES[t] ?? t}</Chip>)}</div>
           </div>}
           {step === 3 && <div className="grid gap-4">
             <div className="rounded-lg border bg-muted/40 p-4 text-[13px] grid gap-1.5">

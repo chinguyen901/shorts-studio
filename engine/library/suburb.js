@@ -1,6 +1,7 @@
 // Outdoor story places in the look of the reference Shorts: clean shapes, saturated colours, a lawn that moves.
 //   lib_suburb          a suburban front yard: the house (+z front) behind the action, picket fences, lawn, driveway
 //                       and a parked car, neighbours, trees. {night, snow, lights, color, car: false | "#hex"}
+//   both take "mood": "horror": a dark foggy night, most windows out, lamps that stutter
 //   lib_cartoon_street  a city pavement with a road, shops across it, parked and passing cars. {night, traffic: false}
 // Models come from scripts/import_pack.py (ids "ic_", "ks_"); without them the sets build simple stand-ins.
 import * as THREE from 'three';
@@ -9,7 +10,21 @@ import { canvasTex, groundTex, rng } from '../src/core/textures.js';
 import { modelInstance, ASSETS } from '../src/core/assets.js';
 import { addFx } from '../src/core/fx.js';
 
-const isNight = (o) => !!o.night || /night|blue_hour|dusk/.test(o.sky || '');
+const isHorror = (o) => o.mood === 'horror';
+const isNight = (o) => !!o.night || isHorror(o) || /night|blue_hour|dusk/.test(o.sky || '');
+
+/** horror nights: fog closes in and the lamps stutter. The same picture every render: it comes from the time. */
+const noise = (x) => { const v = Math.sin(x * 127.1) * 43758.5453; return v - Math.floor(v); };
+function haunt(scene, lamps) {
+  scene.fog = new THREE.Fog('#1b2748', 14, 80);
+  return (t) => lamps.forEach(({ l, power }, i) => {
+    const burst = noise(Math.floor(t * 0.9 + i * 5) + i) < 0.3;
+    l.intensity = power * (burst && noise(Math.floor(t * 11 + i * 37)) < 0.55 ? 0.12 : 1);
+  });
+}
+
+// the car pack (scripts/import_blend.py, ids "car_"); the city pack's car stands in without it
+const carOr = (PROPS, color) => () => modelInstance('ic_car_06', { color }) || PROPS.car({ color });
 
 /** a group the board counts as one object of set dressing */
 function group(scene, x = 0, y = 0, z = 0, rotY = 0) {
@@ -170,7 +185,7 @@ const SUBURB_HOUSES = ['ks_building_type_a', 'ks_building_type_c', 'ks_building_
 
 export default async function ({ THEMES, PROPS }) {
   THEMES.lib_suburb = (scene, o = {}) => {
-    const night = isNight(o), snow = !!o.snow, lights = o.lights ?? night;
+    const night = isNight(o), horror = isHorror(o), snow = !!o.snow, lights = o.lights ?? (night && !horror), lampList = [];
     { const m = mesh(scene, new THREE.PlaneGeometry(900, 900), flat(snow ? '#e4ecfb' : '#63ad3f', { roughness: 1 })); m.rotation.x = -Math.PI / 2; m.castShadow = false; }   // plain snow, or green under the blades
     const pathMat = snow ? flat('#c9d6ee') : paving(2, 8);
     slab(scene, 0, -2, 2.2, 8.4, pathMat);                                              // walk up to the door
@@ -179,10 +194,10 @@ export default async function ({ THEMES, PROPS }) {
     slab(scene, 0, 14, 200, 8, flat(snow ? '#8f9bb8' : '#5b6070'), 0.015);              // street
     // the story's house, then the neighbours (pack houses when imported)
     const hero = group(scene, -0.3, 0, -9);
-    hero.add(makeHouse({ color: o.color || '#6fbfd6', lit: night, snow, lights }));
+    hero.add(makeHouse({ color: o.color || '#6fbfd6', lit: night && !horror, snow, lights }));
     [[-12.5, -8.5, 0.12, '#f2c265', '#8a4f3d', '#3f7a5a'], [12.5, -9.5, -0.1, '#e98a78', '#4b5f7d', '#3b5c9a'],
      [-13, 22, Math.PI, '#b9a3dd', '#5a4a6e', '#d8503f'], [1, 23, Math.PI, '#9ccf8a', '#7a4a3a', '#3b5c9a'], [15, 22, Math.PI, '#f0dca0', '#8a4f3d', '#3f7a5a']]
-      .forEach(([x, z, rot, color, roof, door], i) => place(scene, SUBURB_HOUSES[i], x, z, { rot, length: 8, fallback: () => makeHouse({ w: 6.4, d: 5, h: 5, color, roof, door, lit: night && i % 2 === 0, snow, lights: lights && i % 2 === 1, seed: i }) }));
+      .forEach(([x, z, rot, color, roof, door], i) => place(scene, SUBURB_HOUSES[i], x, z, { rot, length: 8, night: night && (!horror || i === 1), fallback: () => makeHouse({ w: 6.4, d: 5, h: 5, color, roof, door, lit: night && (horror ? i === 1 : i % 2 === 0), snow, lights: lights && i % 2 === 1, seed: i }) }));
     for (const x of [-1.75, 1.15]) {                                                        // flower pots by the door
       const g = group(scene, x, 0, -5.45);
       cyl(g, 0.24, 0.17, 0.42, flat('#c8643c'), 0, 0.21, 0);
@@ -204,7 +219,7 @@ export default async function ({ THEMES, PROPS }) {
     cyl(mail, 0.06, 0.07, 1.1, flat('#6a4a32'), 0, 0.55, 0, 8); box(mail, 0.42, 0.36, 0.62, flat('#2f7fd0', { roughness: 0.45, metalness: 0.2 }), 0, 1.25, 0); box(mail, 0.05, 0.34, 0.08, flat('#e03b30'), 0.25, 1.45, 0.1);
     if (o.car !== false) {
       const color = typeof o.car === 'string' ? o.car : '#f2b134';
-      place(scene, 'ic_car_06', 6.4, -1.6, { rot: -Math.PI / 2, color, fallback: () => PROPS.car({ color }) });
+      place(scene, 'car_sedan_12', 6.4, -1.6, { rot: -Math.PI / 2, color, fallback: carOr(PROPS, color) });
     }
     const ups = [];
     if (snow) {
@@ -227,24 +242,27 @@ export default async function ({ THEMES, PROPS }) {
     }
     if (night) {
       for (const [x, y, z, power] of [[-0.3, 2.6, -6.6, 5], [-3.6, 2.2, -4.8, 4], [3.2, 2.6, 1.5, 6]]) {
-        const l = new THREE.PointLight('#ffbf6e', power, 11, 1.6); l.position.set(x, y, z); scene.add(l);
+        const l = new THREE.PointLight('#ffbf6e', horror ? power * 0.7 : power, 11, 1.6); l.position.set(x, y, z); scene.add(l); lampList.push({ l, power: l.intensity });
       }
     }
+    if (horror) ups.push(haunt(scene, lampList));
     return {
+      ...(horror && { exposure: 1.05, charLight: 0.55 }),
       anchors: { lawn: [0, 0, 0], path: [0, 0, 2.5], porch: [-0.3, 0, -5.2], wall: [-2.6, 0, -5.6], driveway: [5.6, 0, 1.5], car: [6.4, 0, -1.6], gate: [0, 0, 6.6], mailbox: [-2.1, 0, 7.2] },
       update: (t, cam) => ups.forEach(u => u(t, cam)),
     };
   };
-  THEMES.lib_suburb.sky = (o) => (o.night ? 'blue_hour' : 'clear_day');
-  THEMES.lib_suburb.grade = (o) => ({ preset: isNight(o) ? 'vivid_night' : 'vivid' });
-  THEMES.lib_suburb.models = ['ic_car_06', ...SUBURB_HOUSES];
+  THEMES.lib_suburb.sky = (o) => (isHorror(o) ? 'night_lit' : o.night ? 'blue_hour' : 'clear_day');
+  THEMES.lib_suburb.grade = (o) => ({ preset: isHorror(o) ? 'night' : isNight(o) ? 'vivid_night' : 'vivid' });
+  THEMES.lib_suburb.models = ['car_sedan_12', 'ic_car_06', ...SUBURB_HOUSES];
 
   const SHOPS = ['ic_eco_building_terrace', 'ic_eco_building_grid', 'ic_regular_building_twisted_tower_large', 'ic_eco_building_slope'];
-  const CARS = ['ic_car_06', 'ic_car_13', 'ic_car_16', 'ic_car_19', 'ic_van'];
+  const CARS = ['car_sedan_04', 'car_sedan_09', 'car_sedan_19', 'car_sedan_11'], PASSING = 'car_sedan_13';
+  const WORKS = ['cs_prop_traffic_cone', 'cs_prop_safety_barricade_fence', 'cs_prop_beacon_warning_light'];
   const PAINT = ['#e4463a', '#2f8fe0', '#f2b134', '#f2f2ee', '#3aa66b'];
 
   THEMES.lib_cartoon_street = (scene, o = {}) => {
-    const night = isNight(o);
+    const night = isNight(o), horror = isHorror(o), lampList = [];
     ground(scene, 'asphalt', 900, 225, '#8f95a8');
     const walk = paving(44, 6, '#c9c6c4');
     const kerb = flat('#e7e2d8');
@@ -252,12 +270,16 @@ export default async function ({ THEMES, PROPS }) {
     box(scene, 80, 0.16, 8, walk, 0, -0.06, -19); box(scene, 80, 0.2, 0.3, kerb, 0, -0.04, -15.0);     // the far pavement
     for (let x = -38; x <= 38; x += 3.6) slab(scene, x, -10, 1.8, 0.18, flat('#f4f1e6'), 0.012);
     const fallbackShop = (i) => () => PROPS.house({ w: 8, d: 10, h: 10 + (i % 3) * 3, style: ['cream', 'teal', 'brick', 'beige'][i % 4], roof: 'flat', door: false, timber: false, seed: i + 4 });
-    [[-23, 13], [-8, 14], [8, 13], [23, 14]].forEach(([x, len], i) => place(scene, SHOPS[i], x, -30, { length: len, night, fallback: fallbackShop(i) }));
-    [[-24, 6, 1], [24, 6, 2]].forEach(([x, z, i]) => place(scene, SHOPS[i], x, z, { length: 12, night, rot: x < 0 ? Math.PI / 2 : -Math.PI / 2, fallback: fallbackShop(i) }));
+    [[-23, 13], [-8, 14], [8, 13], [23, 14]].forEach(([x, len], i) => place(scene, SHOPS[i], x, -30, { length: len, night: night && (!horror || i === 1), fallback: fallbackShop(i) }));
+    [[-24, 6, 1], [24, 6, 2]].forEach(([x, z, i]) => place(scene, SHOPS[i], x, z, { length: 12, night: night && !horror, rot: x < 0 ? Math.PI / 2 : -Math.PI / 2, fallback: fallbackShop(i) }));
     // parked along both kerbs, one car passing on the far lane
     [[-9, -6.6, 0, 0], [8.5, -6.6, 0, 1], [-4, -13.4, Math.PI, 2], [14, -13.4, Math.PI, 4]].forEach(([x, z, rot, i]) =>
-      place(scene, CARS[i], x, z, { rot, color: CARS[i] === 'ic_van' ? undefined : PAINT[i], fallback: () => PROPS.car({ color: PAINT[i] }) }));
-    const passing = o.traffic === false ? null : place(scene, 'ic_car_16', -30, -9, { color: PAINT[3], fallback: () => PROPS.car({ color: PAINT[3] }) });
+      place(scene, CARS[i], x, z, { rot, color: PAINT[i], fallback: carOr(PROPS, PAINT[i]) }));
+    const passing = o.traffic === false || horror ? null : place(scene, PASSING, -30, -9, { color: PAINT[3], fallback: carOr(PROPS, PAINT[3]) });
+    // road works at the kerb
+    place(scene, WORKS[1], 1.9, -5.7, { fallback: () => null });
+    for (const x of [0.3, 3.5]) place(scene, WORKS[0], x, -5.6, { fallback: () => null });
+    place(scene, WORKS[2], -1.1, -5.7, { fallback: () => null });
     place(scene, 'ic_traffic_light_001', 5.4, -5.4, { rot: Math.PI, fallback: () => PROPS.traffic_light() });
     place(scene, 'ic_bus_stop_02', -5.6, -4.1, { fallback: () => PROPS.bench() });
     place(scene, 'ic_trash_can_06', 4.4, -4.3, { fallback: () => PROPS.trash_can() });
@@ -267,7 +289,7 @@ export default async function ({ THEMES, PROPS }) {
       const g = group(scene, x, 0, -4.6);
       cyl(g, 0.07, 0.11, 4.6, flat('#343a48', { metalness: 0.5 }), 0, 2.3, 0, 10);
       mesh(g, new THREE.SphereGeometry(0.24, 14, 10), flat('#fff2c8', { emissive: '#ffd27a', emissiveIntensity: night ? 3 : 0.15 }), 0, 4.75, 0);
-      if (night) { const l = new THREE.PointLight('#ffc97a', 26, 14, 1.5); l.position.set(0, 4.6, 0.3); g.add(l); }
+      if (night) { const l = new THREE.PointLight('#ffc97a', 26, 14, 1.5); l.position.set(0, 4.6, 0.3); g.add(l); lampList.push({ l, power: 26 }); }
     }
     for (const x of [-3.1, 3.1]) {                                                         // planters behind the action
       const g = group(scene, x, 0, -3.6);
@@ -276,12 +298,14 @@ export default async function ({ THEMES, PROPS }) {
     }
     for (const [x, z] of [[-2.2, -16.5], [5, -16.5], [-12, -5.6]]) tree(scene, x, z, 0.9, false, Math.abs(Math.round(x)) + 1);
     place(scene, 'ic_billboard_4x1_03', 0, -19.5, { length: 7, fallback: () => null });
+    const flickerLamps = horror ? haunt(scene, lampList) : null;
     return {
+      ...(horror && { exposure: 1.05, charLight: 0.55 }),
       anchors: { pavement: [0, 0, 0], kerb: [0, 0, -4.2], road: [0, 0, -9], bus_stop: [-5.6, 0, -3], shop: [-8, 0, -18], near_end: [0, 0, 4] },
-      update: (t) => { if (passing) passing.position.x = ((t * 7 + 12) % 70) - 35; },
+      update: (t) => { if (passing) passing.position.x = ((t * 7 + 12) % 70) - 35; flickerLamps?.(t); },
     };
   };
   THEMES.lib_cartoon_street.sky = THEMES.lib_suburb.sky;
   THEMES.lib_cartoon_street.grade = THEMES.lib_suburb.grade;
-  THEMES.lib_cartoon_street.models = [...SHOPS, ...CARS, 'ic_traffic_light_001', 'ic_bus_stop_02', 'ic_trash_can_06', 'ic_fountain_03', 'ic_bush_06', 'ic_billboard_4x1_03'];
+  THEMES.lib_cartoon_street.models = [...SHOPS, ...CARS, PASSING, ...WORKS, 'ic_car_06', 'ic_traffic_light_001', 'ic_bus_stop_02', 'ic_trash_can_06', 'ic_fountain_03', 'ic_bush_06', 'ic_billboard_4x1_03'];
 }

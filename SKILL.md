@@ -39,7 +39,8 @@ of this file:
 - **Light:** night. "Bright and warm / no dark shots" is replaced by "readable": faces lit, warm lamps near the action.
   The board's `dark` limit and the pace limits follow the genre.
 - **Ending:** follows the genre; a mystery or horror episode does not end on a joke.
-- **Sets:** `lib_apartment_hall`, `lib_subway`, `lib_store24`, then `urban` night and `interior`.
+- **Sets:** `lib_apartment_hall`, `lib_subway`, `lib_store24`, `lib_home`, `lib_cartoon_street`, `lib_suburb` (at night),
+  then `urban` night and `interior`; see the places table of the profile.
 
 The shot rules, camera, casting, props that change and keep their state, and the review steps still apply.
 The rest of this file describes the 60-70 s true-story format.
