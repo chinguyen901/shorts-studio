@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { facialHair, hat, outfit, item } from './draw.js';
-import { face, headShape, hairBack, hairFront, EXPR, sf, ln, INK, CX, CY, R, shade } from './face.js';
+import { face, headShape, hairBack, hairFront, EXPR, sf, ln, INK, CX, CY, R, shade, hose, hasVolume, setVolume } from './face.js';
 import * as CH from './chibi.js';
 export { EXPR };
 
@@ -61,7 +61,7 @@ function armPoints(side, st, M) {
   return [sh, e, [e[0] + side * Math.sin(a[1]) * FA, e[1] + Math.cos(a[1]) * FA]];
 }
 function drawArm(g, p, skin, sleeve, fist) {
-  ln(g, p, 17, INK); ln(g, p, 9, sleeve);
+  hose(g, p, 17, INK); hose(g, p, 9, sleeve);
   g.beginPath(); g.arc(p[2][0], p[2][1], fist ? 19 : 16, 0, 7); sf(g, skin, 7);
 }
 function drawLeg(g, side, st, M, color, shoe) {
@@ -76,7 +76,7 @@ function drawLeg(g, side, st, M, color, shoe) {
   if (st.sit && !(side < 0 ? st.footL : st.footR)) { knee = [hip[0] + side * 26, hip[1] + 34]; foot = [knee[0] + side * 6, Math.max(knee[1] + 60, foot[1])]; }
   else { const r = ik(hip, foot, chibi ? CH.TH : TH, chibi ? CH.SN : SN, side < 0 ? 1 : -1); knee = r[0]; foot = r[1]; if (L.bend) knee = [knee[0] + side * L.bend * 30, knee[1]]; }
   if (chibi) { CH.leg(g, [hip, knee, foot], color); CH.sneaker(g, foot[0], foot[1], side, shoe); return; }
-  ln(g, [hip, knee, foot], 15, color || INK);
+  hose(g, [hip, knee, foot], 15, color || INK);
   g.beginPath(); g.ellipse(foot[0] + side * 14, foot[1], 34, 15, 0, 0, 7); sf(g, shoe);
 }
 
@@ -90,7 +90,7 @@ function drawSideLeg(g, side, st, M, color, shoe) {
   const col = far ? '#3a3640' : (color || INK);
   const toe = (st.toe?.[far ? 0 : 1]) || 0;
   if (st.chibi) { CH.leg(g, [hip, knee, f], far ? '#201f27' : color); CH.sneaker(g, f[0], f[1], d, shoe, toe * d); return; }
-  ln(g, [hip, knee, f], 15, col);
+  hose(g, [hip, knee, f], 15, col);
   g.save(); g.translate(f[0], f[1]); g.rotate(toe * d); g.beginPath(); g.ellipse(d * 16, 0, 36, 14, 0, 0, 7); sf(g, far ? '#2e2c33' : shoe); g.restore();
 }
 
@@ -184,7 +184,9 @@ export function paint(g, look, st, t = 0, sway = 0) {
   if (st.sideDir) g.restore();
   signatureBody(g, look);
   // soft side shading on the torso
-  g.save(); g.beginPath(); g.roundRect(168, 395, 176, 330, 70); g.clip(); const sg = g.createLinearGradient(200, 0, 344, 0); sg.addColorStop(0, 'rgba(0,0,0,0)'); sg.addColorStop(0.6, 'rgba(0,0,0,0)'); sg.addColorStop(1, 'rgba(20,10,40,0.22)'); g.fillStyle = sg; g.fillRect(160, 390, 200, 340); g.restore();
+  g.save(); g.beginPath(); g.roundRect(168, 395, 176, 330, 70); g.clip(); const sg = g.createLinearGradient(200, 0, 344, 0); sg.addColorStop(0, 'rgba(0,0,0,0)'); sg.addColorStop(0.6, 'rgba(0,0,0,0)'); sg.addColorStop(1, hasVolume() ? 'rgba(20,10,40,0.36)' : 'rgba(20,10,40,0.22)'); g.fillStyle = sg; g.fillRect(160, 390, 200, 340);
+  if (hasVolume()) { const hg = g.createLinearGradient(178, 0, 250, 0); hg.addColorStop(0, 'rgba(255,255,255,0.28)'); hg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = hg; g.fillRect(168, 395, 90, 330); }
+  g.restore();
   const armsAt = (side) => {
     const now = armPoints(side, st, M);
     if (!st.prev) return now;
@@ -414,12 +416,12 @@ export class Actor {
     this.tex = new THREE.CanvasTexture(this.c); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 4;
     const geo = new THREE.PlaneGeometry(height * W / 1024, height); geo.translate(0, height / 2, 0);
     // lit card: mostly self-lit (flat cartoon look) but it darkens in shadow and warms in sunlight, so characters sit in the scene
-    const flat = a.flat ?? 0.74; this.flat = flat;
-    this.mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: this.tex, color: new THREE.Color(0.24, 0.24, 0.24), emissive: '#ffffff', emissiveMap: this.tex, emissiveIntensity: flat,
+    const flat = a.flat ?? (hasVolume() ? 0.68 : 0.74); this.flat = flat;
+    this.mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: this.tex, color: new THREE.Color().setScalar(hasVolume() ? 0.32 : 0.24), emissive: '#ffffff', emissiveMap: this.tex, emissiveIntensity: flat,
       roughness: 1, metalness: 0, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, envMapIntensity: 0.25 }));
     this.mesh.receiveShadow = a.receiveShadow !== false;
     this.h = height; this.mesh.castShadow = true; this.mesh.userData.cutout = true;
-    this.mesh.onBeforeRender = (rr, sc, cam, geo, mat) => { if (mat === this.mesh.material) { const gn = sc.userData.charLight ?? 1; mat.color.setScalar(0.24 * gn); mat.emissiveIntensity = this.flat * (sc.userData.charFlat ?? 1); } if (mat.userData?.cutoutAware) { mat.uniforms.uMap.value = this.tex; mat.uniforms.uUseMap.value = 1; mat.uniformsNeedUpdate = true; } };
+    this.mesh.onBeforeRender = (rr, sc, cam, geo, mat) => { if (mat === this.mesh.material) { const gn = sc.userData.charLight ?? 1; mat.color.setScalar((hasVolume() ? 0.32 : 0.24) * gn); mat.emissiveIntensity = this.flat * (sc.userData.charFlat ?? 1); } if (mat.userData?.cutoutAware) { mat.uniforms.uMap.value = this.tex; mat.uniforms.uUseMap.value = 1; mat.uniformsNeedUpdate = true; } };
     this.mesh.onAfterRender = (rr, sc, cam, geo, mat) => { if (mat.userData?.cutoutAware) { mat.uniforms.uUseMap.value = 0; mat.uniformsNeedUpdate = true; } };
     this.mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: this.tex, alphaTest: 0.5 });
   }

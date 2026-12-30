@@ -34,3 +34,6 @@ __pycache__/
 *.pyc
 .DS_Store
 Thumbs.db
+
+# Model packs you downloaded (scripts/import_pack.py). Their licences may forbid sharing the files.
+model/

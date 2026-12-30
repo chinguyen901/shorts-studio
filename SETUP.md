@@ -58,6 +58,10 @@ Mở terminal mới, gõ `claude`, đăng nhập một lần.
 
 Không chép `voice_paths.json`: setup tự tạo cho từng máy.
 
+Trên máy hiện tại, dữ liệu thật nằm ở `D:\MediaRiskStudio`; `C:\Users\nqchi\MediaRiskStudio` chỉ là junction trỏ sang đó
+(chép từ thư mục ở D, và đừng xóa nó). Muốn làm vậy trên máy mới: chuyển thư mục sang ổ khác rồi chạy
+`cmd /c mklink /J "%USERPROFILE%\MediaRiskStudio" D:\MediaRiskStudio`.
+
 ### 5. Đặt biến môi trường
 Start → **Edit environment variables for your account** → **New**.
 

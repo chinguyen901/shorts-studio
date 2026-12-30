@@ -10,6 +10,9 @@ export const SKIES = {
   night:    { hor: '#1d2a5c', mid: '#111a40', zen: '#070b1f', sun: '#9fb4ff', sunI: 0.9, hemiS: '#4a5fa8', hemiG: '#1c1626', hemiI: 0.75, elev: 55, az: -120, fog: '#141c3a', fogNear: 60, fogFar: 300, exposure: 1.15, stars: true },
   // readable night: brighter moon key + cool rim from behind so faces and silhouettes separate from the dark
   night_lit: { hor: '#2a3a78', mid: '#18245a', zen: '#0a1030', sun: '#b8ccff', sunI: 1.7, hemiS: '#6a82d0', hemiG: '#2a2238', hemiI: 1.25, elev: 50, az: -120, fog: '#1c2650', fogNear: 70, fogFar: 320, exposure: 1.4, stars: true, rim: 1.6, rimColor: '#9fc4ff' },
+  // the look of the reference Shorts: a clean saturated sky by day, and a bright blue evening that makes warm windows pop
+  clear_day: { hor: '#bfe0ff', mid: '#5fa6f2', zen: '#1f63cf', sun: '#fff1d6', sunI: 3.3, hemiS: '#b4d2ff', hemiG: '#6f7f5a', hemiI: 1.15, elev: 42, az: 55, fog: '#cfe4fb', fogNear: 170, fogFar: 620, exposure: 1.0 },
+  blue_hour: { hor: '#7f8fd8', mid: '#3a55ac', zen: '#152a6e', sun: '#cfdcff', sunI: 1.35, hemiS: '#7f98e8', hemiG: '#3f3c60', hemiI: 1.15, elev: 36, az: 60, fog: '#4d5fa8', fogNear: 90, fogFar: 380, exposure: 1.1, stars: true, rim: 1.1, rimColor: '#ffc98a' },
   overcast: { hor: '#d6d9dd', mid: '#b9bec6', zen: '#9aa1ad', sun: '#f0f0f0', sunI: 1.3, hemiS: '#d0d6e0', hemiG: '#7d7a78', hemiI: 1.9, elev: 60, az: -140, fog: '#c9ccd1', fogNear: 60, fogFar: 330, exposure: 1.05 },
   storm:    { hor: '#6b6f7a', mid: '#4a4e5a', zen: '#2c2f38', sun: '#b8c4dd', sunI: 0.9, hemiS: '#7c86a0', hemiG: '#3a3640', hemiI: 1.4, elev: 60, az: -140, fog: '#555a66', fogNear: 30, fogFar: 220, exposure: 1.1 },
   heaven:   { hor: '#fff1cf', mid: '#ffd98f', zen: '#f3a95f', sun: '#fff0c8', sunI: 3.0, hemiS: '#fff2d6', hemiG: '#d8a878', hemiI: 1.6, elev: 38, az: -120, fog: '#ffe9c4', fogNear: 90, fogFar: 520, exposure: 1.0 },

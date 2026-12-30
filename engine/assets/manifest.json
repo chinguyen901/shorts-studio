@@ -408,6 +408,1268 @@
    "rot": 90,
    "credit": "Poly Haven drawer_cabinet (CC0)",
    "license": "CC0"
+  },
+  "ic_billboard_2x1_03": {
+   "src": "packs/ithappy_city/meshes/billboards/billboard_2x1_03.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "ic_billboard_2x1_05": {
+   "src": "packs/ithappy_city/meshes/billboards/billboard_2x1_05.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "ic_billboard_4x1_03": {
+   "src": "packs/ithappy_city/meshes/billboards/billboard_4x1_03.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free",
+   "parts": [
+    {
+     "src": "packs/ithappy_city/meshes/billboards/billboard_4x1_03_line.glb",
+     "at": [
+      0.0001,
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  "ic_billboard_4x1_04": {
+   "src": "packs/ithappy_city/meshes/billboards/billboard_4x1_04.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free",
+   "parts": [
+    {
+     "src": "packs/ithappy_city/meshes/billboards/billboard_4x1_04_line.glb",
+     "at": [
+      0.0001,
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  "ic_signboard_01": {
+   "src": "packs/ithappy_city/meshes/billboards/signboard_01.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "ic_eco_building_grid": {
+   "src": "packs/ithappy_city/meshes/buildings/eco_building_grid.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free",
+   "parts": [
+    {
+     "src": "packs/ithappy_city/meshes/buildings/eco_building_grid_night_light.glb",
+     "at": [
+      0.0001,
+      0.0,
+      0.0
+     ],
+     "night": true
+    }
+   ]
+  },
+  "ic_eco_building_slope": {
+   "src": "packs/ithappy_city/meshes/buildings/eco_building_slope.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "ic_eco_building_terrace": {
+   "src": "packs/ithappy_city/meshes/buildings/eco_building_terrace.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free",
+   "parts": [
+    {
+     "src": "packs/ithappy_city/meshes/buildings/eco_building_terrace_night_light.glb",
+     "at": [
+      0.0001,
+      0.0,
+      0.0
+     ],
+     "night": true
+    }
+   ]
+  },
+  "ic_regular_building_twisted_tower_large": {
+   "src": "packs/ithappy_city/meshes/buildings/regular_building_twisted_tower_large.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free",
+   "parts": [
+    {
+     "src": "packs/ithappy_city/meshes/buildings/regular_building_twisted_tower_large_night_light.glb",
+     "at": [
+      -0.0001,
+      0.0,
+      0.0
+     ],
+     "night": true
+    }
+   ]
+  },
+  "ic_car_06": {
+   "src": "packs/ithappy_city/meshes/cars/car_06.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free",
+   "front": "+z",
+   "parts": [
+    {
+     "src": "packs/ithappy_city/meshes/cars/car_06_wheel_front_left.glb",
+     "at": [
+      0.8459,
+      0.4,
+      1.1006
+     ],
+     "name": "wheel_fl"
+    },
+    {
+     "src": "packs/ithappy_city/meshes/cars/car_06_wheel_front_right.glb",
+     "at": [
+      -0.8458,
+      0.4,
+      1.1006
+     ],
+     "name": "wheel_fr"
+    },
+    {
+     "src": "packs/ithappy_city/meshes/cars/car_06_wheel_rear_left.glb",
+     "at": [
+      0.8459,
+      0.4,
+      -1.1006
+     ],
+     "name": "wheel_rl"
+    },
+    {
+     "src": "packs/ithappy_city/meshes/cars/car_06_wheel_rear_right.glb",
+     "at": [
+      -0.8458,
+      0.4,
+      -1.1006
+     ],
+     "name": "wheel_rr"
+    }
+   ]
+  },
+  "ic_car_13": {
+   "src": "packs/ithappy_city/meshes/cars/car_13.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free",
+   "front": "+z",
+   "parts": [
+    {
+     "src": "packs/ithappy_city/meshes/cars/car_13_spoiler.glb",
+     "at": [
+      -0.0001,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "src": "packs/ithappy_city/meshes/cars/car_13_wheel_front_left.glb",
+     "at": [
+      0.8458,
+      0.4,
+      1.2239
+     ],
+     "name": "wheel_fl"
+    },
+    {
+     "src": "packs/ithappy_city/meshes/cars/car_13_wheel_front_right.glb",
+     "at": [
+      -0.8459,
+      0.4,
+      1.2239
+     ],
+     "name": "wheel_fr"
+    },
+    {
+     "src": "packs/ithappy_city/meshes/cars/car_13_wheel_rear_left.glb",
+     "at": [
+      0.8458,
+      0.4,
+      -1.224
+     ],
+     "name": "wheel_rl"
+    },
+    {
+     "src": "packs/ithappy_city/meshes/cars/car_13_wheel_rear_right.glb",
+     "at": [
+      -0.8459,
+      0.4,
+      -1.224
+     ],
+     "name": "wheel_rr"
+    }
+   ]
+  },
+  "ic_car_16": {
+   "src": "packs/ithappy_city/meshes/cars/car_16.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free",
+   "front": "+z",
+   "parts": [
+    {
+     "src": "packs/ithappy_city/meshes/cars/car_16_wheel_front_left.glb",
+     "at": [
+      0.8458,
+      0.4,
+      1.224
+     ],
+     "name": "wheel_fl"
+    },
+    {
+     "src": "packs/ithappy_city/meshes/cars/car_16_wheel_front_right.glb",
+     "at": [
+      -0.8458,
+      0.4,
+      1.224
+     ],
+     "name": "wheel_fr"
+    },
+    {
+     "src": "packs/ithappy_city/meshes/cars/car_16_wheel_rear_left.glb",
+     "at": [
+      0.8458,
+      0.4,
+      -1.2239
+     ],
+     "name": "wheel_rl"
+    },
+    {
+     "src": "packs/ithappy_city/meshes/cars/car_16_wheel_rear_right.glb",
+     "at": [
+      -0.8458,
+      0.4,
+      -1.2239
+     ],
+     "name": "wheel_rr"
+    }
+   ]
+  },
+  "ic_car_19": {
+   "src": "packs/ithappy_city/meshes/cars/car_19.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free",
+   "front": "+z",
+   "parts": [
+    {
+     "src": "packs/ithappy_city/meshes/cars/car_19_wheel_front_left.glb",
+     "at": [
+      0.7394,
+      0.4,
+      1.1063
+     ],
+     "name": "wheel_fl"
+    },
+    {
+     "src": "packs/ithappy_city/meshes/cars/car_19_wheel_front_right.glb",
+     "at": [
+      -0.7386,
+      0.4,
+      1.1063
+     ],
+     "name": "wheel_fr"
+    },
+    {
+     "src": "packs/ithappy_city/meshes/cars/car_19_wheel_rear_left.glb",
+     "at": [
+      0.7394,
+      0.4,
+      -1.1063
+     ],
+     "name": "wheel_rl"
+    },
+    {
+     "src": "packs/ithappy_city/meshes/cars/car_19_wheel_rear_right.glb",
+     "at": [
+      -0.7386,
+      0.4,
+      -1.1063
+     ],
+     "name": "wheel_rr"
+    }
+   ]
+  },
+  "ic_futuristic_car_1": {
+   "src": "packs/ithappy_city/meshes/cars/futuristic_car_1.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free",
+   "front": "+z",
+   "parts": [
+    {
+     "src": "packs/ithappy_city/meshes/cars/futuristic_car_1_wheel_front_left.glb",
+     "at": [
+      1.0317,
+      0.4,
+      1.4104
+     ],
+     "name": "wheel_fl"
+    },
+    {
+     "src": "packs/ithappy_city/meshes/cars/futuristic_car_1_wheel_front_right.glb",
+     "at": [
+      -1.0315,
+      0.4,
+      1.4104
+     ],
+     "name": "wheel_fr"
+    },
+    {
+     "src": "packs/ithappy_city/meshes/cars/futuristic_car_1_wheel_rear_left.glb",
+     "at": [
+      1.0317,
+      0.4,
+      -1.4104
+     ],
+     "name": "wheel_rl"
+    },
+    {
+     "src": "packs/ithappy_city/meshes/cars/futuristic_car_1_wheel_rear_right.glb",
+     "at": [
+      -1.0315,
+      0.4,
+      -1.4104
+     ],
+     "name": "wheel_rr"
+    }
+   ]
+  },
+  "ic_van": {
+   "src": "packs/ithappy_city/meshes/cars/van.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free",
+   "front": "+z",
+   "parts": [
+    {
+     "src": "packs/ithappy_city/meshes/cars/van_wheel_front_left.glb",
+     "at": [
+      0.9228,
+      0.4,
+      1.4015
+     ],
+     "name": "wheel_fl"
+    },
+    {
+     "src": "packs/ithappy_city/meshes/cars/van_wheel_front_right.glb",
+     "at": [
+      -0.9229,
+      0.4,
+      1.4015
+     ],
+     "name": "wheel_fr"
+    },
+    {
+     "src": "packs/ithappy_city/meshes/cars/van_wheel_rear_left.glb",
+     "at": [
+      0.9228,
+      0.4,
+      -1.4015
+     ],
+     "name": "wheel_rl"
+    },
+    {
+     "src": "packs/ithappy_city/meshes/cars/van_wheel_rear_right.glb",
+     "at": [
+      -0.9229,
+      0.4,
+      -1.4015
+     ],
+     "name": "wheel_rr"
+    }
+   ]
+  },
+  "ic_bus_stop_02": {
+   "src": "packs/ithappy_city/meshes/props/bus_stop_02.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "ic_fountain_03": {
+   "src": "packs/ithappy_city/meshes/props/fountain_03.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "ic_graffiti_03": {
+   "src": "packs/ithappy_city/meshes/props/graffiti_03.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "ic_spotlight_01": {
+   "src": "packs/ithappy_city/meshes/props/spotlight_01.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "ic_spotlight_02": {
+   "src": "packs/ithappy_city/meshes/props/spotlight_02.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "ic_traffic_light_001": {
+   "src": "packs/ithappy_city/meshes/props/traffic_light_001.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "ic_traffic_light_002": {
+   "src": "packs/ithappy_city/meshes/props/traffic_light_002.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "ic_traffic_light_003": {
+   "src": "packs/ithappy_city/meshes/props/traffic_light_003.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "ic_trash_02": {
+   "src": "packs/ithappy_city/meshes/props/trash_02.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "ic_trash_03": {
+   "src": "packs/ithappy_city/meshes/props/trash_03.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "ic_trash_04": {
+   "src": "packs/ithappy_city/meshes/props/trash_04.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "ic_trash_05": {
+   "src": "packs/ithappy_city/meshes/props/trash_05.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "ic_trash_06": {
+   "src": "packs/ithappy_city/meshes/props/trash_06.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "ic_trash_can_04": {
+   "src": "packs/ithappy_city/meshes/props/trash_can_04.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "ic_trash_can_05": {
+   "src": "packs/ithappy_city/meshes/props/trash_can_05.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "ic_trash_can_06": {
+   "src": "packs/ithappy_city/meshes/props/trash_can_06.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "ic_trash_can_07": {
+   "src": "packs/ithappy_city/meshes/props/trash_can_07.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "ic_trash_can_08": {
+   "src": "packs/ithappy_city/meshes/props/trash_can_08.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "ic_road_001": {
+   "src": "packs/ithappy_city/meshes/roads/road_001.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "ic_road_003": {
+   "src": "packs/ithappy_city/meshes/roads/road_003.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "ic_road_009": {
+   "src": "packs/ithappy_city/meshes/roads/road_009.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "ic_road_013": {
+   "src": "packs/ithappy_city/meshes/roads/road_013.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "ic_road_019": {
+   "src": "packs/ithappy_city/meshes/roads/road_019.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "ic_road_020": {
+   "src": "packs/ithappy_city/meshes/roads/road_020.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "ic_road_022": {
+   "src": "packs/ithappy_city/meshes/roads/road_022.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "ic_set_b_tiles_01": {
+   "src": "packs/ithappy_city/meshes/sidewalks/set_b_tiles_01.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "ic_set_b_tiles_04": {
+   "src": "packs/ithappy_city/meshes/sidewalks/set_b_tiles_04.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "ic_set_b_tiles_05": {
+   "src": "packs/ithappy_city/meshes/sidewalks/set_b_tiles_05.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "ic_set_b_tiles_06": {
+   "src": "packs/ithappy_city/meshes/sidewalks/set_b_tiles_06.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "ic_set_b_tiles_09": {
+   "src": "packs/ithappy_city/meshes/sidewalks/set_b_tiles_09.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "ic_bush_06": {
+   "src": "packs/ithappy_city/meshes/vegetation/bush_06.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "ic_bush_07": {
+   "src": "packs/ithappy_city/meshes/vegetation/bush_07.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "ic_bush_10": {
+   "src": "packs/ithappy_city/meshes/vegetation/bush_10.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "ic_palm_03": {
+   "src": "packs/ithappy_city/meshes/vegetation/palm_03.glb",
+   "materials": "ithappy_city",
+   "scale": 1.4,
+   "credit": "Cartoon City Free by ithappy (free asset licence)",
+   "license": "ithappy-free"
+  },
+  "fu_chair2": {
+   "src": "packs/cgtrader/furniture/fu_chair2.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_chair3": {
+   "src": "packs/cgtrader/furniture/fu_chair3.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_chair4": {
+   "src": "packs/cgtrader/furniture/fu_chair4.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_chair5": {
+   "src": "packs/cgtrader/furniture/fu_chair5.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_chair1": {
+   "src": "packs/cgtrader/furniture/fu_chair1.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_table": {
+   "src": "packs/cgtrader/furniture/fu_table.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_widetable": {
+   "src": "packs/cgtrader/furniture/fu_widetable.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_pctable1": {
+   "src": "packs/cgtrader/furniture/fu_pctable1.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_pctable2": {
+   "src": "packs/cgtrader/furniture/fu_pctable2.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_bed1": {
+   "src": "packs/cgtrader/furniture/fu_bed1.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_bed2": {
+   "src": "packs/cgtrader/furniture/fu_bed2.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_wardrobe1": {
+   "src": "packs/cgtrader/furniture/fu_wardrobe1.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_wardrobe2": {
+   "src": "packs/cgtrader/furniture/fu_wardrobe2.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_wardrobe3": {
+   "src": "packs/cgtrader/furniture/fu_wardrobe3.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_wardrobe4": {
+   "src": "packs/cgtrader/furniture/fu_wardrobe4.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_halfwardrobe": {
+   "src": "packs/cgtrader/furniture/fu_halfwardrobe.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_littleone": {
+   "src": "packs/cgtrader/furniture/fu_littleone.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_minisofawithoutlegs": {
+   "src": "packs/cgtrader/furniture/fu_minisofawithoutlegs.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_sofawithlegs": {
+   "src": "packs/cgtrader/furniture/fu_sofawithlegs.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_minisofa": {
+   "src": "packs/cgtrader/furniture/fu_minisofa.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_sofa_90degrees": {
+   "src": "packs/cgtrader/furniture/fu_sofa_90degrees.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_sofa": {
+   "src": "packs/cgtrader/furniture/fu_sofa.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_sofa_90degrees_001": {
+   "src": "packs/cgtrader/furniture/fu_sofa_90degrees_001.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_sofa_001": {
+   "src": "packs/cgtrader/furniture/fu_sofa_001.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_sofawithlegs_001": {
+   "src": "packs/cgtrader/furniture/fu_sofawithlegs_001.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_minisofa_001": {
+   "src": "packs/cgtrader/furniture/fu_minisofa_001.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_minisofawithoutlegs_001": {
+   "src": "packs/cgtrader/furniture/fu_minisofawithoutlegs_001.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_fridge": {
+   "src": "packs/cgtrader/furniture/fu_fridge.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_kitchencabinet1": {
+   "src": "packs/cgtrader/furniture/fu_kitchencabinet1.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_kitchencabinetrounded": {
+   "src": "packs/cgtrader/furniture/fu_kitchencabinetrounded.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_kitchencabinet1withsink": {
+   "src": "packs/cgtrader/furniture/fu_kitchencabinet1withsink.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_kitchen_stove_with_oven": {
+   "src": "packs/cgtrader/furniture/fu_kitchen_stove_with_oven.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_kithcen_stove2": {
+   "src": "packs/cgtrader/furniture/fu_kithcen_stove2.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_kitchen_stove1": {
+   "src": "packs/cgtrader/furniture/fu_kitchen_stove1.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_kitchen_cabinet_with_oven": {
+   "src": "packs/cgtrader/furniture/fu_kitchen_cabinet_with_oven.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_90degrees_uppercabinet": {
+   "src": "packs/cgtrader/furniture/fu_90degrees_uppercabinet.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_upper_cabinet": {
+   "src": "packs/cgtrader/furniture/fu_upper_cabinet.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_bath": {
+   "src": "packs/cgtrader/furniture/fu_bath.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_mirror": {
+   "src": "packs/cgtrader/furniture/fu_mirror.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_sink": {
+   "src": "packs/cgtrader/furniture/fu_sink.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_toilet_1": {
+   "src": "packs/cgtrader/furniture/fu_toilet_1.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_toilet_2": {
+   "src": "packs/cgtrader/furniture/fu_toilet_2.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_shower": {
+   "src": "packs/cgtrader/furniture/fu_shower.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "fu_closet_001_cube_015": {
+   "src": "packs/cgtrader/furniture/fu_closet_001_cube_015.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader furniture pack (see model/cgtrader/nguon.txt)"
+  },
+  "xm_bookshelfpack": {
+   "src": "packs/cgtrader/christmas/xm_bookshelfpack.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader christmas pack (see model/cgtrader/nguon.txt)"
+  },
+  "xm_brickfireplace": {
+   "src": "packs/cgtrader/christmas/xm_brickfireplace.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader christmas pack (see model/cgtrader/nguon.txt)"
+  },
+  "xm_candledish": {
+   "src": "packs/cgtrader/christmas/xm_candledish.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader christmas pack (see model/cgtrader/nguon.txt)"
+  },
+  "xm_candycane_pair": {
+   "src": "packs/cgtrader/christmas/xm_candycane_pair.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader christmas pack (see model/cgtrader/nguon.txt)"
+  },
+  "xm_christmasbell_pair": {
+   "src": "packs/cgtrader/christmas/xm_christmasbell_pair.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader christmas pack (see model/cgtrader/nguon.txt)"
+  },
+  "xm_christmastree": {
+   "src": "packs/cgtrader/christmas/xm_christmastree.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader christmas pack (see model/cgtrader/nguon.txt)"
+  },
+  "xm_christmaswreath": {
+   "src": "packs/cgtrader/christmas/xm_christmaswreath.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader christmas pack (see model/cgtrader/nguon.txt)"
+  },
+  "xm_coffeetableset": {
+   "src": "packs/cgtrader/christmas/xm_coffeetableset.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader christmas pack (see model/cgtrader/nguon.txt)"
+  },
+  "xm_drum_toy": {
+   "src": "packs/cgtrader/christmas/xm_drum_toy.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader christmas pack (see model/cgtrader/nguon.txt)"
+  },
+  "xm_floorlamp": {
+   "src": "packs/cgtrader/christmas/xm_floorlamp.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader christmas pack (see model/cgtrader/nguon.txt)"
+  },
+  "xm_giftbox_cream": {
+   "src": "packs/cgtrader/christmas/xm_giftbox_cream.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader christmas pack (see model/cgtrader/nguon.txt)"
+  },
+  "xm_giftbox_green": {
+   "src": "packs/cgtrader/christmas/xm_giftbox_green.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader christmas pack (see model/cgtrader/nguon.txt)"
+  },
+  "xm_giftbox_redpolka": {
+   "src": "packs/cgtrader/christmas/xm_giftbox_redpolka.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader christmas pack (see model/cgtrader/nguon.txt)"
+  },
+  "xm_giftsack_santa": {
+   "src": "packs/cgtrader/christmas/xm_giftsack_santa.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader christmas pack (see model/cgtrader/nguon.txt)"
+  },
+  "xm_lantern_large": {
+   "src": "packs/cgtrader/christmas/xm_lantern_large.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader christmas pack (see model/cgtrader/nguon.txt)"
+  },
+  "xm_milkandcookies_stool": {
+   "src": "packs/cgtrader/christmas/xm_milkandcookies_stool.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader christmas pack (see model/cgtrader/nguon.txt)"
+  },
+  "xm_minichristmastree_potted": {
+   "src": "packs/cgtrader/christmas/xm_minichristmastree_potted.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader christmas pack (see model/cgtrader/nguon.txt)"
+  },
+  "xm_nutcracker": {
+   "src": "packs/cgtrader/christmas/xm_nutcracker.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader christmas pack (see model/cgtrader/nguon.txt)"
+  },
+  "xm_poufandcushions": {
+   "src": "packs/cgtrader/christmas/xm_poufandcushions.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader christmas pack (see model/cgtrader/nguon.txt)"
+  },
+  "xm_redarmchair": {
+   "src": "packs/cgtrader/christmas/xm_redarmchair.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader christmas pack (see model/cgtrader/nguon.txt)"
+  },
+  "xm_rockingreindeer": {
+   "src": "packs/cgtrader/christmas/xm_rockingreindeer.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader christmas pack (see model/cgtrader/nguon.txt)"
+  },
+  "xm_sidetable": {
+   "src": "packs/cgtrader/christmas/xm_sidetable.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader christmas pack (see model/cgtrader/nguon.txt)"
+  },
+  "xm_snowglobe_large": {
+   "src": "packs/cgtrader/christmas/xm_snowglobe_large.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader christmas pack (see model/cgtrader/nguon.txt)"
+  },
+  "xm_snowman_standalone": {
+   "src": "packs/cgtrader/christmas/xm_snowman_standalone.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader christmas pack (see model/cgtrader/nguon.txt)"
+  },
+  "xm_snowyhouse": {
+   "src": "packs/cgtrader/christmas/xm_snowyhouse.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader christmas pack (see model/cgtrader/nguon.txt)"
+  },
+  "xm_snowywindow": {
+   "src": "packs/cgtrader/christmas/xm_snowywindow.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader christmas pack (see model/cgtrader/nguon.txt)"
+  },
+  "xm_stackedbooks": {
+   "src": "packs/cgtrader/christmas/xm_stackedbooks.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader christmas pack (see model/cgtrader/nguon.txt)"
+  },
+  "xm_toytrain": {
+   "src": "packs/cgtrader/christmas/xm_toytrain.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader christmas pack (see model/cgtrader/nguon.txt)"
+  },
+  "xm_woodensled": {
+   "src": "packs/cgtrader/christmas/xm_woodensled.glb",
+   "scale": 1.15,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader christmas pack (see model/cgtrader/nguon.txt)"
+  },
+  "lr_cozy_tape_v2": {
+   "src": "packs/cgtrader/living_room/lr_cozy_tape_v2.glb",
+   "scale": 2.8,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader living_room pack (see model/cgtrader/nguon.txt)"
+  },
+  "lr_cozy_picture_v1": {
+   "src": "packs/cgtrader/living_room/lr_cozy_picture_v1.glb",
+   "scale": 2.8,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader living_room pack (see model/cgtrader/nguon.txt)"
+  },
+  "lr_cozy_picture_v2": {
+   "src": "packs/cgtrader/living_room/lr_cozy_picture_v2.glb",
+   "scale": 2.8,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader living_room pack (see model/cgtrader/nguon.txt)"
+  },
+  "lr_cozy_tv": {
+   "src": "packs/cgtrader/living_room/lr_cozy_tv.glb",
+   "scale": 2.8,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader living_room pack (see model/cgtrader/nguon.txt)"
+  },
+  "lr_cozy_bookshelf": {
+   "src": "packs/cgtrader/living_room/lr_cozy_bookshelf.glb",
+   "scale": 2.8,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader living_room pack (see model/cgtrader/nguon.txt)"
+  },
+  "lr_cozy_tape_v1": {
+   "src": "packs/cgtrader/living_room/lr_cozy_tape_v1.glb",
+   "scale": 2.8,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader living_room pack (see model/cgtrader/nguon.txt)"
+  },
+  "lr_cozy_cabinet": {
+   "src": "packs/cgtrader/living_room/lr_cozy_cabinet.glb",
+   "scale": 2.8,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader living_room pack (see model/cgtrader/nguon.txt)"
+  },
+  "lr_cozy_sofa_v2": {
+   "src": "packs/cgtrader/living_room/lr_cozy_sofa_v2.glb",
+   "scale": 2.8,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader living_room pack (see model/cgtrader/nguon.txt)"
+  },
+  "lr_cozy_chair_v1": {
+   "src": "packs/cgtrader/living_room/lr_cozy_chair_v1.glb",
+   "scale": 2.8,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader living_room pack (see model/cgtrader/nguon.txt)"
+  },
+  "lr_cozy_plant_v2": {
+   "src": "packs/cgtrader/living_room/lr_cozy_plant_v2.glb",
+   "scale": 2.8,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader living_room pack (see model/cgtrader/nguon.txt)"
+  },
+  "lr_cozy_brick_v1": {
+   "src": "packs/cgtrader/living_room/lr_cozy_brick_v1.glb",
+   "scale": 2.8,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader living_room pack (see model/cgtrader/nguon.txt)"
+  },
+  "lr_cozy_plant_v1": {
+   "src": "packs/cgtrader/living_room/lr_cozy_plant_v1.glb",
+   "scale": 2.8,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader living_room pack (see model/cgtrader/nguon.txt)"
+  },
+  "lr_cozy_table": {
+   "src": "packs/cgtrader/living_room/lr_cozy_table.glb",
+   "scale": 2.8,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader living_room pack (see model/cgtrader/nguon.txt)"
+  },
+  "lr_cozy_playstation": {
+   "src": "packs/cgtrader/living_room/lr_cozy_playstation.glb",
+   "scale": 2.8,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader living_room pack (see model/cgtrader/nguon.txt)"
+  },
+  "lr_cozy_shelf": {
+   "src": "packs/cgtrader/living_room/lr_cozy_shelf.glb",
+   "scale": 2.8,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader living_room pack (see model/cgtrader/nguon.txt)"
+  },
+  "lr_cozy_brick_v2": {
+   "src": "packs/cgtrader/living_room/lr_cozy_brick_v2.glb",
+   "scale": 2.8,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader living_room pack (see model/cgtrader/nguon.txt)"
+  },
+  "lr_cozy_sofa_v1": {
+   "src": "packs/cgtrader/living_room/lr_cozy_sofa_v1.glb",
+   "scale": 2.8,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader living_room pack (see model/cgtrader/nguon.txt)"
+  },
+  "lr_cozy_lamp_v2": {
+   "src": "packs/cgtrader/living_room/lr_cozy_lamp_v2.glb",
+   "scale": 2.8,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader living_room pack (see model/cgtrader/nguon.txt)"
+  },
+  "lr_cozy_lamp_v1": {
+   "src": "packs/cgtrader/living_room/lr_cozy_lamp_v1.glb",
+   "scale": 2.8,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader living_room pack (see model/cgtrader/nguon.txt)"
+  },
+  "bx_boxes_03": {
+   "src": "packs/cgtrader/boxes/bx_boxes_03.glb",
+   "scale": 3.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader boxes pack (see model/cgtrader/nguon.txt)"
+  },
+  "bx_boxes_04": {
+   "src": "packs/cgtrader/boxes/bx_boxes_04.glb",
+   "scale": 3.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader boxes pack (see model/cgtrader/nguon.txt)"
+  },
+  "bx_boxes_10": {
+   "src": "packs/cgtrader/boxes/bx_boxes_10.glb",
+   "scale": 3.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader boxes pack (see model/cgtrader/nguon.txt)"
+  },
+  "bx_boxes_01": {
+   "src": "packs/cgtrader/boxes/bx_boxes_01.glb",
+   "scale": 3.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader boxes pack (see model/cgtrader/nguon.txt)"
+  },
+  "bx_boxes_09": {
+   "src": "packs/cgtrader/boxes/bx_boxes_09.glb",
+   "scale": 3.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader boxes pack (see model/cgtrader/nguon.txt)"
+  },
+  "bx_boxes_02": {
+   "src": "packs/cgtrader/boxes/bx_boxes_02.glb",
+   "scale": 3.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader boxes pack (see model/cgtrader/nguon.txt)"
+  },
+  "bx_boxes_06": {
+   "src": "packs/cgtrader/boxes/bx_boxes_06.glb",
+   "scale": 3.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader boxes pack (see model/cgtrader/nguon.txt)"
+  },
+  "bx_boxes_08": {
+   "src": "packs/cgtrader/boxes/bx_boxes_08.glb",
+   "scale": 3.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader boxes pack (see model/cgtrader/nguon.txt)"
+  },
+  "bx_boxes_07": {
+   "src": "packs/cgtrader/boxes/bx_boxes_07.glb",
+   "scale": 3.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader boxes pack (see model/cgtrader/nguon.txt)"
+  },
+  "bx_boxes_05": {
+   "src": "packs/cgtrader/boxes/bx_boxes_05.glb",
+   "scale": 3.0,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader boxes pack (see model/cgtrader/nguon.txt)"
+  },
+  "pet_cartoonanimal_cat": {
+   "src": "packs/cgtrader/dog_cat/pet_cartoonanimal_cat.glb",
+   "scale": 0.75,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader dog_cat pack (see model/cgtrader/nguon.txt)"
+  },
+  "pet_cartoonanimal_dog": {
+   "src": "packs/cgtrader/dog_cat/pet_cartoonanimal_dog.glb",
+   "scale": 0.75,
+   "license": "cgtrader-royalty-free-no-ai",
+   "credit": "CGTrader dog_cat pack (see model/cgtrader/nguon.txt)"
   }
  },
  "surfaces": {
@@ -494,6 +1756,101 @@
    "map": "textures/marble_01_map_1k.jpg",
    "normal": "textures/marble_01_normal_1k.jpg",
    "rough": "textures/marble_01_rough_1k.jpg"
+  }
+ },
+ "materialSets": {
+  "ithappy_city": {
+   "Asphalt_Dark_Gray": {
+    "color": "#686868",
+    "roughness": 0.5
+   },
+   "Billboard": {
+    "map": "packs/ithappy_city/textures/Demonstration_Banners.png",
+    "emissiveMap": "packs/ithappy_city/textures/Demonstration_Banners.png",
+    "roughness": 0.5,
+    "emissive": 1.0
+   },
+   "Car_Color": {
+    "map": "packs/ithappy_city/textures/Demonstration_Textures1.png",
+    "emissiveMap": "packs/ithappy_city/textures/Demonstration_Textures1.png",
+    "roughness": 0.5,
+    "metalness": 0.2,
+    "emissive": 0.349,
+    "vertex": true
+   },
+   "Car_Headlights": {
+    "map": "packs/ithappy_city/textures/Demonstration_Textures1_5.png",
+    "emissiveMap": "packs/ithappy_city/textures/Demonstration_Textures1_5.png",
+    "roughness": 0.5,
+    "emissive": 0.35,
+    "vertex": true
+   },
+   "Car_Taillights": {
+    "map": "packs/ithappy_city/textures/Demonstration_Textures1_5.png",
+    "emissiveMap": "packs/ithappy_city/textures/Demonstration_Textures1_5.png",
+    "roughness": 0.5,
+    "emissive": 0.35,
+    "vertex": true
+   },
+   "Color": {
+    "map": "packs/ithappy_city/textures/Demonstration_Textures1.png",
+    "roughness": 0.7
+   },
+   "Color_Glossy": {
+    "map": "packs/ithappy_city/textures/Demonstration_Textures1.png",
+    "roughness": 0.2,
+    "vertex": true
+   },
+   "Emissive": {
+    "map": "packs/ithappy_city/textures/Demonstration_Textures1_5.png",
+    "emissiveMap": "packs/ithappy_city/textures/Demonstration_Textures1_5.png",
+    "roughness": 0.5,
+    "emissive": 3.0,
+    "vertex": true
+   },
+   "Glass": {
+    "map": "packs/ithappy_city/textures/Demonstration_Textures1.png",
+    "color": "#ffffff",
+    "opacity": 0.5,
+    "roughness": 0.05,
+    "metalness": 0.2,
+    "vertex": true
+   },
+   "Graffiti": {
+    "map": "packs/ithappy_city/textures/Demonstration_Graffiti.png",
+    "roughness": 0.5
+   },
+   "Grass": {
+    "color": "#89b265",
+    "roughness": 0.76
+   },
+   "Metal": {
+    "map": "packs/ithappy_city/textures/Demonstration_Textures1_5.png",
+    "roughness": 0.332,
+    "metalness": 1.0,
+    "vertex": true
+   },
+   "Road_Signs": {
+    "map": "packs/ithappy_city/textures/Demonstration_Road_Signs.png",
+    "roughness": 0.5
+   },
+   "Roads": {
+    "map": "packs/ithappy_city/textures/Demonstration_Roads.png",
+    "emissiveMap": "packs/ithappy_city/textures/Demonstration_Roads.png",
+    "roughness": 0.75,
+    "emissive": 0.349
+   },
+   "scrolling text": {
+    "map": "packs/ithappy_city/textures/Demonstration_scrolling_text.png",
+    "emissiveMap": "packs/ithappy_city/textures/Demonstration_scrolling_text.png",
+    "roughness": 0.5,
+    "emissive": 1.0
+   },
+   "Tile_1": {
+    "map": "packs/ithappy_city/textures/Demonstration_Tiles_2.png",
+    "normal": "packs/ithappy_city/textures/Demonstration_Tiles_2_Normal.png",
+    "rough": "packs/ithappy_city/textures/Demonstration_Tiles_2_Roughness.png"
+   }
   }
  }
 }

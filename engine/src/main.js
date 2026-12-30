@@ -12,11 +12,13 @@ import './props/text.js';
 import { setReal, applyPbr } from './core/textures.js';
 import { Actor, ACTIONS, POSES, EXPR, setCharacterStyle } from './chars/rig.js';
 import { makeViewHands } from './chars/viewhands.js';
+import { setVolume } from './chars/face.js';
 
 // ---------- load spec + timing ----------
 const q = new URLSearchParams(location.search);
 const spec = await (await fetch(q.get('spec'))).json();
-setCharacterStyle(spec.characters);   // "characters": "chibi" = big heads and thick limbs for everybody
+setCharacterStyle(spec.characters);
+setVolume(spec.volume);   // "volume": false = the earlier flat drawing   // "characters": "chibi" = big heads and thick limbs for everybody
 const timing = q.get('timing') ? await (await fetch(q.get('timing'))).json() : null;
 // the set library (engine/library, plus sets saved from earlier videos): load only what this spec uses
 {
@@ -31,7 +33,8 @@ const timing = q.get('timing') ? await (await fetch(q.get('timing'))).json() : n
 if (q.get('custom')) { try { const mod = await import(q.get('custom')); await mod.default?.({ THREE, THEMES, PROPS, registerProp, ACTIONS, POSES, EXPR }); } catch (e) { console.warn('custom.js', e.message); } }
 const [W, H] = spec.size || [1080, 1920];
 
-await loadManifest(); await preload(spec); window.__ASSET_IMG = ASSETS.images;
+await loadManifest();
+await preload(spec, Object.values(spec.worlds || {}).flatMap(w => { const m = THEMES[w.theme]?.models; return typeof m === 'function' ? m(w) : (m || []); })); window.__ASSET_IMG = ASSETS.images;
 await document.fonts.load('100px "Archivo Black"');
 await document.fonts.load('40px "Inter"');
 
@@ -65,17 +68,20 @@ function getWorld(id) {
   const theme = THEMES[def.theme];
   if (!theme) throw new Error('unknown theme ' + def.theme);
   const isIndoor = def.theme === 'interior' || !!theme.indoor;   // library sets mark themselves indoor
-  const sky = isIndoor ? null : buildSky(scene, def.sky || 'golden');
+  // a set may bring its own sky and grade (theme.sky, theme.grade: a value or a function of the world); the spec wins
+  const own = (v) => (typeof v === 'function' ? v(def) : v);
+  const skyName = def.sky || own(theme.sky) || 'golden';
+  const sky = isIndoor ? null : buildSky(scene, skyName);
   setReal(def.real);                       // real photo surfaces unless the world says "real": false
   const built = theme(scene, def) || {};
   // image-based light from the sky (or a soft studio room indoors): realistic fill + reflections
-  const hdriName = def.hdri ?? ASSETS.manifest?.sky_hdri?.[def.sky || 'golden'];
+  const hdriName = def.hdri ?? ASSETS.manifest?.sky_hdri?.[skyName];
   const henv = sky && def.hdri !== false && hdriName ? hdriEnv(pmrem, hdriName) : null;
   scene.userData.equirect = henv ? ASSETS.hdri[hdriName] : null; scene.userData.skyPreset = sky?.preset || null;
   if (henv) { scene.environment = henv; scene.environmentIntensity = def.ibl ?? 0.75; sky.hemi.intensity *= 0.45; if (def.hdriBackground) { scene.background = ASSETS.hdri[hdriName]; sky.dome.visible = false; } }
   else if (sky) { const es = new THREE.Scene(); es.add(sky.dome.clone()); scene.environment = pmrem.fromScene(es, 0.03).texture; scene.environmentIntensity = def.ibl ?? 0.9; sky.hemi.intensity *= 0.7; }
   else { scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = def.ibl ?? 0.35; }
-  const w = { id, def, scene, sky, anchors: built.anchors || {}, updates: [], indoor: isIndoor, exposure: def.exposure ?? built.exposure ?? sky?.preset.exposure ?? 1.1 };
+  const w = { id, def, scene, sky, grade: own(theme.grade), anchors: built.anchors || {}, updates: [], indoor: isIndoor, exposure: def.exposure ?? built.exposure ?? sky?.preset.exposure ?? 1.1 };
   if (built.update) w.updates.push(built.update);
   // how strongly scene lights shade the cut-out characters (indoor lamps are much hotter than the sky rig)
   scene.userData.charLight = def.charLight ?? built.charLight ?? (isIndoor ? 0.25 : 1); scene.userData.charFlat = def.charFlat ?? built.charFlat ?? (isIndoor ? 0.85 : 1);
@@ -442,7 +448,7 @@ function dofFor(s, look) {
 
 function renderShot(t, only) {
   const { s, w, look } = stateAt(t, only);
-  const g = { ...(Q.grade || {}), ...(w.def.grade || {}), ...(s.grade || {}), dof: post ? dofFor(s, look) : null };
+  const g = { ...(w.grade || {}), ...(Q.grade || {}), ...(w.def.grade || {}), ...(s.grade || {}), dof: post ? dofFor(s, look) : null };
   if (!g.preset && /^night/.test(w.def.sky || '') || (!g.preset && w.def.night)) g.preset = 'night_lit';   // night defaults to the readable look
   let mb = only ? 1 : (s.motionBlur ?? Q.motionBlur ?? 'auto');
   if (mb === 'auto') { const v = camSpeed(s, t); mb = v > 0.03 ? 5 : v > 0.012 ? 3 : 1; }   // blur only fast moves
