@@ -19,8 +19,10 @@ Update after every episode. A later episode may use these facts; it must not con
 
 - The night train: car three has a last seat beside a little locked door, which is the driver's cab; at the end of the line the back of the train becomes the front (ep 6).
 - The lost property cupboard at Orchard St, kept by the ticket man; a dusty lunchbox tagged 13:07 sits at the very back (ep 6).
+- The square with a clock tower whose clock is stuck at 13:07 but keeps ticking; it stopped ticking once, when the narrator spoke a paradox there (ep 7).
 
 ## Recurring people
+- The face in the sky: a giant violet face behind a crack in the sky; says the rule (lies come true) is its own (ep 7). Its voice was also heard under the narrator's bed.
 - The night train driver (green beanie and jacket, stubble, badge): his mother leaves him supper on the last seat, six years now (ep 6).
 - The driver's mother (yellow raincoat with hood, red scarf): cooks a new box every night and ties a note under the knot (ep 6).
 - The narrator covered for the night cleaner for one week; from that Saturday the mother leaves him an orange-wrapped box too (ep 6).
@@ -44,8 +46,10 @@ Update after every episode. A later episode may use these facts; it must not con
    by the wallet's owner.
 4. Ep 5: house-sitting for four nights, the narrator sends an old selfie by mistake; the grey flat copies it. He runs home and finds he has not left the flat.
 5. Ep 6: the narrator hands in a warm lunchbox Monday to Friday, carries the five to the driver, and finds a sixth, older one still warm.
+6. Ep 7: for one week every lie told in the city comes true; the narrator speaks a paradox in the square, the sky cracks, he claims to be a man having a dream and wakes at home with a gold coin from that night in his hood.
 
 ## Open threads
+- Is the narrator awake, and do lies still come true? Later episodes stand alone and do not answer it. (ep 7)
 - Who is the dusty 13:07 lunchbox for, and why is it still warm? (ep 6)
 - Did the narrator get out of the grey flat, and what goes on the bare wall? Later episodes stand alone and do not answer it. (ep 5)
 - What is on floor fourteen? (ep 1)
