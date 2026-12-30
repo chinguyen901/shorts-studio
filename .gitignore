@@ -37,3 +37,6 @@ Thumbs.db
 
 # Model packs you downloaded (scripts/import_pack.py). Their licences may forbid sharing the files.
 model/
+
+# Local secrets for start-worker.bat
+worker.env.bat
