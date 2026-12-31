@@ -94,7 +94,28 @@ def magic(d=1.6):
         y[i:i + len(t)] += (np.sin(2 * np.pi * f * t) + 0.3 * np.sin(2 * np.pi * f * 2.01 * t)) * np.exp(-t * 4)
     return norm(y)
 
-SFX = {k: v for k, v in globals().items() if callable(v) and k in ['whoosh', 'boom', 'thunder', 'crash', 'shing', 'clang', 'ding', 'bell', 'horn', 'click', 'pop', 'womp', 'hiss', 'gunshot', 'splash', 'crowd', 'heartbeat', 'thud', 'drumroll', 'tick', 'swoosh_up', 'clap', 'magic']}
+def crunch(d=0.35):
+    """a bite into toast: a few dry cracks"""
+    y = np.zeros(int(d * SR))
+    for at, g in ((0.0, 1.0), (0.05, 0.6), (0.11, 0.8), (0.19, 0.45)):
+        s = bp(noise(0.05), 1500, 7000) * np.exp(-T(0.05) * 90) * g; i = int(at * SR); y[i:i + len(s)] += s[: len(y) - i]
+    return norm(y)
+def scribble(d=1.4):
+    """a crayon on paper: rough strokes back and forth"""
+    t = T(d); stroke = np.abs(np.sin(2 * np.pi * 3.2 * t + 0.6 * np.sin(2 * np.pi * 1.1 * t))) ** 0.6
+    return norm(bp(noise(d), 1200, 5200) * stroke * np.minimum(1, t / 0.05) * np.minimum(1, (d - t) / 0.1)) * 0.6
+def knock(d=0.6):
+    """two knocks on a wooden door"""
+    y = np.zeros(int(d * SR))
+    for at in (0.0, 0.22):
+        t = T(0.14); s = (np.sin(2 * np.pi * 180 * t) + 0.6 * np.sin(2 * np.pi * 320 * t)) * np.exp(-t * 40) + bp(noise(0.14), 300, 1500) * np.exp(-t * 60)
+        i = int(at * SR); y[i:i + len(s)] += s[: len(y) - i]
+    return norm(y)
+def scrape(d=0.7):
+    """a chair leg dragged on a floor"""
+    t = T(d); return norm(bp(noise(d), 180, 900) * (0.6 + 0.4 * np.sin(2 * np.pi * 23 * t)) * np.sin(np.pi * t / d) ** 0.5)
+
+SFX = {k: v for k, v in globals().items() if callable(v) and k in ['whoosh', 'boom', 'thunder', 'crash', 'shing', 'clang', 'ding', 'bell', 'horn', 'click', 'pop', 'womp', 'hiss', 'gunshot', 'splash', 'crowd', 'heartbeat', 'thud', 'drumroll', 'tick', 'swoosh_up', 'clap', 'magic', 'crunch', 'scribble', 'knock', 'scrape']}
 
 # ---------------- dread (the "ambient" layer: its level is set against the voice, not against the other effects) ----------------
 def breath(d=3.0, rate=0.45):
@@ -132,7 +153,21 @@ def rain(d=4.0):
     t = T(d); y = bp(noise(d), 700, 8000) * (0.85 + 0.15 * np.sin(2 * np.pi * 0.7 * t)) + lp(noise(d), 400) * 0.5
     return norm(y * np.minimum(1, t / 0.4) * np.minimum(1, (d - t) / 0.4)) * 0.6
 
-AMBIENT = {"rain": rain, "breath": breath, "drone": drone, "buzz": buzz, "creak": creak, "heartbeat": heartbeat}
+def birds(d=4.0):
+    """morning birds: short rising chirps over silence"""
+    y = np.zeros(int(d * SR)); t0 = 0.15
+    while t0 < d - 0.5:
+        for k in range(int(2 + R.random() * 3)):
+            t = T(0.09); f = 2600 + R.random() * 1600; s = np.sin(2 * np.pi * np.cumsum(f * (1 + 1.6 * t)) / SR) * np.sin(np.pi * t / 0.09) ** 2
+            i = int((t0 + k * 0.13) * SR); y[i:i + len(s)] += s[: max(0, len(y) - i)]
+        t0 += 0.8 + R.random() * 1.1
+    return norm(y) * 0.25
+def fridge(d=4.0):
+    """the hum of a kitchen at night"""
+    t = T(d); y = np.sin(2 * np.pi * 100 * t) * 0.5 + np.sin(2 * np.pi * 200 * t) * 0.15 + lp(noise(d), 250) * 0.8
+    return norm(y * np.minimum(1, t / 0.5) * np.minimum(1, (d - t) / 0.5)) * 0.2
+
+AMBIENT = {"birds": birds, "fridge": fridge, "rain": rain, "breath": breath, "drone": drone, "buzz": buzz, "creak": creak, "heartbeat": heartbeat}
 
 # ---------------- music ----------------
 def music_cues(m, shots):

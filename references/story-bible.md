@@ -112,3 +112,7 @@ Not part of In City canon: no narrator, no 13:07, no city places or people.
   signed. Running object: the desk drawer and the cigar counter. The president (tall, grey side tufts, moustache, navy
   suit, gold badge) and the press secretary (short, ginger curls, glasses, green suit, red bow tie) are generic
   cartoons, not likenesses; clerks, officer, driver and dinner guests are invented.
+- Ep 15, "Why They Stopped Shooting the Straw Men": Zhang Xun at Yongqiu, 756 (Zizhi Tongjian 218, New Book of Tang
+  192). Running line "Save your arrows"; running picture: black figures with red scarves on ropes. Zhang Xun is a
+  generic cartoon (tall, topknot, long beard, blue armour); the rebel guard with the scar, the soldiers, the scribe and
+  the modern sleeper are invented, unnamed characters; the guard's line is invented.
