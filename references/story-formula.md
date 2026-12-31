@@ -106,9 +106,9 @@ remember), `debate` (how much it escalates), `concept` (how well the planted twi
 
 Ideas, safety and the narrator's look: `channel-in-city.md`.
 
-**E. If One Day (the default series, 2-3 minutes).** Original fiction from one title. About 2 minutes, 330-380 words; up
-to 170 s (470-510 words) when the story earns it; never over 175 s. A new event at least every 12 seconds.
-Cuts 18-32 a minute, 165-205 words a minute. The beat table, cards and endings are in `channel-what-if.md`.
+**E. If One Day (the default series, 2-3 minutes).** Original fiction from one title, directed by
+`references/director.md`. About 2 minutes, 260-340 words plus silences; up to 170 s when the story earns it; never over
+175 s. A new event at least every 12 seconds. Cuts 14-30 a minute, 165-205 words a minute (silences not counted). The beat table, cards and endings are in `channel-what-if.md`.
 
 **Score for template E** (1-5 each, 17/25 to pass), in `story.json`: `relatable` (anyone has wished for it or feared it),
 `paradox` (the limit or turn makes the wish backfire), `picture` (an image to remember), `debate` (the final choice splits
@@ -120,7 +120,9 @@ viewers), `concept` (how well the planted turn pays off). `template`: "what-if",
 Characters speak their own lines in their own voices: `{{g1: Spend it slowly, lads.}}` in the script. `g1` is a cast id;
 give it a Kokoro voice in the cast (`"voice": "am_michael"`, list in `references/voice.md`). The narrator stays on the
 main voice. Rules:
-- 1-2 lines per video, 3-10 words each, a speaker the viewer can see in that shot (put the line inside that shot's mark).
+- True-story Shorts: 1-2 lines per video, 3-10 words each. Story series (D and E): 8-14 lines, 35-45 % of the words
+  (`references/director.md`). Every speaker is visible in that shot (put the line inside that shot's mark).
+- A line can carry a tone, `{{dad|sad: ...}}`, and `[[hold 1.5]]` in the script adds silence (`references/director.md`).
 - A line is something a person in that role would plausibly say, never an invented quote by a real, named person.
 - The best line is the one the ending can turn around ("Spend it slowly" → "Turns out, slowly was too slow").
 - The speaker's mouth moves on its own voice; captions show the line in quotes, in its own colour (`cast.<id>.caption`).

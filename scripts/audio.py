@@ -192,9 +192,15 @@ def main(proj):
             except Exception: end_at = dur - 1.0
             mus = score_cues(cues, dur, min(end_at, dur), drops=drops).mean(1)[:N]
             mus = np.pad(mus, (0, max(0, N - len(mus))))
+    try: holds = json.loads((build / "timing.json").read_text()).get("holds") or []
+    except (OSError, ValueError): holds = []
     rms = lambda x: np.sqrt(np.mean(x[np.abs(x) > 1e-4] ** 2)) if np.any(np.abs(x) > 1e-4) else 1.0
     voice /= rms(voice) * 8
     if np.any(mus): mus *= rms(voice) / rms(mus) * 10 ** (-(m.get("duck_db", 17)) / 20)
+    if holds:   # [[hold N]]: the music steps back so the quiet (and the ambient sounds) can be heard
+        x = np.arange(N) / SR; dip = np.ones(N)
+        for a, b in holds: dip = np.minimum(dip, np.interp(x, [a - 0.3, a, b, b + 0.4], [1, 0.3, 0.3, 1]))
+        mus = mus * dip
     if np.any(fx): fx *= rms(voice) / rms(fx) * 10 ** (-6 / 20)
     if np.any(amb): amb *= rms(voice) * 3.0   # a gain of 1 peaks about three times the voice's level
     mix = voice + mus + fx + amb

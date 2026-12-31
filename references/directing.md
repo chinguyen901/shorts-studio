@@ -53,7 +53,7 @@ tightest framing → payoff → an ending image or line that stays. No long esta
 ## 8. Vertical 9:16 (added)
 - One subject per frame, in the middle column; layer foreground, subject, background for depth.
 - Faces and key props clear of the caption band (64-77 % down) and of the bottom 20 % (platform buttons).
-- A new picture every 1.5-3 s; a held shot (up to 6 s) only when something is building inside it.
+- A new picture every 1.5-3 s in action and comedy; an emotional scene holds 4-7 s when something is building inside it.
 
 ## 9. Suspense and horror (added)
 - **Sound leads the picture:** breathing, a creak or a hum starts before we see its cause.

@@ -16,7 +16,8 @@ first ten seconds are over, and argue about the answer in the comments at the en
 - **One of three heroes leads each episode** (below). Each episode is a new "what if": the hero wakes up with it, and
   nothing carries over from earlier episodes.
 - **Who speaks:** the narrator talks to the viewer as "you" in the opening question and at the very end. In between the
-  story follows the hero in the third person ("he", "she"), with 3-6 short character lines in `{{id: ...}}`.
+  story follows the hero in the third person ("he", "she"), mostly played by character lines in `{{id: ...}}`
+  (8-14 lines, `references/director.md`, which is mandatory for every episode).
 - No In City material here: no 13:07, no In City people or places.
 - `sources.md` is the line `Original fiction`. No research and no web search. A "what if" needs no real science: the
   rules of the story only have to be clear and stay the same.
@@ -39,7 +40,7 @@ who and why in the pitch. Same name, look, temper and voice every time. Nobody l
 Never draw a logo or lettering on them. A special episode may bring all three together.
 
 ## Look
-`references/reference-look.md` is mandatory: one continuous opening take, travelling shots, close-up reactions, cars
+`references/director.md` and `references/reference-look.md` are mandatory: one continuous opening take, travelling shots, close-up reactions, cars
 shown from outside and from the cabin, detailed food and furniture.
 
 ## Shape of an episode (template E of story-formula.md)
@@ -50,11 +51,11 @@ shown from outside and from the cabin, detailed food and furniture.
 | Try 1, 2, 3 | 15-65 % | Small fun, then greed or kindness that goes further, then what it costs. Each visibly bigger. |
 | Turn | 65-85 % | The result nobody saw coming, planted in the first 20 %. |
 | Choice | 85-95 % | The hero decides. A reasonable viewer could decide the other way. |
-| Your turn | last 3-4 s | The hero looks at the viewer: "So... what would you do?" Question card. |
+| Your turn | last 2-3 s | The hero looks at the viewer: "So... what would you do?" Question card. |
 
 ## Cards (every episode)
 ```json
-"tail": 3.0,
+"tail": 2.0,
 "cards": [{"kind": "hook", "text": "IF ONE DAY...", "from": "A", "to": "B"},
           {"kind": "question", "text": "WHAT WOULD YOU DO?", "from": "ASK"}]
 ```

@@ -14,6 +14,12 @@ Before proposing or building **any** video, read `references/monetization-policy
 FAIL. Never hand over a failing script. Deliver with it: the gate (`policy_gate.md` in the project), the new log row,
 the bible update and `ai_disclosure` in `publish.json`. Only episodes that get built are added to the log.
 
+## The Director (mandatory for If One Day and In City)
+
+Read `references/director.md`: you write and build as Director Claude (on Opus; the `director` agent when this session is
+not Opus). Scenes are played by the characters, with silences, reaction shots and sound; the user reads the script before
+anything is built. It wins over older rules about narration and dialogue.
+
 ## Directing (mandatory, every video)
 
 Follow `references/directing.md`: you are the director. Choose every size, angle, perspective, move and transition

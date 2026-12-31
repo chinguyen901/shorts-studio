@@ -117,7 +117,8 @@ function PitchTab({ P }: { P: ProjectFull }) {
 function PitchCard({ slug, index, pitch: x, working }: { slug: string; index: number; pitch: Pitch; working: boolean }) {
   const act = useAction()
   const [script, setScript] = React.useState(x.script)
-  const words = script.replace(/\{\{\w+:\s*|\}\}/g, '').split(/\s+/).filter(Boolean).length
+  const words = script.replace(/\{\{\s*\w+\s*(\|\s*\w+\s*)?:|\}\}|\[\[[^\]]*\]\]/g, ' ').split(/\s+/).filter(Boolean).length
+  const silence = [...script.matchAll(/\[\[\s*hold\s+([\d.]+)\s*\]\]/g)].reduce((s, m) => s + Number(m[1]), 0)
   return (
     <Card>
       <CardHeader>
@@ -130,7 +131,7 @@ function PitchCard({ slug, index, pitch: x, working }: { slug: string; index: nu
       </CardHeader>
       <CardContent className="grid gap-4">
         {x.score && <div className="flex flex-wrap gap-1.5">{Object.entries(x.score).map(([k, v]) => <Badge key={k}>{SCORE_VI[k] ?? k} {v}</Badge>)}</div>}
-        <Field label="Lời đọc (tiếng Anh)" hint={`${words} từ · sửa trực tiếp được · {{g1: …}} là lời nhân vật, giữ nguyên ký hiệu`}>
+        <Field label="Lời đọc (tiếng Anh)" hint={`${words} từ${silence ? ` · ${silence} giây lặng` : ''} · sửa trực tiếp được · {{g1: …}} là lời nhân vật (|sad là giọng buồn), [[hold 2]] là lặng 2 giây: giữ nguyên ký hiệu`}>
           <Textarea className="min-h-64" value={script} onChange={e => setScript(e.target.value)} />
         </Field>
         {script !== x.script && <p className="text-xs text-muted-foreground">Bạn đã sửa lời: bản dịch bên dưới không tự cập nhật, và số liệu mới sửa chưa được kiểm chứng.</p>}

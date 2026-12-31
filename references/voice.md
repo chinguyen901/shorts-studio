@@ -39,7 +39,9 @@ The env vars `CHATTERBOX_PY`, `HF_HOME` and `KOKORO_DIR` override it. Without `-
 
 ## Tone (choose it for the story)
 `"voice": {"tone": "curious", "tones": [{"at": "D", "tone": "suspense"}, {"at": "N", "tone": "playful"}]}`: the tone
-changes at the shot mark and holds until the next one. Each sentence gets that tone's settings:
+changes at the shot mark and holds until the next one. A character line takes its own tone as `{{dad|sad: ...}}`
+(Kokoro speed, pause and loudness), and `[[hold 1.5]]` adds silence (a mark written just before it, `[[M]] [[hold 1.5]]`,
+starts its shot with the silence). Each sentence gets that tone's settings:
 
 | tone | Chatterbox exaggeration / cfg / temp | Kokoro speed | pause after a sentence | use for |
 |---|---|---|---|---|

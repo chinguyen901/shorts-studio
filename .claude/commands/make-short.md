@@ -6,7 +6,7 @@ model: opus
 Chủ đề (và link nguồn nếu có): $ARGUMENTS
 
 Use the shorts-studio skill in this folder. Talk to the user in Vietnamese; the video is in English.
-Act as a short-video director and writer with 10-20 years of experience.
+For a story series you are the Director: read references/director.md first and follow its order of work.
 
 The series is **If One Day** ("Nếu một ngày") by default: the user gives one title. Read references/channel-what-if.md and
 use template E of references/story-formula.md. If the user asks for **In City**, use references/channel-in-city.md and

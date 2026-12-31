@@ -17,6 +17,12 @@ narration is still made in one pass by the provider above; each line is made wit
 boundary. words.json words of a line carry "who"; timing.json gets "lines" [{who,t0,t1,text}] and "envs" {who: level
 curve} so that character's mouth moves on its own line (and the narration "env" leaves it out).
 
+A character line may carry its own tone, {{dad|sad: I miss her.}} (a TONES name: speed, pause and loudness of that line).
+
+Silence: [[hold 1.5]] adds 1.5 s with no narration at that point (music dips, ambient sounds go on). A shot mark written
+just before it, "[[M]] [[hold 1.5]]", starts its shot with the silence, so a silent reaction can have its own shot.
+timing.json gets "holds" [[t0, t1]].
+
 Tone of the narration: voice.tone = one of TONES for the whole video, and/or voice.tones = [{"at": "A", "tone":
 "suspense"}, {"at": "M", "tone": "playful"}] to change it at shot marks. Each sentence then gets that tone's
 expressiveness (Chatterbox exaggeration / cfg / temperature), speed (Kokoro) and pause after it. Without tone/tones
@@ -25,7 +31,9 @@ the explicit voice settings are used as before.
 import base64, json, os, re, subprocess, sys, pathlib, io
 
 MARK = re.compile(r"\[\[([A-Za-z0-9_\-]+)\]\]")
-LINE = re.compile(r"\{\{\s*([A-Za-z0-9_\-]+)\s*:\s*(.+?)\}\}", re.S)  # {{who: spoken line}}
+LINE = re.compile(r"\{\{\s*([A-Za-z0-9_\-]+)\s*(?:\|\s*([a-z]+)\s*)?:\s*(.+?)\}\}", re.S)  # {{who: line}} or {{who|tone: line}}
+HOLD = re.compile(r"\[\[\s*hold\s+([0-9]*\.?[0-9]+)\s*\]\]")
+LINE_LOUD = {"sad": 0.8, "suspense": 0.75, "serious": 0.9, "deadpan": 0.9, "playful": 1.05, "excited": 1.15}
 # tone -> (exaggeration, cfg_weight, temperature, kokoro speed factor, pause after a sentence in s)
 TONES = {
     "neutral": (0.5, 0.5, 0.8, 1.0, 0.28), "warm": (0.55, 0.5, 0.8, 1.0, 0.28), "curious": (0.6, 0.45, 0.8, 1.02, 0.26),
@@ -222,11 +230,11 @@ def sentence_tones(text, v):
 
 
 def split_lines(script):
-    """Script -> pieces in order: ("narr", text) or ("line", who, text). Both may hold [[X]] marks."""
+    """Script -> pieces in order: ("narr", text) or ("line", who, text, tone). Texts may hold [[X]] marks."""
     out, pos = [], 0
     for m in LINE.finditer(script):
         if script[pos:m.start()].strip(): out.append(("narr", script[pos:m.start()]))
-        out.append(("line", m.group(1), m.group(2).strip())); pos = m.end()
+        out.append(("line", m.group(1), m.group(3).strip(), m.group(2))); pos = m.end()
     if script[pos:].strip(): out.append(("narr", script[pos:]))
     return out
 
@@ -280,13 +288,15 @@ def voice_with_lines(spec, pieces, provider, v, build):
             who, raw = p[1], p[2]
             text, mk = parse_script(raw)
             voice, speed = line_voice(spec, who, order)
+            tone = TONES.get(p[3])
+            if tone: speed *= tone[3]
             lw = build / f"line_{ni:02d}.wav"; ni += 1
             lwords = kokoro(text, {"kokoro_voice": voice, "speed": speed}, lw)
             la, lsr = sf.read(str(lw)); la = la.mean(1) if la.ndim > 1 else la
             if lsr != sr: la = resample_poly(la, sr, lsr)
             lr = np.sqrt(np.mean(la[np.abs(la) > 0.02] ** 2)) if np.any(np.abs(la) > 0.02) else ref
-            la = np.clip(la * min(3.0, ref / max(lr, 1e-4)), -1, 1)
-            gap = np.zeros(int(0.14 * sr))
+            la = np.clip(la * min(3.0, ref / max(lr, 1e-4)) * LINE_LOUD.get(p[3], 1.0), -1, 1)
+            gap = np.zeros(int(max(0.1, 0.14 + (tone[4] - 0.28 if tone else 0)) * sr))
             for sid, wi in mk.items(): markers[sid] = len(words) + wi
             t0 = t + len(gap) / sr
             for w in lwords: words.append({"w": w["w"], "s": round(w["s"] + t0, 3), "e": round(w["e"] + t0, 3), "who": who})
@@ -301,6 +311,45 @@ def voice_with_lines(spec, pieces, provider, v, build):
     return audio, sr, words, markers, lines, tracks
 
 
+def split_holds(script):
+    """Take the [[hold N]] tags out: (script, [(word index, seconds, marks that start with this silence)])."""
+    parts = HOLD.split(script)   # text, seconds, text, seconds, ..., text
+    text, holds, words = "", [], 0
+    for i in range(0, len(parts) - 1, 2):
+        text += parts[i] + " "
+        plain = LINE.sub(lambda m: " " + m.group(3) + " ", parts[i])
+        words += len(TAG.sub(" ", MARK.sub(" ", plain)).split())
+        before = re.search(r"((?:\[\[[A-Za-z0-9_\-]+\]\]\s*)+)$", text.rstrip() + " ")
+        holds.append((words, float(parts[i + 1]), MARK.findall(before.group(1)) if before else []))
+    return text + parts[-1], holds
+
+
+def add_holds(holds, audio, sr, words, lines, tracks):
+    """Put the silences into the finished voice and move everything after them. -> (audio, tracks, spans, mark_at)."""
+    import numpy as np
+    cuts, n = [], len(words)
+    for k, secs, marks in holds:   # where each silence goes, on the old time line
+        at = 0.0 if k <= 0 else len(audio) / sr if k >= n else (words[k - 1]["e"] + words[k]["s"]) / 2
+        cuts.append((at, k, secs, marks))
+    spans, mark_at, added = [], {}, 0.0
+    for at, k, secs, marks in cuts:
+        spans.append([round(at + added, 3), round(at + added + secs, 3)])
+        for m in marks: mark_at.setdefault(m, spans[-1][0])
+        added += secs
+    for i, w in enumerate(words):
+        d = sum(s for _, k, s, _ in cuts if k <= i)
+        w["s"], w["e"] = round(w["s"] + d, 3), round(w["e"] + d, 3)
+    for ln in lines:
+        d = sum(s for at, _, s, _ in cuts if at <= ln["t0"] + 0.15)
+        ln["t0"], ln["t1"] = round(ln["t0"] + d, 3), round(ln["t1"] + d, 3)
+    def pad(x):
+        out, pos = [], 0
+        for at, _, secs, _ in cuts:
+            i = min(len(x), int(at * sr)); out += [x[pos:i], np.zeros(int(secs * sr))]; pos = i
+        return np.concatenate(out + [x[pos:]])
+    return pad(audio), {k: pad(v) for k, v in tracks.items()}, spans, mark_at
+
+
 def main(proj, provider=None):
     proj = pathlib.Path(proj); build = proj / "build"; build.mkdir(exist_ok=True)
     spec = json.loads((proj / "spec.json").read_text(encoding="utf-8"))
@@ -310,27 +359,33 @@ def main(proj, provider=None):
         sys.exit(f"Unknown voice provider '{provider}'. Use one of: " + ", ".join(PROVIDERS))
     import numpy as np, soundfile as sf
     wav = build / "voice.wav"
-    wt = word_tones(spec["script"], v)
+    script, holds = split_holds(spec["script"])
+    wt = word_tones(script, v)
     if wt: v = dict(v, _word_tones=wt)
-    pieces = split_lines(spec["script"])
-    lines, envs = [], {}
+    pieces = split_lines(script)
+    lines, envs, spans, mark_at = [], {}, [], {}
     if any(p[0] == "line" for p in pieces):
         audio, sr, words, markers, lines, tracks = voice_with_lines(spec, pieces, provider, v, build)
+        if holds: audio, tracks, spans, mark_at = add_holds(holds, audio, sr, words, lines, tracks)
         sf.write(str(wav), audio, sr)
         env = level_curve(tracks.get("__narr__", np.zeros(len(audio))), sr)
         envs = {who: [round(float(x), 2) for x in level_curve(tr, sr)] for who, tr in tracks.items() if who != "__narr__"}
     else:
-        text, markers = parse_script(spec["script"])
+        text, markers = parse_script(script)
         words = PROVIDERS[provider](text, v, wav)
         a, sr = sf.read(str(wav)); a = a.mean(1) if a.ndim > 1 else a
+        if holds:
+            a, _, spans, mark_at = add_holds(holds, a, sr, words, [], {})
+            sf.write(str(wav), a, sr)
         env = level_curve(a, sr)
     dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(wav)], capture_output=True, text=True).stdout)
     shots = {}
     for sid, wi in markers.items():
-        shots[sid] = 0.0 if wi == 0 else round(max(0.0, words[min(wi, len(words) - 1)]["s"] - 0.08), 3)
+        shots[sid] = 0.0 if wi == 0 else mark_at[sid] if sid in mark_at else round(max(0.0, words[min(wi, len(words) - 1)]["s"] - 0.08), 3)
     (build / "words.json").write_text(json.dumps({"duration": dur, "words": words}, indent=0))
     timing = {"duration": dur, "shots": shots, "env": [round(float(x), 2) for x in env]}
     if lines: timing.update(lines=lines, envs=envs)
+    if spans: timing["holds"] = spans
     (build / "timing.json").write_text(json.dumps(timing))
     # what this voice was made from: lets the dashboard reuse it when only visuals changed
     import hashlib

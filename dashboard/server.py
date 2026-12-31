@@ -21,6 +21,7 @@ HOME = Path(os.environ.get("MRS_HOME", Path.home() / "MediaRiskStudio")).expandu
 CLAUDE = os.environ.get("MRS_CLAUDE", "claude")
 CLAUDE_MODEL = os.environ.get("MRS_CLAUDE_MODEL") or "sonnet"   # jobs run in HOME, so the skill's .claude/settings.json does not apply
 PITCH_MODEL = os.environ.get("MRS_PITCH_MODEL") or "opus"     # the script proposals: the one step worth a stronger model
+DIRECTOR_MODEL = os.environ.get("MRS_DIRECTOR_MODEL") or "opus"   # building and reworking a story video (references/director.md)
 
 
 def refresh_path():
@@ -351,7 +352,7 @@ def story_risks(p, spec, add):
     if len(sh) > 1 and sh[1] - sh[0] > first:
         add("warn", "Nhịp mở đầu", f"Cảnh 1 dài {sh[1] - sh[0]:.1f} s (nên dưới {first} s)", "Đặt mốc [[X]] thứ hai sớm hơn")
     if "{{" not in (spec.get("script") or ""):
-        add("warn", "Thoại nhân vật", "Không có câu thoại nào của nhân vật", "Thêm 1–2 câu {{vai: ...}} ngắn (story-formula.md mục 4)")
+        add("warn", "Thoại nhân vật", "Không có câu thoại nào của nhân vật", "Thêm câu thoại {{vai: ...}} ngắn (story-formula.md mục 4; truyện hư cấu: references/director.md)")
 
 
 def risk_items(slug):
@@ -502,8 +503,14 @@ def whatif_rules(b):
               "the cast block of the profile's hero that fits the story, \"tail\": 3.0 and the two \"cards\" (title and closing question). ")
 
 
+def director_rules():
+    """The role that writes and builds the story series."""
+    return (f"DIRECTOR: read {SK}/references/director.md first: you are that director and follow its order of work, script, picture and "
+            "sound rules (character lines {{id|tone: ...}}, silences [[hold 1.5]]). ")
+
+
 def series_rules(b):
-    return city_rules(b) if is_city(b) else whatif_rules(b) if is_whatif(b) else ""
+    return director_rules() + (city_rules(b) if is_city(b) else whatif_rules(b)) if is_fiction(b) else ""
 
 
 def city_rules(b):
@@ -519,12 +526,12 @@ def city_rules(b):
 
 def standard(b):
     if is_whatif(b):
-        return (whatif_rules(b) + "Use the ready sets first (references/catalog.md); things that matter change on screen and keep their state; "
+        return (director_rules() + whatif_rules(b) + "Use the ready sets first (references/catalog.md); things that matter change on screen and keep their state; "
                 "a real action on every line; small captions; framed with camera.frame, faces clear of the caption band; bright and readable "
                 "unless the story wants night. In the last shot the hero looks at the viewer and stands still. Pace and cut rate follow "
                 "template E.")
     if not is_city(b): return STANDARD
-    return (city_rules(b) + "Night places: use the sets lib_apartment_hall, lib_subway, lib_store24, lib_home, lib_cartoon_street, lib_suburb (all at night; see the "
+    return (director_rules() + city_rules(b) + "Night places: use the sets lib_apartment_hall, lib_subway, lib_store24, lib_home, lib_cartoon_street, lib_suburb (all at night; see the "
             "places table of channel-in-city.md), urban or interior only for places those do not cover; things that "
             "matter change on screen and keep their state; a real action on every line; small captions; framed with camera.frame, faces clear "
             "of the caption band; readable light (faces lit, warm lamps near the action). Pace and cut rate follow the genre (template D).")
@@ -566,7 +573,7 @@ STANDARD = (f"The house standard is the example {SK}/examples/junes-cake/ (spec.
 
 
 PITCH_SPEC = ('{"pitches": [{"title": English, under 40 characters, "hook": the first line, "script": the full English narration as plain '
-              'text WITHOUT [[A]] shot marks (character lines as {{g1: line}}), "script_vi": Vietnamese translation, "visuals": [Vietnamese, '
+              'text WITHOUT [[A]] shot marks (character lines as {{g1: line}} or {{g1|sad: line}}, silences as [[hold 1.5]]), "script_vi": Vietnamese translation, "visuals": [Vietnamese, '
               'one short line per story beat: what we see], "score": {"relatable","paradox","picture","debate","concept": 1-5}, "total", '
               '"concept", "hook_type": "paradox"|"question"|"other", "reveal_at": 0-1, "sources": [{"title","url","fact": what it confirms}], '
               '"risk": "ok"|"warn"|"high", "risk_vi": Vietnamese sentence, "fiction": true only for a made-up story}]}')
@@ -582,7 +589,7 @@ def overlap(script, speech):
     """Percent of the script's 5-word runs that also appear in the reference; None when the two cannot be compared."""
     if speech.get("language") != "en": return None
     def runs(text):
-        w = re.findall(r"[a-z0-9']+", re.sub(r"\{\{\s*\w+\s*:", " ", text or "").lower())
+        w = re.findall(r"[a-z0-9']+", re.sub(r"\{\{\s*\w+\s*(\|\s*\w+\s*)?:|\[\[[^\]]*\]\]", " ", text or "").lower())
         return [tuple(w[i:i + 5]) for i in range(len(w) - 4)]
     mine, theirs = runs(script), set(runs(speech.get("transcript")))
     return round(100 * sum(r in theirs for r in mine) / len(mine)) if mine else None
@@ -639,7 +646,7 @@ def approved_prompt(p, b, picked):
     return (f"Use the shorts-studio skill at {SK} (read {SK}/SKILL.md, {SK}/references/spec.md and {SK}/references/catalog.md first).\n"
             f"Make the video project in the folder {p.as_posix()} (it already exists). The user has APPROVED this script:\n\n"
             f"{policy(p)}\nTitle: {picked.get('title','')}\n<script>\n{picked.get('script','')}\n</script>\n\n"
-            "Use these words exactly: do not rewrite them. Only add the [[A]] shot marks, and give every {{castid: line}} speaker that cast "
+            "Use these words exactly: do not rewrite them. Keep its line tones and [[hold N]] silences. Only add the [[A]] shot marks, and give every {{castid: line}} speaker that cast "
             "id with a Kokoro voice. sources.md and story.json are already written and the facts are checked: do not research again.\n"
             + (series_rules(b) + "\n" if is_fiction(b) else "")
             + f"Visual ideas: {'; '.join(str(v) for v in picked.get('visuals') or []) or '-'}\n"
@@ -848,7 +855,8 @@ def run_job(j):
                 r = review(j["slug"]); r["failed"] = True; save_review(j["slug"], r)
                 log_event(j["slug"], "Không nghe được lời trong video tham khảo", "xem việc 'nghe video tham khảo' trong Hàng đợi")
                 raise OSError("video tham khảo không có lời thoại đọc được")
-        model = PITCH_MODEL if j["kind"] == "pitch" else CLAUDE_MODEL
+        directed = j["kind"] in ("create", "revise") and is_fiction(b)
+        model = PITCH_MODEL if j["kind"] == "pitch" else DIRECTOR_MODEL if directed else CLAUDE_MODEL
         tools_ok = [t for t in CLAUDE_TOOLS if not (j["kind"] == "pitch" and t.startswith("Bash"))]
         prompt = (pitch_prompt(p, b, o.get("note", "")) if j["kind"] == "pitch" else approved_prompt(p, b, picked) if picked
                   else brief_prompt(p, b) if j["kind"] == "create" else revise_prompt(p, o.get("note", ""), b) if j["kind"] == "revise"

@@ -30,7 +30,7 @@ Design, from spec.json:
   wall-text   - more than 2 different wall boards/banners: put the words on things (tv, phone_screen, newspaper,
                 counter, receipt, document, banknote, hold_up)
 """
-import json, math, pathlib, sys
+import json, re, math, pathlib, sys
 
 SPIKE_MIN, SPIKE_K, WHIP, STILL, STILL_S = 0.004, 6.0, 0.045, 0.00025, 1.5
 
@@ -125,12 +125,16 @@ def camera_travel(proj):
 
 
 def speech_rate(proj):
-    """Words a minute of the narration, pauses included (build/words.json), or None."""
+    """Words a minute of the narration, pauses included and [[hold]] silences left out (build/words.json), or None."""
     try:
         w = json.loads((proj / "build" / "words.json").read_text(encoding="utf-8"))["words"]
         span = w[-1]["e"] - w[0]["s"]
     except (OSError, ValueError, KeyError, IndexError):
         return None
+    try:
+        span -= sum(b - a for a, b in json.loads((proj / "build" / "timing.json").read_text(encoding="utf-8")).get("holds") or [])
+    except (OSError, ValueError):
+        pass
     return round(60 * len(w) / span) if span > 5 else None
 
 
@@ -139,7 +143,7 @@ def pace_limits(spec):
     if spec.get("series") == "in-city" and spec.get("genre") in ("mystery", "horror"):
         return (16, 30), (160, 200)
     if spec.get("series") == "what-if":   # a 2-3 minute story read like In City, with a little more bounce
-        return (18, 32), (165, 205)
+        return (14, 30), (165, 205)
     return (20, 34), (185, 220)
 
 
@@ -223,13 +227,36 @@ def design_checks(spec):
     return {"passed": not fails, "fails": fails}
 
 
+def drama_checks(proj, spec):
+    """If One Day only (references/director.md): the story is played, not told."""
+    if spec.get("series") != "what-if":
+        return None
+    script = re.sub(r"\[\[[^\]]*\]\]", " ", spec.get("script") or "")
+    said = re.findall(r"\{\{[^:{}]+:(.+?)\}\}", script, re.S)
+    total = len(re.sub(r"\{\{[^:{}]+:|\}\}", " ", script).split())
+    share = sum(len(x.split()) for x in said) / total if total else 0
+    fails = []
+    if share < 0.30: fails.append({"shot": "-", "what": "little-dialogue", "value": f"{share:.0%}"})
+    if len(said) < 8: fails.append({"shot": "-", "what": "few-lines", "value": len(said)})
+    if not re.search(r"\[\[\s*hold\s", spec.get("script") or ""): fails.append({"shot": "-", "what": "no-silence"})
+    f = proj / "build" / "board.json"
+    if f.exists():
+        run_, last = 0, None
+        for s in json.loads(f.read_text(encoding="utf-8"))["shots"]:
+            run_ = run_ + 1 if s["size"] == last else 1
+            last = s["size"]
+            if run_ == 4: fails.append({"shot": s["id"], "what": "same-size-run", "value": last})
+    return {"passed": not fails, "fails": fails}
+
+
 def run(proj):
     proj = pathlib.Path(proj)
     spec = json.loads((proj / "spec.json").read_text(encoding="utf-8-sig"))
     cam, frm = camera_checks(proj, spec), framing_checks(proj)
     pace, var = pace_variety(proj)
     des = design_checks(spec)
-    res = {"passed": all(x is None or x["passed"] for x in (cam, frm, pace, var, des)), "camera": cam, "framing": frm, "pace": pace, "variety": var, "design": des}
+    drama = drama_checks(proj, spec)
+    res = {"passed": all(x is None or x["passed"] for x in (cam, frm, pace, var, des, drama)), "camera": cam, "framing": frm, "pace": pace, "variety": var, "design": des, "drama": drama}
     (proj / "build").mkdir(exist_ok=True)
     (proj / "build" / "checks.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
     if cam:
@@ -242,7 +269,7 @@ def run(proj):
         print(f"framing: {'PASS' if frm['passed'] else 'FAIL'}")
         for x in frm["issues"]:
             print(f"  shot {x['shot']} t {x['t']}: {x['who']} {x['what']}")
-    for name, x in (("pace", pace), ("variety", var), ("design", des)):
+    for name, x in (("pace", pace), ("variety", var), ("design", des), ("drama", drama)):
         if x:
             print(f"{name}: {'PASS' if x['passed'] else 'FAIL'}" + (f"  sizes {x['sizes']}" if name == "variety" else ""))
             for y in x["fails"]:

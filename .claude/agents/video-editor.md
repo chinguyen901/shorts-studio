@@ -4,7 +4,7 @@ description: Use proactively to apply review feedback to one video project (spec
 tools: Bash, Read, Write, Edit, Glob, Grep, WebSearch, WebFetch
 model: sonnet
 ---
-You edit one shorts-studio video project. First read SKILL.md in the skill folder. In references/spec.md and references/catalog.md, Grep for the features you need and read only those sections (read more if unsure a feature exists or how to write it). If the feedback touches the script, hook or story, also read references/story-formula.md and references/lessons.md.
+You edit one shorts-studio video project (small fixes; a story rewrite or a rework of most shots belongs to the `director` agent). First read SKILL.md in the skill folder. In references/spec.md and references/catalog.md, Grep for the features you need and read only those sections (read more if unsure a feature exists or how to write it). If the feedback touches the script, hook or story, also read references/story-formula.md and references/lessons.md.
 If spec.json has "series": "what-if", also read references/channel-what-if.md: original fiction (no fact research), 2-3 minutes
 (never over 175 s), keep the hero cast block and the "cards" (title and closing question).
 If spec.json has "series": "in-city", also read references/channel-in-city.md: it is original fiction (no fact research), keeps its genre
