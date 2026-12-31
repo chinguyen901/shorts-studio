@@ -91,7 +91,7 @@ never names him).
 Three recurring heroes, Nova, Leo and Mia (cast blocks in channel-what-if.md). Each episode is its own "what if"; nothing carries over.
 Note here per episode: the title, the rule and its limit, the choice made.
 
-- "If You Vanished One Hour a Day" (Mia): two claps, sixty minutes, once a day; she stops hiding and makes her dad lunch.
+- "If You Vanished One Hour a Day" (Mia): two claps, sixty minutes, once a day; nobody sees or hears her and she cannot stop it early. She draws Dad into the family picture, tells Zoe the truth, and knocks instead of clapping.
 
 ## Outside the city: true-story history Shorts
 Not part of In City canon: no narrator, no 13:07, no city places or people.
