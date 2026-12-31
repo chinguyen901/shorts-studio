@@ -1,6 +1,6 @@
 ---
 name: shorts-studio
-description: Make animated story Shorts; the default channel is "In City" (2-3 minute fictional strange stories about one city, told by its narrator; mystery, horror or comedy), and 60-70 s true-story Shorts still work. "Ricks Clips" style with one engine (three.js in headless Chrome, spec.json). The house standard is "The Robbery That Became Scrap Paper" (examples/robbery-standard) - ink-outlined cartoon characters with expressive faces, varied hair, hats, outfits and facial hair, a real action on every line (run, carry, cheer, hammer, phone...), acting in full 3D worlds (city streets, offices, vaults, history eras) with real photo surfaces, HDR skies and real CC0 models. Auto-framed cameras (close/medium/full/wide, eye/low/high/top) that land settled and keep moving, a per-shot framing board and a measured camera check. Chatterbox narration (MIT, offline, monetisation-safe), word-timed captions, generated background music and an animated Subscribe badge in the corner over the last seconds. Use for /makevideo, /findstory, /learnfrom (measure a successful Short and compare ours with it), YouTube Shorts or TikTok story cartoons.
+description: Make animated story Shorts; the default series is "If One Day" / "Nếu một ngày" (the user gives one title, the skill invents a 2-3 minute "what would you do?" story); "In City" (2-3 minute strange stories about one city) and 60-70 s true-story Shorts still work. "Ricks Clips" style with one engine (three.js in headless Chrome, spec.json). The house standard is "The Robbery That Became Scrap Paper" (examples/robbery-standard) - ink-outlined cartoon characters with expressive faces, varied hair, hats, outfits and facial hair, a real action on every line (run, carry, cheer, hammer, phone...), acting in full 3D worlds (city streets, offices, vaults, history eras) with real photo surfaces, HDR skies and real CC0 models. Auto-framed cameras (close/medium/full/wide, eye/low/high/top) that land settled and keep moving, a per-shot framing board and a measured camera check. Chatterbox narration (MIT, offline, monetisation-safe), word-timed captions, generated background music and an animated Subscribe badge in the corner over the last seconds. Use for /makevideo, /findstory, /learnfrom (measure a successful Short and compare ours with it), YouTube Shorts or TikTok story cartoons.
 ---
 
 # Shorts Studio
@@ -17,6 +17,8 @@ the bible update and `ai_disclosure` in `publish.json`. Only episodes that get b
 ## Directing (mandatory, every video)
 
 Follow `references/directing.md`: you are the director. Choose every size, angle, perspective, move and transition
+Also mandatory: `references/reference-look.md` (solid 3D characters for new videos, continuous camera moves, cars with a real cabin, no box-shaped food or
+furniture, moving inserts).
 yourself, write `shotlist.md`, and run its self-check before rendering. Where it differs from the shot rules below, it wins.
 
 ## Animation (mandatory, every video)
@@ -28,9 +30,18 @@ rendered clip.
 
 Follow `references/production.md`: set quality, colour, first person with hands, suspense sound and the review order.
 
-## Default channel: In City
+## Default series: If One Day ("Nếu một ngày")
 
-Unless the user asks for a true story or names another channel, make an **In City** episode: read
+Unless the user asks for In City, a true story or another channel, make an **If One Day** episode: read
+`references/channel-what-if.md`, then template E in `references/story-formula.md`. The user gives one title; you invent
+the story. It **overrides** these rules of this file: length about 2 minutes (330-380 words, never over 175 s); fiction
+(no fact research, `sources.md` is `Original fiction`); `"series": "what-if"`, `"style": "story"`; `cards` for the title
+and the closing question; the middle of the story differs from the last 5 log rows. The shot rules, casting and review
+steps still apply.
+
+## In City
+
+For an **In City** episode read
 `references/channel-in-city.md` first, then template D in `references/story-formula.md`. It **overrides** these rules
 of this file:
 - **Length** about 2 minutes (330-380 words), never over 175 s. Not 60-70 s.

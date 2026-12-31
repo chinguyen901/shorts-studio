@@ -9,6 +9,8 @@ import './themes/interior.js';
 import './themes/more.js';
 import { makeProp, PROPS, registerProp } from './props/index.js';
 import './props/text.js';
+import './props/car.js';
+import './props/food.js';
 import { setReal, applyPbr } from './core/textures.js';
 import { Actor, ACTIONS, POSES, EXPR, setCharacterStyle, setMotion } from './chars/rig.js';
 import { makeViewHands } from './chars/viewhands.js';
@@ -155,6 +157,7 @@ function placeProp(w, p, shot) {
   if (p.driver) {
     const look = typeof p.driver === 'string' ? (spec.cast?.[p.driver] || {}) : p.driver;
     const act = new Actor({ ...look }, { at: [0, 0, 0], expr: p.driverExpr || 'neutral', actions: p.driverActions || [{ t: 0, do: 'drive', expr: p.driverExpr }], talk: p.driverTalk, seed: 11 }, p.driverHeight || 1.12, p.driverRes || 1);
+    act.seated = true;   // behind a car door on purpose: the checks do not call it hidden
     w.scene.add(act.mesh); rec.driver = act; rec.seat = new THREE.Vector3(...(p.seat || (obj.userData.seat ? obj.userData.seat.toArray() : [-0.12, 0.6, -0.42])));
     (shot ? shot._actors : (w.worldActors ||= [])).push(act);
   }
@@ -274,7 +277,7 @@ function frameCamera(s) {
   const who = f.who ? [].concat(f.who) : null;
   const acts = s._actors.filter(x => !x.extra && (!who || who.includes(x.who)));
   const heads = [];
-  for (const x of acts) for (const tt of [0, dur * 0.5, dur]) { const p = x.track(tt, res).pos, h = x.h * (x.a.scale || 1); heads.push({ c: new THREE.Vector3(p[0], p[1] + h * x.headY, p[2]), r: h * x.headR }); }
+  for (const x of acts) for (const tt of s._frameT != null ? [s._frameT] : [0, dur * 0.5, dur]) { const p = x.track(tt, res).pos, h = x.h * (x.a.scale || 1); heads.push({ c: new THREE.Vector3(p[0], p[1] + h * x.headY, p[2]), r: h * x.headR }); }
   if (!heads.length) { console.warn('frame: no actors to frame in shot ' + s.id); return; }
   const C = heads.reduce((a, h) => a.add(h.c), new THREE.Vector3()).multiplyScalar(1 / heads.length);
   const r = Math.max(...heads.map(h => h.r)), size = SIZE[f.size] || SIZE.medium;
@@ -314,7 +317,47 @@ function frameCamera(s) {
   s._size = f.size || 'medium'; s._angle = f.angle || 'eye';
   addForeground(s, f);
 }
-for (const s of shots) { if (s.camera?.frame) frameCamera(s); else if (s.size) { s._size = s.size; s._angle = s.angle; } }
+// "camera": {"path": [{"u": 0, "frame": {...}}, {"u": 0.5, "pos": [...], "look": [...], "fov": 55}, ...]}: one continuous
+// camera through several framings (u = share of the shot). Each key is framed like a shot of its own, then joined.
+function framePath(s) {
+  const c = s.camera, w = s._w, dur = s.t1 - s.t0, res = (p) => resolve(w, p);
+  let size = null, angle = null;
+  const keys = c.path.map((k) => {
+    if (!k.frame) return { u: k.u, pos: V3(res(k.pos)), look: V3(res(k.look)), fov: k.fov ?? c.fov ?? 50 };
+    s.camera = { fov: k.fov, frame: { x: 0.5, ...k.frame, move: 'hold', foreground: undefined } };
+    s._frameT = k.u * dur; frameCamera(s); delete s._frameT;
+    const q = s.camera; size = s._size; angle = s._angle;
+    if (!q.from) { console.warn('camera path: key at u=' + k.u + ' could not be framed in shot ' + s.id); return null; }
+    return { u: k.u, pos: V3(q.from), look: V3(q.look_from), fov: q.fov };
+  }).filter(Boolean);
+  s.camera = { ...c, path: keys, frame: undefined };
+  if (c.size) { size = c.size; angle = c.angle ?? angle; }
+  s._size = size || 'medium'; s._angle = angle || 'eye';
+  if (c.foreground) { s.camera.from = keys[0].pos.toArray(); s.camera.look_from = keys[0].look.toArray(); addForeground(s, c); }
+}
+// Hermite through the keys: speed is continuous at every key; a key repeated in place (a hold) stops the camera
+function pathPose(s, u) {
+  const K = s.camera.path, n = K.length;
+  if (u <= K[0].u || n < 2) return { pos: K[0].pos.clone(), look: K[0].look.clone(), fov: K[0].fov };
+  if (u >= K[n - 1].u) return { pos: K[n - 1].pos.clone(), look: K[n - 1].look.clone(), fov: K[n - 1].fov };
+  let i = 0; while (i < n - 2 && u > K[i + 1].u) i++;
+  const a = K[i], b = K[i + 1], h = Math.max(1e-4, b.u - a.u), x = (u - a.u) / h, x2 = x * x, x3 = x2 * x;
+  const tan = (j, key) => {
+    const p = K[j - 1], q = K[j + 1];
+    if (!p || !q || K[j][key].distanceTo(p[key]) < 0.02 || K[j][key].distanceTo(q[key]) < 0.02) return new THREE.Vector3();
+    return q[key].clone().sub(p[key]).multiplyScalar(1 / (q.u - p.u));
+  };
+  const at = (key) => a[key].clone().multiplyScalar(2 * x3 - 3 * x2 + 1).addScaledVector(tan(i, key), (x3 - 2 * x2 + x) * h)
+    .addScaledVector(b[key], -2 * x3 + 3 * x2).addScaledVector(tan(i + 1, key), (x3 - x2) * h);
+  return { pos: at('pos'), look: at('look'), fov: a.fov + (b.fov - a.fov) * ease.inout(x) };
+}
+// "camera": {"follow": "<prop id>"}: the whole move travels with a thing that moves (a car on the road)
+function followOffset(s, u) {
+  const r = s._props.find(q => q.p.id === s.camera?.follow); if (!r?.p.keys) return null;
+  const dur = s.t1 - s.t0, a = keyed(r.p.keys, 0, s._w), b = keyed(r.p.keys, Math.max(0, u) * dur, s._w);
+  return a.at && b.at ? new THREE.Vector3(b.at[0] - a.at[0], b.at[1] - a.at[1], b.at[2] - a.at[2]) : null;
+}
+for (const s of shots) { if (s.camera?.path) framePath(s); else if (s.camera?.frame) frameCamera(s); else if (s.size) { s._size = s.size; s._angle = s.angle; } }
 for (const w of Object.values(worlds)) applyPbr(w.scene);
 
 // "beat" ease: the cut lands settled (tiny drift for ~0.45 s or until camera.move_at), one eased move of 0.5-0.9 s
@@ -346,6 +389,7 @@ function shotAt(t) { for (let i = shots.length - 1; i >= 0; i--) if (t >= shots[
 // camera pose of a shot at progress u (0..1). Outside 0..1 the move keeps its speed (used during transitions so the
 // motion carries through the cut). "from": "continue" starts where the previous shot's camera ended.
 function camPose(s, u) {
+  if (s.camera?.path) return pathPose(s, u);
   const w = s._w, c = s.camera || {}, e = c.ease === 'beat' ? (s._beat ||= beatEase(s)) : ease[c.ease || 'drift'];
   if (u < 0 || u > 1) { const a = u < 0 ? 0 : 1, b = u < 0 ? 0.04 : 0.96, P = camPose(s, a), Q = camPose(s, b), k = (u - a) / (a - b);
     return { pos: P.pos.clone().addScaledVector(P.pos.clone().sub(Q.pos), k), look: P.look.clone().addScaledVector(P.look.clone().sub(Q.look), k) }; }
@@ -366,13 +410,19 @@ function camPose(s, u) {
 // window so starts, stops and direction changes never jerk. camera.smooth / quality.smooth = width in seconds (0 = off).
 function smoothCam(s, u) {
   const c = s.camera || {}, sd = c.smooth ?? Q.smooth ?? 0.145, dur = Math.max(1e-3, s.t1 - s.t0);
-  if (!sd || c.orbit) return camPose(s, u);
-  const pos = new THREE.Vector3(), look = new THREE.Vector3(); let sum = 0;
-  for (let k = -4; k <= 4; k++) {
-    const dt = k * sd * 0.6, wgt = Math.exp(-0.5 * (dt / sd) ** 2), P = camPose(s, u + dt / dur);
-    pos.addScaledVector(P.pos, wgt); look.addScaledVector(P.look, wgt); sum += wgt;
+  const base = (v) => c.path ? pathPose(s, v) : camPose(s, v);
+  let out;
+  if (!sd || c.orbit) out = base(u);
+  else {
+    const pos = new THREE.Vector3(), look = new THREE.Vector3(); let sum = 0, fov = 0;
+    for (let k = -4; k <= 4; k++) {
+      const dt = k * sd * 0.6, wgt = Math.exp(-0.5 * (dt / sd) ** 2), P = base(u + dt / dur);
+      pos.addScaledVector(P.pos, wgt); look.addScaledVector(P.look, wgt); if (P.fov) fov += P.fov * wgt; sum += wgt;
+    }
+    out = { pos: pos.multiplyScalar(1 / sum), look: look.multiplyScalar(1 / sum), fov: fov ? fov / sum : undefined };
   }
-  return { pos: pos.multiplyScalar(1 / sum), look: look.multiplyScalar(1 / sum) };
+  const off = c.follow && followOffset(s, u); if (off) { out.pos.add(off); out.look.add(off); }
+  return out;
 }
 // how far the image moves per frame (radians of view): drives automatic motion blur on fast camera moves
 function camSpeed(s, t) {
@@ -385,12 +435,12 @@ function camSpeed(s, t) {
 // the camera of shot s at global time t (u = progress, may run past 0..1 during a transition)
 function camState(s, t, u) {
   const c = s.camera || {}, tl = t - s.t0;
-  const { pos, look } = smoothCam(s, u);
+  const { pos, look, fov } = smoothCam(s, u);
   // handheld drift + shake impulses [{t, amp, dur}]
   pos.x += Math.sin(t * 1.3) * 0.02; pos.y += Math.sin(t * 1.7 + 1) * 0.015;
   let sh = c.shake || 0; for (const im of s.shake || []) { const d = tl - im.t; if (d >= 0 && d < (im.dur || 0.6)) sh += im.amp * (1 - d / (im.dur || 0.6)); }
   if (sh) { pos.x += Math.sin(t * 61) * sh * 0.3; pos.y += Math.sin(t * 73 + 2) * sh * 0.3; look.x += Math.sin(t * 57) * sh * 0.2; }
-  return { pos, look, fov: c.fov || 50 };
+  return { pos, look, fov: fov || c.fov || 50 };
 }
 // sun "behind" the subject (shadows run toward the lens, rim on the figures) or "front" (lights signs and smoke),
 // seen from the shot's first camera pose: shot.sun > world.sun; {mode, az, el} for custom angles (radians)
@@ -427,10 +477,10 @@ function stateAt(t, only) {
   renderer.toneMappingExposure = s.exposure ?? w.exposure;
   // world + shot animation
   if (s._hands) { s._hands.position.copy(camera.position); s._hands.quaternion.copy(camera.quaternion); s._hands.userData.update(Math.max(0, tl)); }
-  w.updates.forEach(f => f(t, camera)); s._fx(t, camera);
+  w.updates.forEach(f => f(t, camera)); for (const o of shots) if (o !== s && o._w === w) o._fx.off(); s._fx(t, camera);
   s._props.forEach(r => { applyKeys(r, Math.max(0, tl), w); r.obj.userData.update?.(Math.max(0, tl)); });   // running counters, TV tickers
   for (const r of w.worldProps || []) r.obj.userData.update?.(t);
-  for (const r of [...s._props, ...(w.worldProps || [])]) if (r.driver) { r.obj.updateMatrixWorld(true); const v = r.seat.clone().applyMatrix4(r.obj.matrixWorld); r.driver.a.at = [v.x, v.y, v.z]; }
+  for (const r of [...s._props, ...(w.worldProps || [])]) if (r.driver) { r.obj.updateMatrixWorld(true); const v = r.seat.clone().applyMatrix4(r.obj.matrixWorld); r.driver.a.at = [v.x, v.y, v.z]; if (r.driver.body3d) r.driver.heading = r.obj.rotation.y + Math.PI / 2; }
   for (const x of w.worldActors || []) { x.mesh.visible = !s.hideExtras; if (!s.hideExtras) x.update(t, t, camera, (p) => resolve(w, p), mouthAt); }
   for (const x of s._actors) x.update(Math.max(0, tl), t, camera, (p) => resolve(w, p), mouthAt); // before its start (transition) a shot holds its first pose
   if (w.sky) {
@@ -566,6 +616,7 @@ window.audit = (t) => {
   const actors = [];
   for (const x of s._actors) {
     if (x.extra) continue;
+    const faint = !!x.ghost && (x.opacity ?? 1) < 0.6;              // meant to be barely seen: in view, never "hidden"
     const h = x.h * Math.abs(x.mesh.scale.y), c = x.mesh.position.clone().add(new THREE.Vector3(0, h * x.headY, 0)), r = h * x.headR;
     const mid = scr(c), top = scr(c.clone().addScaledVector(U, r)), bot = scr(c.clone().addScaledVector(U, -r));
     const L = scr(c.clone().addScaledVector(R, -r)), Rt = scr(c.clone().addScaledVector(R, r));
@@ -578,12 +629,13 @@ window.audit = (t) => {
     // the chest (55 % up: above counters and desks): a box or a chair in front of it hides what the actor is doing
     let bodyHidden = false;
     const chest = x.mesh.position.clone().add(new THREE.Vector3(0, h * 0.55, 0)), cs = scr(chest);
-    if (inView && !hidden && !x.back && cs.front && cs.y < 0.95 && cs.x > 0 && cs.x < 1) {
+    if (inView && !hidden && !x.back && !x.seated && cs.front && cs.y < 0.95 && cs.x > 0 && cs.x < 1) {
       const dir = chest.clone().sub(camera.position), dist = dir.length(); ray.set(camera.position, dir.normalize()); ray.near = 0.05; ray.far = Math.max(0.1, dist - h * 0.12);
       try { bodyHidden = ray.intersectObject(w.scene, true).some(hit => solid(hit.object)); } catch (e) { /* same as above */ }
     }
+    if (faint) hidden = bodyHidden = false;
     actors.push({ who: x.who || 'actor', x: +mid.x.toFixed(3), y: +mid.y.toFixed(3), size: +(bot.y - top.y).toFixed(3), inView,
-      cut: inView && (top.y < 0 || bot.y > 1 || L.x < 0 || Rt.x > 1), hidden, bodyHidden, back: !!x.back });
+      cut: !faint && inView && (top.y < 0 || bot.y > 1 || L.x < 0 || Rt.x > 1), hidden, bodyHidden, back: !!x.back });
   }
   // set dressing in view: props and theme objects (groups) whose middle is on screen within 30 m (walls, floor, sky
   // and people do not count). Under 5 in a non-detail shot reads as an empty set ("sparse").

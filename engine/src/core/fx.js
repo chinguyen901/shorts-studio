@@ -153,7 +153,10 @@ export const FX = {
   glow(scene, o) {
     const at = V(o.at), l = new THREE.PointLight(o.color || '#ffd77a', o.intensity || 20, o.range || 12, 1.6); l.position.copy(at); scene.add(l);
     const s = sprite(o.color || '#ffd77a', 0.5, true); s.position.copy(at); s.scale.setScalar(o.size || 3); scene.add(s);
-    return (t) => { const on = t >= (o.start ?? -1e9) && t <= (o.end ?? 1e9); l.visible = s.visible = on; l.intensity = (o.intensity || 20) * (0.85 + 0.15 * Math.sin(t * 4)); };
+    const up = (t) => { const on = t >= (o.start ?? -1e9) && t <= (o.end ?? 1e9); l.visible = s.visible = on; l.intensity = (o.intensity || 20) * (0.85 + 0.15 * Math.sin(t * 4)); };
+    up.off = () => { l.visible = s.visible = false; };   // a shot's glow must not light other shots in the same world
+    up.off();
+    return up;
   },
 };
 
@@ -163,5 +166,7 @@ export function addFx(scene, list, ctx = {}) {
     if (!f) { console.warn('unknown fx', o.type); return null; }
     return f(scene, o, ctx);
   }).filter(Boolean);
-  return (t, cam) => ups.forEach(u => u(t, cam));
+  const all = (t, cam) => ups.forEach(u => u(t, cam));
+  all.off = () => ups.forEach(u => u.off?.());
+  return all;
 }

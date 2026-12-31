@@ -77,6 +77,15 @@ sagging wires (`wires:false`), `streetProps:false` to remove props; `parked:true
 Anchors can be written `"@sidewalk"` or just `"sidewalk"`, with an offset `"@sidewalk:1,0,2"`.
 
 ## Props (`type` + options)
+- **detailed things** (use these, never boxes): `roses` {at_t, dead}, `watering_can` {color}, `bicycle` {color},
+  `pot_plant` {color}, `sedan` {color, seat, driver, driverActions, driverHeight 1.9, steer}
+  (glossy car, open windows, full cabin, front +x, wheels spin with `keys`), `worktop` {color} (kitchen island, top at
+  y 1.01), `sandwich` {trim: t} (crusts fall away from t), `lunchbox` {color, from}, `mug` {color, float}, `phone`
+  {charge, cable}, `blanket_chair` {t0}
+- **downloaded models** `{"type": "model", "src": …, "scale"}` (Poly Haven, CC0): `painted_wooden_chair_02`,
+  `dining_chair_02`, `GreenChair_01`, `round_wooden_table_01`, `side_table_01` (top at 0.83 x scale/1.5),
+  `hamburger_buns`, `croissant`, `food_apple_01`, `carrot_cake`, `wooden_bowl_02`, `wall_clock`, `classic_laptop`,
+  `potted_plant_04`. More: `get_assets.ph_model(id)`, then add it to `manifest.json` with `"scale": 1.5`.
 - vehicles: `car` {color, taxi, tint, driver…} (sedan with see-through windows), `taxi`, `tank` {color, inflatable}, `truck` {color, canvas}, `jeep`, `ship` {length, oars, sail, color}
 - war: `sandbags` {length}, `barbedwire` {length}, `crater` {size}, `ruin`, `cannon`, `tent` {color}, `crate` {size, color}, `barrel`
 - buildings: `house` {w, d, h, style: brick|brick2|cream|beige|teal|tower|grey|stone|plaster|mud|marble, roof: gable|tile|thatch|flat|cone, roofColor, timber, door}, `tower` {h, r, roof}, `wall` {length, h, gate}, `temple` {cols, depthCols, height, color, roof}, `column` {height, broken}, `pyramid` {size}, `obelisk` {height}
@@ -115,8 +124,14 @@ Anchors can be written `"@sidewalk"` or just `"sidewalk"`, with an offset `"@sid
 **Richer art (chibi):** `"art": "v2"` redraws eyes (`eyeColor`), brows, ears, hands; hair `bun short messy long curly
 tousled`, hats `cap_back cap`, outfits `dress shirt hoodie jacket suit`; anything else keeps the older drawing.
 `"motion": "natural"` adds overshoot, varied gestures and a grip on held items.
+Statement looks (3d and chibi v2): hair `nova` (swept mane, `streakColor` streak), `flame` (tall spikes, `streakColor` tips), `waves`
+(very long, fading to `streakColor`, star clip); hats `goggles`, `headphones` (`hatColor`, `lensColor`); outfits `coat`
+(long, `accent` trim), `bomber` (fur collar); signatures `longscarf`, `hourglass`; `eyeColor2` for a second eye colour.
 
-**Drawing style:** top-level `"characters": "chibi"` in spec.json draws every person with a big head, a short sturdy body,
+**Character style:** top-level `"characters": "3d"` (with `"art": "v2"`, `"motion": "natural"`) makes every person a solid 3D
+figure with a big head and short body: they turn, walk in profile, sit in cars and can be filmed from any side. Cast blocks,
+actions and expressions are the same as for the painted cards. `facing` (degrees, 0 = toward +z) fixes which way a figure
+looks; `inner` colours the top under an open jacket. **Painted cards:** `"characters": "chibi"` draws every person with a big head, a short sturdy body,
 round hands, trousers and sneakers (same poses and actions). Extra looks made for it: `hair: "tousled"`,
 `hat: "cap_back"` (backwards snapback), `shoe` and `legColor` colours.
 
@@ -199,7 +214,7 @@ Explosions add a boom, lightning a thunder, dust a thud, debris a crash automati
 
 ## Sound effects (`sfx`)
 whoosh, swoosh_up, boom, thunder, crash, shing, clang, ding, bell, horn, click, pop, womp (fail), hiss, gunshot, splash,
-crowd, heartbeat, thud, drumroll, tick.
+crowd, heartbeat, thud, drumroll, tick, clap (two claps), magic (shimmer).
 
 ## Music (choose it for the story: score made in code, licence-safe)
 

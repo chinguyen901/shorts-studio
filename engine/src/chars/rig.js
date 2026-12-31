@@ -3,6 +3,7 @@ import { facialHair, hat, outfit, item } from './draw.js';
 import { face, headShape, hairBack, hairFront, EXPR, sf, ln, INK, CX, CY, R, shade, hose, hasVolume, setVolume } from './face.js';
 import * as CH from './chibi.js';
 import * as A2 from './art2.js';
+import { Body3D } from './body3d.js';
 export { EXPR };
 
 // "characters": "chibi" in spec.json draws everybody in the chibi style (chars/chibi.js); main.js sets it once
@@ -63,7 +64,7 @@ const FACE_BLEND = { shocked: 0.14, scared: 0.18 };         // a shock snaps, ot
 const SLEEVE = { suit: '#2f3644', police_vest: '#2c3442', uniform_ww2: '#6b6a45', uniform_grey: '#6c7276', armor: '#7a4a2a', tunic: '#7a5a3a', robe: '#4a3f8c', king_robe: '#9c1f2e', labcoat: '#f8f8f6', kimono: '#2b4f8e', hoodie: '#3f4a5a', peasant: '#a88a5c', sailor: '#f4f4f2', overalls: '#d9534f', mime: '#ffffff', jacket: '#5c6b3c', blouse: '#d12c2c', delivery: '#8a6232', vest_brown: '#8a6232' };
 
 // two-bone IK: returns elbow/knee point; bend = +1/-1 picks the side the joint bulges to
-function ik(a, t, L1, L2, bend) {
+export function ik(a, t, L1, L2, bend) {
   const dx = t[0] - a[0], dy = t[1] - a[1]; let d = Math.hypot(dx, dy);
   const reach = L1 + L2 - 0.5; let tt = t;
   if (d > reach) { tt = [a[0] + dx / d * reach, a[1] + dy / d * reach]; d = reach; }
@@ -75,11 +76,11 @@ function ik(a, t, L1, L2, bend) {
 }
 
 // ---------------- painter ----------------
-function upperM(b) { const by = b.y || 0, tl = b.tilt || 0; return { by, tl, c: Math.cos(tl), s: Math.sin(tl) }; }
-const toCanvas = (M, p) => { const x = p[0] - 256, y = p[1] - 700; return [256 + x * M.c - y * M.s, 700 + M.by + x * M.s + y * M.c]; };
+export function upperM(b) { const by = b.y || 0, tl = b.tilt || 0; return { by, tl, c: Math.cos(tl), s: Math.sin(tl) }; }
+export const toCanvas = (M, p) => { const x = p[0] - 256, y = p[1] - 700; return [256 + x * M.c - y * M.s, 700 + M.by + x * M.s + y * M.c]; };
 const toLocal = (M, p) => { const x = p[0] - 256, y = p[1] - 700 - M.by; return [256 + x * M.c + y * M.s, 700 - x * M.s + y * M.c]; };
 
-function armPoints(side, st, M) {
+export function armPoints(side, st, M) {
   const sh = st.sideDir ? [256 + (side < 0 ? -12 : 12) * st.sideDir, 440] : SH[side < 0 ? 0 : 1], tgt = side < 0 ? st.handL : st.handR;
   if (tgt) {
     const to = toLocal(M, tgt);
@@ -133,7 +134,7 @@ function drawSideLeg(g, side, st, M, color, shoe) {
   g.save(); g.translate(f[0], f[1]); g.rotate(toe * d); g.beginPath(); g.ellipse(d * 16, 0, 36, 14, 0, 0, 7); sf(g, far ? '#2e2c33' : shoe); g.restore();
 }
 
-function prop2d(g, P) {
+export function prop2d(g, P) {
   if (!P) return;
   const { x = 256, y = 600, r = 95, rot = 0 } = P;
   g.save(); g.translate(x, y); g.rotate(rot);
@@ -163,7 +164,7 @@ function prop2d(g, P) {
   g.restore();
 }
 
-function emote(g, kind, t) {
+export function emote(g, kind, t) {
   if (!kind || kind === 'sweat' || kind === 'anger') return;
   const x = CX + R * 1.1, y = CY - R * 0.95 + Math.sin(t * 6) * 6;
   g.save(); g.font = 'bold 120px "Archivo Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 12; g.strokeStyle = INK;
@@ -178,14 +179,16 @@ function emote(g, kind, t) {
 }
 
 // look.signature: one detail the viewer remembers this person by (the hero should have one):
-// scarf | bowtie | badge | medal | eyepatch | bandage | earring | scar | gold_tooth ; colour: signatureColor
+// scarf | longscarf | bowtie | badge | medal | hourglass | eyepatch | bandage | earring | scar | gold_tooth ; colour: signatureColor
 function signatureBody(g, look) {
   const c = look.signatureColor, k = look.signature;
   if (k === 'scarf') { g.beginPath(); g.roundRect(186, 400, 140, 46, 20); sf(g, c || '#c8303c', 8); g.beginPath(); g.moveTo(290, 430); g.lineTo(320, 560); g.lineTo(282, 556); g.lineTo(268, 440); g.closePath(); sf(g, c || '#c8303c', 7); }
+  if (k === 'longscarf') { g.beginPath(); g.roundRect(180, 398, 152, 54, 24); sf(g, c || '#e8322f', 8); ln(g, [[196, 424], [316, 420]], 6, shade(c || '#e8322f', 0.7)); }
+  if (k === 'hourglass') { ln(g, [[214, 410], [256, 500], [298, 410]], 6, '#e8b93a'); g.beginPath(); g.moveTo(230, 492); g.lineTo(282, 492); g.lineTo(264, 526); g.lineTo(282, 560); g.lineTo(230, 560); g.lineTo(248, 526); g.closePath(); g.save(); g.shadowColor = c || '#2fe0ff'; g.shadowBlur = 26; sf(g, c || '#2fe0ff', 7); g.restore(); for (const y of [486, 558]) { g.beginPath(); g.roundRect(222, y, 68, 12, 5); sf(g, '#e8b93a', 5); } }
   if (k === 'bowtie') { for (const s of [-1, 1]) { g.beginPath(); g.moveTo(256, 425); g.lineTo(256 + s * 46, 405); g.lineTo(256 + s * 46, 447); g.closePath(); sf(g, c || '#c8303c', 7); } g.beginPath(); g.arc(256, 426, 11, 0, 7); sf(g, c || '#c8303c', 6); }
   if (k === 'badge' || k === 'medal') { const y = k === 'medal' ? 520 : 500, x = k === 'medal' ? 222 : 300; if (k === 'medal') { g.beginPath(); g.rect(x - 14, y - 50, 28, 40); sf(g, '#2b5aa8', 5); } g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 12 : 28; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.closePath(); sf(g, c || '#e8b93a', 6); }
 }
-function signatureHead(g, look, turn) {
+export function signatureHead(g, look, turn) {
   const c = look.signatureColor, k = look.art && look.signature === 'earring' ? null : look.signature, cx = CX + turn * R * 0.32;
   if (k === 'eyepatch') { ln(g, [[cx - R * 0.95, CY - 60], [cx + R * 0.9, CY + 30]], 8); g.beginPath(); g.ellipse(cx + R * 0.32, CY + 16, 38, 32, 0, 0, 7); sf(g, '#1b1b22', 6); }
   if (k === 'bandage') { g.save(); g.translate(cx - R * 0.45, CY - R * 0.55); g.rotate(-0.5); g.beginPath(); g.roundRect(-46, -16, 92, 32, 8); sf(g, c || '#f2d7b0', 6); ln(g, [[-10, -16], [-10, 16]], 4, '#c9a27a'); ln(g, [[10, -16], [10, 16]], 4, '#c9a27a'); g.restore(); }
@@ -212,11 +215,15 @@ export function paint(g, look, st, t = 0, sway = 0) {
   // upper body frame
   g.save(); g.translate(0, drop); g.translate(256, 700 + M.by); g.rotate(M.tl); g.translate(-256, -700);
   if (look.cape) { g.beginPath(); g.moveTo(170, 410); g.lineTo(342, 410); g.lineTo(400 - sway * 120, 900); g.lineTo(112 - sway * 120, 900); g.closePath(); sf(g, look.cape); }
+  if (look.signature === 'longscarf') {   // the loose end streams behind
+    const c = look.signatureColor || '#e8322f', d = sway * 90;
+    g.beginPath(); g.moveTo(300, 404); g.bezierCurveTo(400 - d, 380, 420 - d, 500, 496 - d, 452); g.lineTo(480 - d, 500); g.lineTo(506 - d, 534); g.bezierCurveTo(420 - d, 580, 392 - d, 440, 306, 456); g.closePath(); sf(g, c, 8);
+  }
   const headT = () => { g.translate(256, 395 + (hd.dy || 0)); g.rotate(hd.tilt || 0); if (chibi) g.scale(CH.HEAD, CH.HEAD); g.translate(-256, -395); };
   // "hood": true — the hood of a sweater resting on the back, seen round the neck
   if (look.hood) { g.beginPath(); g.ellipse(256, 420, 128, 68, 0, 0, Math.PI * 2); sf(g, shade(look.color || '#3f4a5a', 0.82)); }
   const ownHair = v2 && A2.HAIR.includes(look.hair);
-  g.save(); headT(); (ownHair ? A2.hairBack : hairBack)(g, look.hair, look.hairColor, sway); g.restore();
+  g.save(); headT(); (ownHair ? A2.hairBack : hairBack)(g, look.hair, look.hairColor, sway, look); g.restore();
   const pL0 = armPoints(-1, st, M);
   if (st.sideDir) { armOf(g, pL0, skin, shade(sleeve.startsWith('#') ? sleeve : '#888888', 0.7), st.fistL); g.save(); g.translate(256, 0); g.scale(0.84, 1); g.translate(-256, 0); }
   g.save();
@@ -258,7 +265,7 @@ export function paint(g, look, st, t = 0, sway = 0) {
     g.restore(); return;
   }
   if (v2) A2.ears(g, skin, hd.turn || 0, look);
-  if (ownHair) A2.hairFront(g, look.hair, look.hairColor, sway, hd.turn || 0); else hairFront(g, look.hair, look.hairColor, sway, hd.turn || 0);
+  if (ownHair) A2.hairFront(g, look.hair, look.hairColor, sway, hd.turn || 0, look); else hairFront(g, look.hair, look.hairColor, sway, hd.turn || 0);
   face(g, { ...st.face, turn: hd.turn, t }, skin, look);
   if (look.facial) { g.save(); g.translate((hd.turn || 0) * R * 0.32, 0); facialHair(g, look.facial, look.facialColor || look.hairColor); g.restore(); }
   if (look.glasses) { const cx = CX + (hd.turn || 0) * R * 0.32; for (const s of [-1, 1]) { g.beginPath(); g.arc(cx + s * R * 0.32, CY + 18, R * 0.2, 0, 7); g.strokeStyle = INK; g.lineWidth = 8; g.stroke(); } ln(g, [[cx - R * 0.12, CY + 14], [cx + R * 0.12, CY + 14]], 7); }
@@ -455,10 +462,12 @@ const MOVERS = ['walk', 'run', 'march', 'sneak', 'carry', 'mimic', 'push_cart'];
 export class Actor {
   constructor(look, a, height = 2.6, res = 1) {
     const B = BUILDS[look.build] || BUILDS.normal; height *= B.sy; this.bx = B.sx;   // body build: card width and height
-    const chibi = STYLE === 'chibi';
+    const chibi = STYLE === 'chibi' || STYLE === '3d';          // 3d keeps the chibi proportions and acting
     this.look = chibi ? { blush: true, thickBrows: true, ...look, chibi: true } : look; this.a = a; this.seed = a.seed ?? 7; this.res = res;
     // head centre and radius as a share of the actor's height (used for framing and the board's checks)
     this.headY = 1 - (chibi ? CH.HEAD_CENTRE : 250) / 1024; this.headR = (chibi ? CH.HEAD_RADIUS : 150) / 1024;
+    this.h = height; this.ghost = a.ghost === true ? [{ t: 0, v: 1 }] : a.ghost || null;
+    if (STYLE === '3d') { this.body3d = new Body3D(this, height); this.mesh = this.body3d.root; return; }
     this.c = document.createElement('canvas'); this.c.width = W * res; this.c.height = 1024 * res;
     this.g = this.c.getContext('2d');
     this.tex = new THREE.CanvasTexture(this.c); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 4;
@@ -468,10 +477,25 @@ export class Actor {
     this.mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: this.tex, color: new THREE.Color().setScalar(hasVolume() ? 0.32 : 0.24), emissive: '#ffffff', emissiveMap: this.tex, emissiveIntensity: flat,
       roughness: 1, metalness: 0, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, envMapIntensity: 0.25 }));
     this.mesh.receiveShadow = a.receiveShadow !== false;
-    this.h = height; this.mesh.castShadow = true; this.mesh.userData.cutout = true;
+    this.mesh.castShadow = true; this.mesh.userData.cutout = true;
     this.mesh.onBeforeRender = (rr, sc, cam, geo, mat) => { if (mat === this.mesh.material) { const gn = sc.userData.charLight ?? 1; mat.color.setScalar((hasVolume() ? 0.32 : 0.24) * gn); mat.emissiveIntensity = this.flat * (sc.userData.charFlat ?? 1); } if (mat.userData?.cutoutAware) { mat.uniforms.uMap.value = this.tex; mat.uniforms.uUseMap.value = 1; mat.uniformsNeedUpdate = true; } };
     this.mesh.onAfterRender = (rr, sc, cam, geo, mat) => { if (mat.userData?.cutoutAware) { mat.uniforms.uUseMap.value = 0; mat.uniformsNeedUpdate = true; } };
     this.mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: this.tex, alphaTest: 0.5 });
+    // actor "ghost": [{"t", "v"}] (v 0 = solid, 1 = invisible: a faint blue figure only the viewer sees), or true
+  }
+  fade(τ) {
+    const k = this.ghost; let v = k[0].v;
+    for (let i = 1; i < k.length; i++) if (τ >= k[i - 1].t) v = lerp(k[i - 1].v, k[i].v, clamp((τ - k[i - 1].t) / Math.max(1e-3, k[i].t - k[i - 1].t)));
+    const flicker = v > 0 && v < 1 ? 0.12 * Math.sin(τ * 34) : 0.03 * Math.sin(τ * 5) * v;
+    this.opacity = clamp(1 - 0.66 * v + flicker, 0.2, 1);
+    if (this.body3d) { this.body3d.fade(this.opacity, v); return; }
+    const m = this.mesh.material;
+    m.opacity = this.opacity; m.alphaTest = 0.5 * m.opacity;
+    m.emissive.set('#ffffff').lerp(new THREE.Color('#7fe4ff'), v);
+    this.mesh.castShadow = v < 0.5;
+    // while solid it must be an ordinary cut-out: a "transparent" card gets the room's ambient occlusion printed on it
+    const see = v > 0.01;
+    if (m.transparent !== see) { m.transparent = see; m.depthWrite = !see; m.alphaToCoverage = !see; m.needsUpdate = true; }
   }
   track(τ, resolve) {
     const acts = this.a.actions || []; let pos = resolve(this.a.at), dist = null;
@@ -572,12 +596,27 @@ export class Actor {
       if (was !== exprAt(τ)) { st.face.from = was; st.face.mix = smooth((back - 0.02) / dur); break; }
     }
   }
+  // 3d: the body turns to where it walks, else to the camera (or the spec's "facing", or the seat of a vehicle)
+  yaw(τ, camera, pos, resolve) {
+    const toCam = Math.atan2(camera.position.x - pos.x, camera.position.z - pos.z);
+    if (this.heading != null) return this.heading;
+    if (typeof this.a.facing === 'number') return THREE.MathUtils.degToRad(this.a.facing);
+    if (this.back) return toCam + Math.PI;
+    let x = 0, z = 0;
+    for (let i = 0; i < 6; i++) {          // averaged over the last moments, so turning takes a few frames
+      const t = Math.max(0, τ - i * 0.05), a = this.track(Math.max(0, t - 0.08), resolve).pos, b = this.track(t + 0.08, resolve).pos;
+      const dx = b[0] - a[0], dz = b[2] - a[2], walking = Math.hypot(dx, dz) > 0.02, y = walking ? Math.atan2(dx, dz) : toCam;
+      x += Math.sin(y); z += Math.cos(y);
+    }
+    return Math.atan2(x, z);
+  }
   update(τ, tg, camera, resolve, mouthAt) {
     // direction of travel on screen decides profile (side) or front-facing gait
     const p0 = this.track(Math.max(0, τ - 0.06), resolve).pos, p1 = this.track(τ + 0.0001, resolve).pos;
     const v = new THREE.Vector3(p1[0] - p0[0], 0, p1[2] - p0[2]), sp = v.length();
     this.motion = { mode: 'front', dir: 1 };
-    if (sp > 0.004) { const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0).setY(0).normalize(); const lat = v.dot(right) / sp; if (this.a.gait === 'side' || (this.a.gait !== 'front' && Math.abs(lat) > 0.55)) this.motion = { mode: 'side', dir: Math.sign(lat) || 1 }; }
+    if (this.body3d) { if (sp > 0.004) this.motion = { mode: 'side', dir: 1 }; }   // solid body: walking is always the stride
+    else if (sp > 0.004) { const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0).setY(0).normalize(); const lat = v.dot(right) / sp; if (this.a.gait === 'side' || (this.a.gait !== 'front' && Math.abs(lat) > 0.55)) this.motion = { mode: 'side', dir: Math.sign(lat) || 1 }; }
     this.lookSide(τ, camera, resolve);
     const { st, pos, acts } = this.rigAt(τ, tg, mouthAt, resolve);
     // secondary motion: hair / cape lag behind body motion
@@ -591,6 +630,14 @@ export class Actor {
     const sc = this.a.scale || 1;
     this.mesh.scale.set((this.a.flip ? -1 : 1) * sc * (w.sx || 1) * pop * (this.bx || 1), sc * (w.sy || 1) * pop, sc);
     this.mesh.rotation.z = w.rotZ || 0;
+    if (this.ghost) this.fade(τ);
+    if (this.body3d) {
+      this.mesh.rotation.y = this.yaw(τ, camera, this.mesh.position, resolve);
+      if (this.seated) this.mesh.position.y += this.h * 0.11;   // a solid driver needs the booster a card did not
+      this.body3d.pose(this.look.chibi ? raiseForBigHead({ ...st, chibi: true, drop: CH.DROP - (st.sit ? CH.SIT_LIFT : 0) }) : st, { ...this.look, art: A2 }, τ, sway, !!this.seated);
+      this.body3d.light(this.mesh.parent);
+      return;
+    }
     // facing: camera (default) or a fixed world yaw in degrees ("cardboard cut-out" look)
     const p = this.mesh.position, toCam = Math.atan2(camera.position.x - p.x, camera.position.z - p.z);
     if (typeof this.a.facing === 'number') { const f = THREE.MathUtils.degToRad(this.a.facing); let d = toCam - f; d = Math.atan2(Math.sin(d), Math.cos(d)); this.mesh.rotation.y = f + clamp(d, -1.0, 1.0) * 0.35; }

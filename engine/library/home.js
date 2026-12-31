@@ -42,6 +42,51 @@ function windowAt(scene, x, y, z, night) {
   for (const s of [-1, 1]) box(g, 0.34, 1.95, 0.12, flat('#d8503f'), s * 1.13, -0.02, 0.08);
 }
 
+/** the kitchen's finish: a stone top on every cabinet, a tiled wall behind, a shelf of jars and plates */
+function fitFronts(scene, b, kind) {
+  const w = b.max.x - b.min.x, x = (b.min.x + b.max.x) / 2, z = b.max.z + 0.015;
+  const brass = flat('#d9a84a', { metalness: 0.8, roughness: 0.3 }), panel = flat('#e4fbf4', { roughness: 0.35 }), dark = flat('#1c2430', { roughness: 0.08, metalness: 0.4 });
+  const bar = (bx, by, len, up) => { const h = mesh(scene, new THREE.CylinderGeometry(0.022, 0.022, len, 12), brass, bx, by, z + 0.05); if (!up) h.rotation.z = Math.PI / 2; };
+  if (kind === 'oven') {
+    box(scene, w * 0.82, 0.56, 0.03, panel, x, 0.5, z); box(scene, w * 0.64, 0.34, 0.02, dark, x, 0.48, z + 0.025); bar(x, 0.72, w * 0.6);
+    for (let i = 0; i < 4; i++) { const k = mesh(scene, new THREE.CylinderGeometry(0.045, 0.05, 0.05, 20), brass, x - w * 0.3 + i * w * 0.2, 0.92, z + 0.02); k.rotation.x = Math.PI / 2; }
+  } else {
+    box(scene, w * 0.86, 0.2, 0.03, panel, x, 0.86, z); bar(x, 0.86, w * 0.3);
+    for (const d of [-1, 1]) { box(scene, w * 0.4, 0.56, 0.03, panel, x + d * w * 0.22, 0.4, z); bar(x + d * w * 0.07, 0.5, 0.18, true); }
+  }
+}
+function fitKitchen(scene, cabinets, fronts = []) {
+  const stone = flat('#ffffff', { roughness: 0.25, map: canvasTex(256, 256, (g) => { g.fillStyle = '#ece6dc'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 900; i++) { g.fillStyle = ['#cfc6b8', '#f8f4ec', '#b9ae9d'][i % 3]; g.fillRect((i * 73) % 256, (i * 151) % 256, 2 + (i % 3), 2); } }, { repeat: true }) });
+  for (const [c, kind] of fronts) { c.updateMatrixWorld(true); fitFronts(scene, new THREE.Box3().setFromObject(c), kind); }
+  let top = 0;
+  const boxes = cabinets.map((c) => { c.updateMatrixWorld(true); return new THREE.Box3().setFromObject(c); });
+  for (const b of boxes) top = Math.max(top, b.max.y);
+  const x0 = Math.min(...boxes.map((b) => b.min.x)), x1 = Math.max(...boxes.map((b) => b.max.x));
+  const tiles = canvasTex(256, 256, (g) => { g.fillStyle = '#c9d8d4'; g.fillRect(0, 0, 256, 256); for (let y = 0; y < 4; y++) for (let x = -1; x < 2; x++) { g.fillStyle = (x + y) % 2 ? '#fbf8f0' : '#f2f6f2'; g.fillRect(x * 128 + (y % 2) * 64 + 3, y * 64 + 3, 122, 58); } }, { repeat: true });
+  tiles.repeat.set(5, 2);
+  const wall = mesh(scene, new THREE.PlaneGeometry(x1 - x0 + 0.2, 1.1), flat('#ffffff', { map: tiles, roughness: 0.2 }), (x0 + x1) / 2, top + 0.5, -5.17); wall.castShadow = false;
+  const shelf = group(scene, 3.3, 2.75, -5.0), wood = flat('#a9713f', { roughness: 0.6 });
+  box(shelf, 1.7, 0.09, 0.36, wood, 0, 0, 0);
+  for (const s of [-0.7, 0.7]) box(shelf, 0.07, 0.28, 0.28, flat('#c9a24a', { metalness: 0.6, roughness: 0.35 }), s, -0.17, -0.03);
+  ['#e2503f', '#f2c14e', '#2f9bd8'].forEach((c, i) => {
+    const jar = group(shelf, -0.62 + i * 0.3, 0.05, 0.02);
+    jar.userData.prop = false; cyl(jar, 0.11, 0.11, 0.28, flat(c, { roughness: 0.15 }), 0, 0.14, 0, 24); cyl(jar, 0.085, 0.085, 0.06, wood, 0, 0.31, 0, 24);
+  });
+  for (let i = 0; i < 3; i++) { const p = mesh(shelf, new THREE.CylinderGeometry(0.19 - i * 0.012, 0.15 - i * 0.012, 0.035, 32), flat(i % 2 ? '#2f9bd8' : '#fbf8f0', { roughness: 0.15 }), 0.48, 0.07 + i * 0.045, 0.02); p.castShadow = true; }
+  for (const b of boxes) if (b.max.y > top - 0.15) { const w = b.max.x - b.min.x; box(scene, w + 0.03, 0.07, b.max.z - b.min.z + 0.08, stone, (b.min.x + b.max.x) / 2, b.max.y + 0.03, (b.min.z + b.max.z) / 2 + 0.02); }
+}
+
+/** repaint a pack model that came out as dark wood: its lights and darks stay, the colour becomes "color" */
+function paint(g, color) {
+  const tone = new THREE.Color(color);
+  g?.traverse((m) => {
+    if (!m.isMesh) return;
+    m.material = [].concat(m.material).map((src) => { const c = src.clone(), hsl = {}; c.color.getHSL(hsl); c.map = null; c.color.copy(tone).multiplyScalar(THREE.MathUtils.clamp(0.55 + hsl.l * 1.4, 0.45, 1)); c.roughness = 0.45; return c; });
+    if (m.material.length === 1) m.material = m.material[0];
+  });
+  return g;
+}
+
 const XM = ['xm_brickfireplace', 'xm_christmastree', 'xm_giftbox_green', 'xm_giftbox_redpolka', 'xm_giftbox_cream', 'xm_redarmchair', 'xm_snowywindow', 'xm_floorlamp', 'xm_toytrain', 'xm_nutcracker', 'xm_christmaswreath', 'xm_coffeetableset'];
 const ROOMS = {
   living: ['lr_cozy_sofa_v2', 'lr_cozy_sofa_v1', 'lr_cozy_table', 'lr_cozy_cabinet', 'lr_cozy_lamp_v2', 'lr_cozy_plant_v2', 'lr_cozy_picture_v2'],
@@ -84,11 +129,14 @@ export default async function ({ THEMES }) {
       place(scene, 'lr_cozy_picture_v2', -0.3, -5.15, { y: 2.5, k: 1.3, size: [2, 0.8, 0.05] });
       windowAt(scene, -2.9, 3.2, -5.15, night); windowAt(scene, 2.6, 3.2, -5.15, night);
     } else if (room === 'kitchen') {
-      ['fu_fridge', 'fu_kitchencabinet1', 'fu_kitchencabinet1withsink', 'fu_kitchen_stove_with_oven', 'fu_kitchencabinet1']
-        .forEach((n, i) => place(scene, n, -2.8 + i * 1.4, -4.4, { k: 1.25, size: [1, i ? 1.2 : 2.3, 0.9], color: '#c98d57' }));
-      for (const x of [-1.4, 1.9]) place(scene, 'fu_upper_cabinet', x, -4.8, { y: 2.6, k: 1.25, rot: -Math.PI / 2, size: [0.9, 1.2, 0.6] });
-      place(scene, 'fu_table', 2.6, -2.3, { k: 1.15, size: [1.6, 0.95, 1.6] });
-      place(scene, 'fu_chair1', 3.5, -1.5, { k: 1.15, rot: -Math.PI / 2, size: [0.7, 1.5, 0.7] });
+      const row = ['fu_fridge', 'fu_kitchencabinet1', 'fu_kitchencabinet1withsink', 'fu_kitchen_stove_with_oven', 'fu_kitchencabinet1']
+        .map((n, i) => paint(place(scene, n, -2.8 + i * 1.4, -4.4, { k: 1.25, size: [1, i ? 1.2 : 2.3, 0.9], color: '#c98d57' }), '#cfeee6'));
+      fitKitchen(scene, [row[1], row[4]], [[row[1], 'doors'], [row[2], 'doors'], [row[3], 'oven'], [row[4], 'doors']]);   // the sink and the hob keep their own tops
+      for (const x of [-1.4, 1.9]) paint(place(scene, 'fu_upper_cabinet', x, -4.8, { y: 2.6, k: 1.25, rot: -Math.PI / 2, size: [0.9, 1.2, 0.6] }), '#cfeee6');
+      const real = modelInstance('round_wooden_table_01');          // photo-scanned furniture when downloaded
+      place(scene, real ? 'round_wooden_table_01' : 'fu_table', 2.6, -2.3, { k: real ? 1 : 1.15, size: [1.6, 0.95, 1.6] });
+      place(scene, real ? 'dining_chair_02' : 'fu_chair1', 3.6, -1.5, { k: real ? 1 : 1.15, rot: -Math.PI / 2, size: [0.7, 1.5, 0.7] });
+      if (real) { place(scene, 'wooden_bowl_02', 2.6, -2.3, { y: new THREE.Box3().setFromObject(real).max.y }); place(scene, 'potted_plant_04', 2.95, -2.4, { y: new THREE.Box3().setFromObject(real).max.y }); }
       windowAt(scene, 0.4, 3.3, -5.15, night);
     } else {
       place(scene, 'fu_bed1', -2.0, -3.5, { k: 1.25, rot: Math.PI / 2, size: [2.9, 1.1, 1.3], color: '#e8e2d6' });
@@ -134,5 +182,5 @@ export default async function ({ THEMES }) {
   THEMES.lib_home.indoor = isNight;
   THEMES.lib_home.sky = () => 'clear_day';
   THEMES.lib_home.grade = (o) => ({ preset: isHorror(o) ? 'night' : isNight(o) ? 'vivid_night' : 'vivid' });
-  THEMES.lib_home.models = (o) => [...(o.room && o.room !== 'living' ? ROOMS[o.room] || [] : o.christmas ? XM : ROOMS.living), 'xm_floorlamp', ...(PETS[o.pet] ? [PETS[o.pet]] : []), ...(o.boxes ? ['bx_boxes_03', 'bx_boxes_02', 'bx_boxes_09'] : [])];
+  THEMES.lib_home.models = (o) => [...(o.room === 'kitchen' ? ['round_wooden_table_01', 'dining_chair_02', 'wooden_bowl_02', 'potted_plant_04'] : []), ...(o.room && o.room !== 'living' ? ROOMS[o.room] || [] : o.christmas ? XM : ROOMS.living), 'xm_floorlamp', ...(PETS[o.pet] ? [PETS[o.pet]] : []), ...(o.boxes ? ['bx_boxes_03', 'bx_boxes_02', 'bx_boxes_09'] : [])];
 }

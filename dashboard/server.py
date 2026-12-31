@@ -412,8 +412,8 @@ def risk_items(slug):
         v = r["versions"][-1]; t = v.get("probe") or {}
         if t.get("duration") is not None:
             d = t["duration"]
-            city = spec.get("series") == "in-city"
-            limit, fix = (175, "Cắt bớt chữ để video dưới 3 phút (tối đa 510 từ)") if city else (71, "Cắt bớt chữ trong kịch bản (200–235 từ cho 60–70 s)")
+            fiction = is_fiction(spec)
+            limit, fix = (175, "Cắt bớt chữ để video dưới 3 phút (tối đa 510 từ)") if fiction else (71, "Cắt bớt chữ trong kịch bản (200–235 từ cho 60–70 s)")
             add("ok" if d <= limit else ("warn" if d <= 180 else "high"), "Thời lượng", f"{d:.1f} giây" + ("" if d <= limit else f" — dài hơn {limit} s"), "" if d <= limit else fix)
             if v.get("draft") and (t.get("w"), t.get("h")) == (540, 960): add("warn", "Khung hình", "540×960 (bản nháp)", "Render bản đầy đủ (1080×1920) trước khi đăng")
             else: add("ok" if (t.get("w"), t.get("h")) == (1080, 1920) else "warn", "Khung hình", f"{t.get('w')}×{t.get('h')}", "Shorts nên là 1080×1920")
@@ -441,7 +441,7 @@ RISK_SPEC = ('a JSON list of {"level": "ok"|"warn"|"high", "area": short Vietnam
 
 
 def length_text(b):
-    n = b.get("length") or (120 if is_city(b) else 60)
+    n = b.get("length") or default_length(b)
     if str(n) == "60": return "60-70 seconds (never rush the voice to fit 60)"
     if str(n) in ("120", "150", "170"): return f"about {n} seconds (never over 175 seconds)"
     return f"about {n} seconds"
@@ -475,6 +475,37 @@ def is_city(b):
     return (b or {}).get("series") == "in-city"
 
 
+def is_whatif(b):
+    """The brief is an episode of the If One Day series (references/channel-what-if.md)."""
+    return (b or {}).get("series") == "what-if"
+
+
+def is_fiction(b):
+    """Both story series (and their spec.json): original fiction, 2-3 minutes, no research."""
+    return is_city(b) or is_whatif(b)
+
+
+def default_length(b):
+    return 120 if is_fiction(b) else 60
+
+
+def whatif_rules(b):
+    """What an If One Day episode changes in every prompt."""
+    genre = b.get("genre") if b.get("genre") in GENRES else ""
+    return (f"IF ONE DAY EPISODE: read {SK}/references/channel-what-if.md and follow it, with template E of {SK}/references/story-formula.md; "
+            "they override the 60-70 s, fact-checking and bright-and-warm rules. The user gives a title (often Vietnamese); invent the "
+            "whole story in English. Line 1 asks the viewer the title as \"If one day, ...\"; the middle follows the channel's hero in the "
+            "third person; the last line asks the viewer what they would do. "
+            + (f"Tone: {genre}. " if genre else "")
+            + "sources.md starts with the line \"Original fiction\"; publish.json's description says it is a fictional story. In spec.json set "
+              "\"series\": \"what-if\", \"style\": \"story\", \"characters\": \"3d\", \"art\": \"v2\", \"motion\": \"natural\", "
+              "the cast block of the profile's hero that fits the story, \"tail\": 3.0 and the two \"cards\" (title and closing question). ")
+
+
+def series_rules(b):
+    return city_rules(b) if is_city(b) else whatif_rules(b) if is_whatif(b) else ""
+
+
 def city_rules(b):
     """What an In City episode changes in every prompt."""
     genre = b.get("genre") if b.get("genre") in GENRES else ""
@@ -487,6 +518,11 @@ def city_rules(b):
 
 
 def standard(b):
+    if is_whatif(b):
+        return (whatif_rules(b) + "Use the ready sets first (references/catalog.md); things that matter change on screen and keep their state; "
+                "a real action on every line; small captions; framed with camera.frame, faces clear of the caption band; bright and readable "
+                "unless the story wants night. In the last shot the hero looks at the viewer and stands still. Pace and cut rate follow "
+                "template E.")
     if not is_city(b): return STANDARD
     return (city_rules(b) + "Night places: use the sets lib_apartment_hall, lib_subway, lib_store24, lib_home, lib_cartoon_street, lib_suburb (all at night; see the "
             "places table of channel-in-city.md), urban or interior only for places those do not cover; things that "
@@ -495,6 +531,10 @@ def standard(b):
 
 
 def writing(b):
+    if is_whatif(b):
+        return (whatif_rules(b) + "Score the story with the template E table (17/25 to pass) and write story.json next to spec.json. A new "
+                "event at least every 12 seconds; never pad. Choose music.cues and voice.tone + voice.tones section by section. Short "
+                "sentences mixed with longer ones, concrete sensory detail, no banned clichés (story-formula.md 'Writing rules').")
     if not is_city(b): return WRITING
     return (city_rules(b) + "Score the story with the template D table (17/25 to pass) and write story.json next to spec.json. Line 1 is the "
             "wrong thing already happening; plant the twist in the first 20 %; a new event or clue at least every 12 seconds; never pad. "
@@ -566,12 +606,12 @@ def reference_prompt(b):
 
 def pitch_prompt(p, b, note=""):
     old = load_pitches(p / "pitches.json")
-    if is_city(b) and not b.get("sample"):
-        return (f"You are a short-video director and writer with 10-20 years of experience. {policy()}{city_rules(b)}Do no research and create no project.\n"
+    if is_fiction(b) and not b.get("sample"):
+        return (f"You are a short-video director and writer with 10-20 years of experience. {policy()}{series_rules(b)}Do no research and create no project.\n"
                 f"Brief from the user (may be in Vietnamese; the video is in English):\n- Idea: {b.get('topic','')}\n"
                 f"- Target length: {length_text(b)}, script {words_for(b.get('length') or 120)} words\n- Notes: {b.get('notes') or '-'}\n\n"
                 "Propose 1 or 2 clearly different original stories (only 1 if a second would be weak), each scoring 17/25 or more on the "
-                "template D table. " + (f"The user rejected these proposals: {'; '.join(i['title'] + ' - ' + str(i.get('hook', '')) for i in old)}\n" if note and old else "")
+                f"template {'E' if is_whatif(b) else 'D'} table. " + (f"The user rejected these proposals: {'; '.join(i['title'] + ' - ' + str(i.get('hook', '')) for i in old)}\n" if note and old else "")
                 + (f"User feedback on them (may be in Vietnamese): {note}\n" if note else "")
                 + f"\nWrite ONE file, {p.as_posix()}/pitches.new.json, as {PITCH_SPEC} with sources [] and fiction true. Best proposal first. "
                   "Reply with a 2-line summary.")
@@ -579,9 +619,9 @@ def pitch_prompt(p, b, note=""):
             f"{SK}/references/lessons.md (nothing else in the skill is needed now).\n" + policy() +
             f"Brief from the user (may be in Vietnamese; the video is in English for an international audience):\n"
             f"- Story / topic: {b.get('topic','')}\n- Source links from the user: {b.get('links') or 'none'}\n"
-            f"- Target length: {length_text(b)}, script {words_for(b.get('length', 60))} words\n"
+            f"- Target length: {length_text(b)}, script {words_for(b.get('length') or default_length(b))} words\n"
             f"- Tone: {b.get('tone') or 'let the story decide'}\n- Notes: {b.get('notes') or '-'}\n\n"
-            + reference_prompt(b) + (city_rules(b) if is_city(b) else "") +
+            + reference_prompt(b) + series_rules(b) +
             "Research first: open the user's links; with no link, find 1-2 solid, specific sources yourself. Every number, date and name "
             "the script says needs two independent sources: drop what you cannot verify, or say it is a legend. A topic with nothing to check (an "
             "everyday idea, a made-up situation) may be an original story: set fiction true, leave sources empty and say so in risk_vi. Filter hard, then propose "
@@ -601,7 +641,7 @@ def approved_prompt(p, b, picked):
             f"{policy(p)}\nTitle: {picked.get('title','')}\n<script>\n{picked.get('script','')}\n</script>\n\n"
             "Use these words exactly: do not rewrite them. Only add the [[A]] shot marks, and give every {{castid: line}} speaker that cast "
             "id with a Kokoro voice. sources.md and story.json are already written and the facts are checked: do not research again.\n"
-            + (city_rules(b) + "\n" if is_city(b) else "")
+            + (series_rules(b) + "\n" if is_fiction(b) else "")
             + f"Visual ideas: {'; '.join(str(v) for v in picked.get('visuals') or []) or '-'}\n"
             f"- Preferred worlds / setting: {b.get('themes') or 'choose what fits'}\n- Tone: {b.get('tone') or 'let the story decide'}\n"
             f"- Voice: set spec voice.provider to \"{b.get('provider') or 'chatterbox'}\" (see references/voice.md){'; voice wish from the user: ' + b['voice'] if b.get('voice') else ''}\n"
@@ -640,11 +680,11 @@ def brief_prompt(p, b):
     return (f"Use the shorts-studio skill at {SK} (read {SK}/SKILL.md, {SK}/references/spec.md and {SK}/references/catalog.md first).\n"
             f"Make a new video project in the folder {p.as_posix()} (it already exists).\n{policy(p)}\n"
             f"Brief from the user (may be in Vietnamese; the video itself is in English for an international audience):\n"
-            f"- Story / topic: {b.get('topic','')}\n- Target length: {length_text(b)}, script {words_for(b.get('length') or (120 if is_city(b) else 60))} words\n"
+            f"- Story / topic: {b.get('topic','')}\n- Target length: {length_text(b)}, script {words_for(b.get('length') or default_length(b))} words\n"
             f"- Preferred worlds / setting: {b.get('themes') or 'choose what fits'}\n- Tone: {b.get('tone') or 'let the story decide: choose the music cues and narration tones section by section'}\n"
             f"- Voice: set spec voice.provider to \"{b.get('provider') or 'chatterbox'}\" (see references/voice.md){'; voice wish from the user: ' + b['voice'] if b.get('voice') else ''}\n- Notes: {b.get('notes') or '-'}\n\n"
             + standard(b) + " " + setlib.prompt_text() + " " + writing(b) + " Follow the skill workflow: "
-            + ("write sources.md (fiction, no research); " if is_city(b) else "verify every fact with web search and write sources.md with links; ")
+            + ("write sources.md (fiction, no research); " if is_fiction(b) else "verify every fact with web search and write sources.md with links; ")
             + "write the script with [[A]] markers and spec.json (set \"output\": \"final\"); write a camera brief for the hardest shot; run the board "
             f"({bp} --board{' --voice kokoro' if b.get('draftVoice') else ''}), open stills/board.jpg and read the framing + camera report, "
             f"fix spec.json until it is clean (re-run with --board --skip-voice); look closer with {bp} --stills <times> --skip-voice. "
@@ -658,16 +698,16 @@ def revise_prompt(p, note, b):
     return (f"Use the shorts-studio skill at {SK} (read {SK}/SKILL.md first). The video project in {p.as_posix()} was reviewed.\n"
             f"Reviewer feedback (may be in Vietnamese):\n{note}\n\n{policy(p)}\n"
             "Change the script and/or spec.json (and custom.js) to address it (keep what was not criticised; rewritten narration follows the Writing "
-            "rules in references/story-formula.md, about " + words_for(b.get("length") or (120 if is_city(b) else 60)) + " words)"
-            + (", it stays original fiction. " if is_city(b) else ", re-check facts if the script changes and update sources.md. ") + standard(b) + f" Re-run the board ({bp} --board, add --skip-voice when the script did not change), "
+            "rules in references/story-formula.md, about " + words_for(b.get("length") or default_length(b)) + " words)"
+            + (", it stays original fiction. " if is_fiction(b) else ", re-check facts if the script changes and update sources.md. ") + standard(b) + f" Re-run the board ({bp} --board, add --skip-voice when the script did not change), "
             "read stills/board.jpg and build/checks.json and fix what they report; look closer with --stills <times>. Do NOT run the full render.\n"
             f"Update {p}/publish.json and {p}/risk.json ({RISK_SPEC}). Never write API keys into files. Reply with a 3-line summary.")
 
 
 def risk_prompt(p, b=None):
     return (f"Review the video project in {p} (spec.json script and shots, sources.md, publish.json; look at stills/board.jpg and sheet.jpg if present) "
-            f"for publishing risk. " + policy(p) + ("It is original fiction (channel profile references/channel-in-city.md): check its safety rules, that no real "
-            "person, place or brand is used and that it does not copy a known story. " if is_city(b) else "Verify the key facts with web search. ") + f"Overwrite {p}/risk.json with {RISK_SPEC}. Do not change other files. "
+            f"for publishing risk. " + policy(p) + (f"It is original fiction (channel profile references/channel-{'what-if' if is_whatif(b) else 'in-city'}.md): check its safety rules, that no real "
+            "person, place or brand is used and that it does not copy a known story. " if is_fiction(b) else "Verify the key facts with web search. ") + f"Overwrite {p}/risk.json with {RISK_SPEC}. Do not change other files. "
             "Reply with a 2-line summary.")
 
 
@@ -733,62 +773,31 @@ def lessons_prompt(proj, sp, name):
             "settings). Under 15 lines; skip lessons already in the file. Do not change other files. Reply with a 3-line summary in Vietnamese.")
 
 
-IDEA_CATS = {"incity": "In City: original strange stories about one city",
-             "worldhistory": "WORLD HISTORY channel ideas (see the channel profile): hidden mechanisms, tricks and reversals from world history",
-             "history": "true stories: heroes, battles, military tricks, inventions, historical oddities",
-             "crime": "true crime: famous cases, heists, cons, escapes (resolved or historical cases preferred)",
-             "drama": "hot trends / drama right now (news, celebrities, internet events) that can be told as a true story"}
-IDEA_ERAS = {"ancient": "ancient world", "medieval": "Middle Ages", "sail": "age of sail and exploration", "modern": "world wars and modern era"}
-IDEA_SPEC = ('{"ideas": [{"title_en": English YouTube title in the channel title patterns (under 50 chars), "era": "ancient"|"medieval"|"sail"|"modern"|"other", '
-             '"title_vi": short Vietnamese title, "hook_en": the 0-3 s English hook line, "summary_vi": 2-4 Vietnamese '
-             'sentences telling the story with its twist, "why_hot_vi": Vietnamese sentence on the signal that makes it timely, '
-             '"hot_links": [urls of the Reddit/Wikipedia/Google Trends/news signal], "category": "history"|"crime"|"drama", '
-             '"sources": [{"title", "url"}] (at least 2 reliable sources you opened), "fit": 1-10, "fit_vi": why that score, '
-             '"risk": "ok"|"warn"|"high", "risk_vi": Vietnamese explanation, "worlds": [exact theme ids from references/catalog.md, e.g. "urban", "interior", "trenches" - no extra words], '
-             '"length": 30|45|60, "score": {"relatable", "paradox", "picture", "debate", "concept"} each 1-5 (references/story-formula.md section 1), '
-             '"total": sum, "concept_en": the one idea a viewer can repeat to a friend}]}')
+IDEA_CATS = {"whatif": "If One Day: titles for \"what would you do?\" stories",
+             "incity": "In City: original strange stories about one city"}
+IDEA_SPEC = ('{"ideas": [{"title_en": English YouTube title (under 40 chars), "title_vi": the Vietnamese title (for If One Day it '
+             'starts with "Nếu một ngày, "), "hook_en": the 0-3 s English hook line, "summary_vi": 2-4 Vietnamese sentences telling '
+             'the story with its twist, "category": "whatif"|"incity", "genre": "mystery"|"horror"|"comedy"|"", "sources": [], '
+             '"fit": 1-10, "fit_vi": why that score, "risk": "ok"|"warn"|"high", "risk_vi": Vietnamese explanation, "worlds": [exact '
+             'set or theme ids from references/catalog.md, no extra words], "length": 120|150|170, "score": {"relatable", "paradox", '
+             '"picture", "debate", "concept"} each 1-5, "total": sum, "concept_en": the one idea a viewer can repeat to a friend}]}')
 
 
 def ideas_prompt(d, o):
-    cats = [c for c in (o.get("cats") or []) if c in IDEA_CATS] or ["incity"]
+    city = "incity" in (o.get("cats") or [])
     n = o.get("count", 5)
-    if "incity" in cats:
-        done = sorted({(rjson(x / "spec.json", {}) or {}).get("title", x.name) for x in videos().iterdir() if x.is_dir()})
-        return (policy() + f"Read {SK}/references/channel-in-city.md and template D of {SK}/references/story-formula.md. Invent {n} original fictional "
-                "episodes, spread over mystery, horror and comedy, each scoring 17/25 or more. No research and no web search.\n"
-                + (f"Extra keyword / angle from the user: {o['keyword']}\n" if o.get("keyword") else "")
-                + (f"Already made (do not repeat): {'; '.join(done)}\n" if done else "")
-                + f"Write {d.as_posix()}/ideas.json exactly as {IDEA_SPEC}, best first, with \"category\": \"incity\", \"genre\" "
-                  "(mystery|horror|comedy), \"length\": 120|150|170, \"sources\": [], \"hot_links\": [], \"why_hot_vi\": \"\" and "
-                  "\"worlds\": the set names used. Do not create video projects or other files. Reply with a 2-line summary.")
-    world = ""
-    if "worldhistory" in cats:
-        eras = [e for e in (o.get("eras") or []) if e in IDEA_ERAS] or list(IDEA_ERAS)
-        done = sorted({(rjson(x / "spec.json", {}) or {}).get("title", x.name) for x in videos().iterdir() if x.is_dir()})
-        world = (f"WORLD HISTORY CHANNEL: read {SK}/references/channel-world-history.md and follow it strictly (the six-point idea filter, "
-                 "title and hook patterns, the do-not-remake list, the history risk rules). Spread the ideas over these eras: "
-                 + ", ".join(f"{e} ({IDEA_ERAS[e]})" for e in eras) + "; keep it worldwide (at least 2 ideas from outside Western Europe / "
-                 "North America). For these, a trend signal is only a bonus - fit to the format matters most; anniversaries and "
-                 "Wikipedia on-this-day are good hooks for timing.\n"
-                 + (f"Already made on this channel (do not repeat): {'; '.join(done)}\n" if done else ""))
-    return (policy() + world + f"Use the shorts-studio skill at {SK}: read {SK}/references/story-formula.md and the theme list in {SK}/references/catalog.md.\n"
-            f"Task: research about {n * 2} candidate story ideas for 55-70 s animated English YouTube Shorts, then keep only the best {n}.\n"
-            f"Read {d.as_posix()}/trends.json: today's hot signals (Wikipedia most-read and on-this-day, Google Trends {o.get('geo', 'US')}, "
-            "Reddit when available; its \"errors\" list says which sources were skipped - if Reddit was skipped, use web search on "
-            "reddit.com (r/todayilearned, r/history, r/UnresolvedMysteries, r/OutOfTheLoop) for this week's popular posts instead).\n"
-            "Categories wanted: " + "; ".join(IDEA_CATS[c] for c in cats) + ".\n"
+    done = sorted({(rjson(x / "spec.json", {}) or {}).get("title", x.name) for x in videos().iterdir() if x.is_dir()})
+    what = (f"Read {SK}/references/channel-in-city.md and template D of {SK}/references/story-formula.md. Invent {n} original fictional "
+            "In City episodes, spread over mystery, horror and comedy, each scoring 17/25 or more, with \"category\": \"incity\""
+            if city else
+            f"Read {SK}/references/channel-what-if.md and template E of {SK}/references/story-formula.md. Suggest {n} If One Day titles "
+            "(\"Nếu một ngày, bạn ... - bạn sẽ làm gì?\"), very different from each other, each with a story that scores 17/25 or more, "
+            "with \"category\": \"whatif\"")
+    return (policy() + what + ". No research and no web search.\n"
             + (f"Extra keyword / angle from the user: {o['keyword']}\n" if o.get("keyword") else "")
-            + "Prefer ideas that are timely (linked to a signal) AND fit the story formula: a strange visual action, a doubter/mocker, "
-            "a counter-intuitive mechanism, a satisfying reveal. Score every candidate with the five-point table (story-formula.md "
-            "section 1); drop or re-angle anything under 17/25, and order the final list by score. A hot topic may be the doorway to an older true story (e.g. a film in the "
-            "news -> the real event behind it).\n"
-            "Verify every idea: search the web, then open (WebFetch) at least 2 reliable sources and check the key facts, the twist and "
-            "the exact number there - search snippets alone are not enough. Drop anything you cannot verify.\n"
-            "Risk rules: crime - prefer solved or historical cases, no gore, respect victims; ongoing investigations, minors, or recent "
-            "victims' families -> high. Living real people / drama -> at least warn, only facts confirmed by mainstream outlets, no "
-            "speculation (defamation). Politics, health, money claims -> warn. Hate symbols or extremist glorification -> leave it out.\n"
-            f"Write {d.as_posix()}/ideas.json exactly as {IDEA_SPEC}, best fit first. Do not create video projects or other files. "
-            "Reply with a 2-line summary.")
+            + (f"Already made (do not repeat): {'; '.join(done)}\n" if done else "")
+            + f"Write {d.as_posix()}/ideas.json exactly as {IDEA_SPEC}, best first. Do not create video projects or other files. "
+              "Reply with a 2-line summary.")
 
 
 def enqueue(kind, slug, _jid=None, **opts):
@@ -876,12 +885,6 @@ def run_job(j):
     t0, first = time.time(), None
     try:
         with open(logf, "w", encoding="utf-8") as lf:
-            if j["kind"] == "ideas" and "incity" not in (o.get("cats") or []):  # step 1: today's hot signals (Reddit / Wikipedia / Google Trends)
-                lf.write("📈 Đang lấy tin hot (Wikipedia, Google Trends, Reddit)…\n"); lf.flush()
-                tr = subprocess.run([sys.executable, str(SKILL / "scripts/trends.py"), str(p / "trends.json"), "--geo", o.get("geo", "US")],
-                                    capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, timeout=180)
-                lf.write((tr.stdout + tr.stderr).strip() + "\n"); lf.flush()
-                if j["status"] == "cancelled": raise OSError("đã hủy")
             if j["kind"] == "sample" and not o.get("seenOnly") and not o.get("measureOnly"):   # step 1: measure the video (cuts, light, loudness, speech, sheet)
                 lf.write("📏 Đang đo video mẫu (điểm cắt, độ sáng, âm lượng, lời đọc)…\n"); lf.flush()
                 an = subprocess.run([sys.executable, str(SKILL / "scripts/analyze.py"), o.get("video", ""), "--name", j["slug"], "--samples", str(samples_root())],
@@ -1023,10 +1026,8 @@ def apply_action(parts, b):
                 if b.get("lessons"): enqueue("lessons", slug, sample=name, label=f"bài học từ {name}")
                 return (200, {"ok": True})
         if parts == ["api", "ideas"]:
-            o = {"cats": [c for c in (b.get("cats") or []) if c in IDEA_CATS] or ["incity"],
-                 "eras": [e for e in (b.get("eras") or []) if e in IDEA_ERAS],
-                 "keyword": (b.get("keyword") or "").strip()[:200], "count": max(3, min(12, int(b.get("count") or 5))),
-                 "geo": b.get("geo") if b.get("geo") in ("US", "GB", "VN", "IN", "AU", "CA") else "US"}
+            o = {"cats": [c for c in (b.get("cats") or []) if c in IDEA_CATS][:1] or ["whatif"],
+                 "keyword": (b.get("keyword") or "").strip()[:200], "count": max(3, min(12, int(b.get("count") or 5)))}
             j = enqueue("ideas", "_ideas", _jid=b.get("id"), label="tìm ý tưởng", **o)
             (ideas_dir() / j["id"]).mkdir(exist_ok=True); wjson(ideas_dir() / j["id"] / "meta.json", {"created": now(), "opts": o})
             return (200, {"id": j["id"]})

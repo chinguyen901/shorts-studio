@@ -10,7 +10,11 @@ seconds from the start of that shot.
   "title": "The Ghost Army",
   "size": [1080, 1920], "fps": 30,
   "tail": 1.0,                       // seconds held after the last word
-  "characters": "chibi",             // optional: everybody drawn chibi (big head, thick limbs, sneakers); omit = stick figures
+  "cards": [                         // optional big words over the picture (drawn with the captions)
+    {"kind": "hook", "text": "IF ONE DAY...", "from": "A", "to": "B"},        // gold title near the top
+    {"kind": "question", "text": "WHAT WOULD YOU DO?", "from": "ASK"}         // picture dims, words under the face,
+  ],                                 // no word captions meanwhile. "from"/"to": shot mark or seconds; no "to" = to the end
+  "characters": "3d",                // solid 3D figures (chibi proportions, same actions and faces); "chibi" = painted cards; omit = stick figures
   "art": "v2",                       // chibi only: detailed eyes, hair, clothes, hands (use it for new videos)
   "motion": "natural",              // overshoot between poses, varied talking gestures, gripped items (use it for new videos)
   "volume": false,                   // optional: flat characters as before (default: rounded shading, curved stick limbs)
@@ -77,7 +81,8 @@ seconds from the start of that shot.
            {"t": 1.9, "do": "laugh", "emote": "!"}
          ],
          "talk": [[0.0, 1.2]],                // mouth follows the narration in these windows (or true)
-         "flip": false, "scale": 1}
+         "flip": false, "scale": 1,
+         "ghost": [{"t": 0, "v": 0}, {"t": 0.6, "v": 1}]}                 // optional: turning invisible (v 1) and back (0)
       ],
       "crowds": [{"at": [-4, 0, 6], "count": 30, "radius": 9, "spreadX": 1.6, "looks": [{"hat": "helmet_ww2", "outfit": "uniform_ww2"}],
                   "exprs": ["neutral", "happy"], "actions": ["idle", "wave", "cheer", "clap"], "vary": false, "height": 2.5}],
@@ -107,7 +112,7 @@ seconds from the start of that shot.
 ```
 - `hands.pose`: empty, phone (`lines`, `title`), bag, photo, knock (`t` = first rap), reach (`t`); colours come from the
   cast member `hands.who` (default `hero`).
-- Ambient sounds (need `d`): `breath` (`rate` breaths a second), `drone`, `buzz`, `creak`, `heartbeat`. A gain of 1
+- Ambient sounds (need `d`): `breath` (`rate` breaths a second), `drone`, `buzz`, `creak`, `heartbeat`, `rain`. A gain of 1
   peaks about three times the voice level.
 - `"transition": "cut"` at the top makes hard cuts the default.
 
@@ -153,6 +158,17 @@ Special kinds (they replace the head fitting):
 `detail` fills about half the frame with the thing (`fill`), default angle `high` (looking down at hands and tables).
 `pov` widens the lens until the face fits. `ots` keeps the foreground head on one third. Board sizes show as
 `detail`, `pov`, `ots`; the framing check does not flag the cropped people in them.
+
+## One continuous move (`camera.path`) and following (`camera.follow`)
+```json
+"camera": {"path": [{"u": 0, "frame": {"who": ["mia"], "size": "close", "yaw": 0.45, "angle": "low"}},
+                    {"u": 0.45, "frame": {"who": ["mia"], "size": "full"}},
+                    {"u": 1, "pos": [1, 2, 3], "look": [0, 1.5, 0], "fov": 50}],
+           "size": "medium", "follow": "car"}
+```
+`u` is the share of the shot (it survives a change of voice). A key is either a `frame` (any framing above, including
+`detail` on a prop) or `pos` / `look` / `fov`. The camera flows through the keys; repeat a key to hold. `size` is what
+the variety check counts. `follow` adds the movement of a prop with `keys` to the whole move.
 
 ## Light per shot
 `"sun": "behind"` (on a shot or a world) puts the sun beyond the subject as seen from the shot's first camera pose,

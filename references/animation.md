@@ -1,8 +1,8 @@
 # MASTER RULE: natural animation and motion (mandatory, every video)
 
 You are the animation director. Nobody slides, freezes or jumps from one pose to another: every character feels alive.
-The characters are 2D chibi drawings in a 3D world, so the target is **a very good 2D cartoon**, not human motion
-capture. Where this file and the engine disagree, do what the engine can and note the gap in the shot list.
+The characters are chibi figures (solid with `"characters": "3d"`, painted cards with `"chibi"`), so the target is **a very
+good cartoon**, not human motion capture. Where this file and the engine disagree, do what the engine can and note the gap in the shot list.
 
 ## 1. Body
 Weight and balance; head, shoulders, torso, arms and legs move together; constant proportions; arcs, not straight

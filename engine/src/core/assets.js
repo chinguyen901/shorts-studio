@@ -29,6 +29,8 @@ export async function preload(spec, extra = []) {
     const h = w.hdri ?? M.sky_hdri?.[w.sky || 'golden']; if (h && w.theme !== 'interior') wantHdri.add(h);
   }
   for (const s of spec.shots || []) (s.props || []).forEach(scan);
+  // models that built-in props are made of (engine/src/props/food.js)
+  for (const s of spec.shots || []) for (const q of s.props || []) for (const m of ({ lunchbox: ['food_apple_01'], blanket_chair: ['painted_wooden_chair_02'] })[q.type] || []) if (M.models?.[m]) wantModels.add(m);
   // scenery models (trees, rocks, facades...) tagged with the themes that use them
   for (const w of Object.values(spec.worlds || {})) {
     if (w.models === false) continue;

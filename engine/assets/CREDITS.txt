@@ -1,0 +1,4 @@
+Models downloaded 2026-12-31 from Poly Haven (https://polyhaven.com), licence CC0 (no credit required).
+Page of each: https://polyhaven.com/a/<id>
+painted_wooden_chair_02, GreenChair_01, round_wooden_table_01, dining_chair_02, hamburger_buns, croissant,
+food_apple_01, carrot_cake, wooden_bowl_02, wall_clock, classic_laptop, potted_plant_04, side_table_01

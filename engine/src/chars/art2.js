@@ -42,7 +42,7 @@ export function eye(g, x, y, s, E, f, skin, farScale, look) {
   almond(); g.fillStyle = '#ffffff'; g.fill(); g.save(); g.clip();
   const small = clamp((E.pupil ?? 0.62) / 0.62, 0.55, 1.05), ir = Math.min(w, h) * 0.86 * small;
   const ix = x + gaze * w * 0.3, iy = y + gazeY * h * 0.22 + h * 0.1;
-  const iris = hex(look.eyeColor, '#7a4526'), gr = g.createLinearGradient(0, iy - ir, 0, iy + ir);
+  const iris = hex(s > 0 && look.eyeColor2 || look.eyeColor, '#7a4526'), gr = g.createLinearGradient(0, iy - ir, 0, iy + ir);
   gr.addColorStop(0, shade(iris, 0.35)); gr.addColorStop(1, shade(iris, 1.45));
   g.beginPath(); g.ellipse(ix, iy, ir, ir * 1.14, 0, 0, TAU); g.fillStyle = gr; g.fill();
   g.beginPath(); g.ellipse(ix, iy, ir * 0.5, ir * 0.62, 0, 0, TAU); g.fillStyle = '#160f14'; g.fill();
@@ -96,7 +96,7 @@ export function ears(g, skin, turn, look) {
 }
 
 // ---------------- hair ----------------
-export const HAIR = ['bun', 'short', 'messy', 'long', 'curly', 'tousled'];
+export const HAIR = ['bun', 'short', 'messy', 'long', 'curly', 'tousled', 'nova', 'flame', 'waves'];
 const P = (x, y) => [CX + x * R, CY + y * R];
 function path(g, start, segs) {
   g.beginPath(); g.moveTo(...P(...start));
@@ -111,11 +111,22 @@ function gloss(g, c, y = -0.86) {
   g.restore();
 }
 
-export function hairBack(g, style, color, sway) {
+export function hairBack(g, style, color, sway, look = {}) {
   const c = hex(color, '#6b4226'), d = sway * 0.12;
   if (style === 'long') {
     path(g, [-1.02, -0.4], [[-1.28, 0.3, -1.1 + d, 0.95, -0.98 + d, 1.22], [-0.7 + d, 1.34, -0.3 + d, 1.2, 0, 1.18], [0.3 + d, 1.2, 0.7 + d, 1.34, 0.98 + d, 1.22], [1.1 + d, 0.95, 1.28, 0.3, 1.02, -0.4], [0.6, -1.3, -0.6, -1.3, -1.02, -0.4]]);
     paintShape(g, shade(c, 0.8), CY - R, CY + R * 1.3, 9);
+  }
+  if (style === 'nova') {   // a wind-blown mane that flicks out on one side
+    path(g, [-1.02, -0.5], [[-1.3, 0.1, -1.16 + d, 0.6, -1.42 + d, 0.86], [-0.96 + d, 0.84, -0.8, 0.7, -0.6, 0.62], [0, 0.7, 0.6, 0.62, 0.86, 0.66], [1.2 + d, 0.86, 1.62 + d, 0.6, 1.78 + d, 0.18], [1.4 + d, 0.3, 1.24, 0.06, 1.16, -0.3], [0.9, -1.4, -0.7, -1.4, -1.02, -0.5]]);
+    paintShape(g, shade(c, 0.86), CY - R, CY + R, 9);
+  }
+  if (style === 'waves') {  // very long waves to the waist
+    path(g, [-1.02, -0.4], [[-1.42, 0.3, -0.94 + d, 0.7, -1.34 + d, 1.2], [-1.56 + d, 1.6, -1.04 + d, 1.9, -0.7 + d, 1.8], [-0.4 + d, 1.6, -0.3, 1.9, 0, 1.76], [0.3, 1.9, 0.4 + d, 1.6, 0.7 + d, 1.8], [1.04 + d, 1.9, 1.56 + d, 1.6, 1.34 + d, 1.2], [0.94 + d, 0.7, 1.42, 0.3, 1.02, -0.4], [0.6, -1.32, -0.6, -1.32, -1.02, -0.4]]);
+    const gr = g.createLinearGradient(0, CY - R, 0, CY + R * 1.85);
+    gr.addColorStop(0, c); gr.addColorStop(0.45, c); gr.addColorStop(1, hex(look.streakColor, shade(c, 1.5)));
+    g.fillStyle = gr; g.fill(); g.strokeStyle = INK; g.lineWidth = 9; g.lineJoin = 'round'; g.stroke();
+    for (const s of [-1, 1]) curve(g, P(s * 1.06, 0.3), P(s * (0.86 - d), 0.9), P(s * 1.12, 1.45), 7, shade(c, 1.5));
   }
   if (style === 'bun') {
     g.beginPath(); g.ellipse(...P(0.04 + d, -1.12), R * 0.38, R * 0.34, 0, 0, TAU); fillHair(g, c);
@@ -124,7 +135,7 @@ export function hairBack(g, style, color, sway) {
   }
 }
 
-export function hairFront(g, style, color, sway, turn) {
+export function hairFront(g, style, color, sway, turn, look = {}) {
   const c = hex(color, '#6b4226'), dark = shade(c, 0.62), t = turn * 0.22, d = sway * 0.1;
   if (style === 'bun') {
     // side-swept fringe with a thin lock in front of each ear
@@ -172,6 +183,34 @@ export function hairFront(g, style, color, sway, turn) {
     fillHair(g, c);
     curve(g, P(-0.2 + t, -0.74), P(-0.1, -0.98), P(0.2, -1.04), 6, dark);
     gloss(g, c, -0.86);
+  } else if (style === 'nova') {   // side-swept fringe with one bright streak
+    path(g, [-1.04, 0.3], [[-1.26, -0.8, -0.6, -1.36, 0.14, -1.26], [0.5, -1.5, 0.86, -1.34, 0.9, -1.12], [1.14, -0.9, 1.2, -0.4, 1.04, 0.14],
+      [0.96, -0.2, 0.86, -0.42, 0.7, -0.52], [0.5 + t, -0.16, -0.1 + t + d, -0.06, -0.62 + t + d, -0.04], [-0.3 + t, -0.24, -0.16 + t, -0.44, -0.12 + t, -0.64],
+      [-0.5, -0.4, -0.84, -0.3, -1.04, 0.3]]);
+    fillHair(g, c);
+    const streak = hex(look.streakColor, '#2fe0ff');
+    path(g, [0.04, -1.2], [[0.3 + t, -1.0, 0.16 + t, -0.56, -0.36 + t + d, -0.12], [0.3 + t, -0.34, 0.54 + t, -0.74, 0.42, -1.18], [0.3, -1.24, 0.16, -1.24, 0.04, -1.2]]);
+    g.save(); g.shadowColor = streak; g.shadowBlur = 22; paintShape(g, streak, CY - R * 1.2, CY, 6); g.restore();
+    curve(g, P(-0.3 + t, -0.66), P(-0.5, -0.98), P(-0.82, -0.84), 6, dark);
+    gloss(g, c, -0.9);
+  } else if (style === 'flame') {  // tall spikes with burning tips
+    const spikes = [[-1.04, 0.1], [-1.42, -0.5], [-1.0, -0.72], [-1.16 + d, -1.32], [-0.58, -1.1], [-0.4 + d, -1.72], [-0.02, -1.24], [0.36 + d, -1.68], [0.54, -1.14], [1.14 + d, -1.36], [0.96, -0.74], [1.4, -0.52], [1.04, 0.1],
+      [0.88, -0.34], [0.62 + t, -0.28], [0.44 + t, -0.56], [0.18 + t + d, -0.22], [0 + t, -0.56], [-0.3 + t + d, -0.26], [-0.46 + t, -0.56], [-0.8, -0.32]];
+    g.beginPath(); spikes.forEach((q, i) => i ? g.lineTo(...P(...q)) : g.moveTo(...P(...q))); g.closePath();
+    const tip = hex(look.streakColor, '#ff8a1f'), gr = g.createLinearGradient(0, CY - R * 1.7, 0, CY - R * 0.4);
+    gr.addColorStop(0, '#ffd23f'); gr.addColorStop(0.3, tip); gr.addColorStop(0.72, c); gr.addColorStop(1, c);
+    g.fillStyle = gr; g.fill(); g.strokeStyle = INK; g.lineWidth = 9; g.lineJoin = 'round'; g.stroke();
+    curve(g, P(-0.2 + t, -0.6), P(-0.3, -0.92), P(-0.6, -0.96), 6, shade(c, 2.2));
+    curve(g, P(0.22 + t, -0.6), P(0.4, -0.9), P(0.7, -0.9), 6, shade(c, 2.2));
+  } else if (style === 'waves') {
+    path(g, [-1.06, 0.34], [[-1.26, -0.72, -0.72, -1.2, 0, -1.2], [0.72, -1.2, 1.26, -0.72, 1.06, 0.34], [0.9, -0.02, 0.94, -0.3, 0.66, -0.48],
+      [0.4, -0.22, 0.08 + t, -0.4, 0 + t, -0.72], [-0.1 + t, -0.4, -0.4, -0.22, -0.68, -0.46], [-0.96, -0.3, -0.86, -0.02, -1.06, 0.34]]);
+    fillHair(g, c);
+    for (const s of [-1, 1]) curve(g, P(s * 0.16 + t, -0.8), P(s * 0.6, -0.96), P(s * 0.88, -0.5), 6, dark);
+    gloss(g, shade(c, 1.2), -0.9);
+    const x = CX + R * 0.66, y = CY - R * 0.66, star = hex(look.streakColor, '#ffd23f');
+    g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 17 : 40; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.closePath();
+    g.save(); g.shadowColor = star; g.shadowBlur = 20; paintShape(g, '#ffe27a', y - 40, y + 40, 6); g.restore();
   } else if (style === 'curly') {
     for (let k = 0; k < 9; k++) {
       const a = Math.PI * (0.98 + k / 8.6), x = CX + Math.cos(a) * R * 0.92, y = CY + Math.sin(a) * R * 0.92;
@@ -182,9 +221,11 @@ export function hairFront(g, style, color, sway, turn) {
 }
 
 // ---------------- hats ----------------
-export const HATS = ['cap_back', 'cap'];
+export const HATS = ['cap_back', 'cap', 'goggles', 'headphones'];
 /** cap_back: a snapback worn backwards (the narrator's cap): panelled crown, brim behind, strap arch with hair in it */
 export function hat(g, kind, look, turn) {
+  if (kind === 'goggles') return goggles(g, look, turn);
+  if (kind === 'headphones') return headphones(g, look, turn);
   const col = hex(look.hatColor || look.accent, '#d5332a'), trim = hex(look.brimColor, shade(col, 0.72)), seam = shade(col, 0.6);
   const t = turn * 0.2, back = kind === 'cap_back';
   const crown = () => path(g, [-1.07, -0.4], [[-1.16, -1.08, -0.62, -1.42, 0, -1.42], [0.62, -1.42, 1.16, -1.08, 1.07, -0.4], [0.5, -0.66, -0.5, -0.66, -1.07, -0.4]]);
@@ -215,8 +256,32 @@ export function hat(g, kind, look, turn) {
   g.restore();
 }
 
+/** aviator goggles pushed up on the forehead */
+function goggles(g, look, turn) {
+  const band = hex(look.hatColor, '#6b4226'), lens = hex(look.lensColor, '#39d0ff'), t = turn * 0.24;
+  curve(g, P(-1.02, -0.42), P(t, -0.98), P(1.02, -0.42), 40, INK); curve(g, P(-1.02, -0.42), P(t, -0.98), P(1.02, -0.42), 24, band);
+  for (const s of [-1, 1]) {
+    const [x, y] = P(t + s * 0.34, -0.74);
+    g.beginPath(); g.ellipse(x, y, R * 0.3, R * 0.25, s * 0.14, 0, TAU); paintShape(g, '#e8b93a', y - R * 0.25, y + R * 0.25, 9);
+    g.beginPath(); g.ellipse(x, y, R * 0.21, R * 0.17, s * 0.14, 0, TAU); paintShape(g, lens, y - R * 0.17, y + R * 0.17, 6);
+    curve(g, [x - 24, y + 2], [x - 16, y - 20], [x + 6, y - 20], 8, '#ffffff');
+  }
+}
+/** big over-ear headphones with a lit ring */
+function headphones(g, look, turn) {
+  const col = hex(look.hatColor, '#2b2b33'), glow = hex(look.lensColor, '#2fe0ff'), t = turn * 14;
+  const band = () => { g.beginPath(); g.ellipse(CX - t, CY + 10, R * 1.06, R * 1.3, 0, Math.PI * 1.03, Math.PI * 1.97); };
+  g.lineCap = 'round';
+  band(); g.strokeStyle = INK; g.lineWidth = 40; g.stroke(); band(); g.strokeStyle = col; g.lineWidth = 22; g.stroke();
+  for (const s of [-1, 1]) {
+    const x = CX + s * R * 1.04 - t, y = CY + 22;
+    g.beginPath(); g.ellipse(x, y, 34, 58, s * 0.08, 0, TAU); paintShape(g, col, y - 58, y + 58, 9);
+    g.save(); g.shadowColor = glow; g.shadowBlur = 24; g.beginPath(); g.ellipse(x + s * 6, y, 16, 32, s * 0.08, 0, TAU); g.strokeStyle = glow; g.lineWidth = 10; g.stroke(); g.restore();
+  }
+}
+
 // ---------------- clothes (torso) ----------------
-export const OUTFITS = ['dress', 'shirt', 'hoodie', 'jacket', 'suit'];
+export const OUTFITS = ['dress', 'shirt', 'hoodie', 'jacket', 'suit', 'coat', 'bomber'];
 export function outfit(g, kind, look, skin) {
   const col = hex(look.color, kind === 'dress' ? '#d1495b' : kind === 'suit' ? '#2f3644' : '#6fa8dc');
   const acc = hex(look.accent, '#f2c14e'), dark = shade(col, 0.6), light = '#fbf7ef';
@@ -239,12 +304,32 @@ export function outfit(g, kind, look, skin) {
     dot(256, 546, 10, acc);
     return;
   }
+  if (kind === 'coat') {   // a long open coat with bright lining and trim
+    const coat = () => { g.beginPath(); g.moveTo(206, 396); g.quadraticCurveTo(166, 402, 168, 462); g.bezierCurveTo(170, 600, 138, 700, 112, 806); g.quadraticCurveTo(180, 826, 236, 790); g.lineTo(256, 610); g.lineTo(276, 790); g.quadraticCurveTo(332, 826, 400, 806); g.bezierCurveTo(374, 700, 342, 600, 344, 462); g.quadraticCurveTo(346, 402, 306, 396); g.closePath(); };
+    g.beginPath(); g.moveTo(214, 420); g.lineTo(298, 420); g.lineTo(312, 724); g.lineTo(200, 724); g.closePath(); paintShape(g, '#fbf7ef', 420, 724, 6);
+    coat(); paintShape(g, col, 396, 820);
+    g.save(); coat(); g.clip();
+    curve(g, [108, 790], [180, 812], [238, 776], 16, acc); curve(g, [274, 776], [332, 812], [404, 790], 16, acc);
+    for (const [x, y, r] of [[196, 660, 7], [172, 720, 5], [214, 742, 4], [330, 640, 5], [346, 710, 7], [306, 752, 4]]) { g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, q = i % 2 ? r * 0.4 : r * 2; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fillStyle = acc; g.fill(); }
+    g.restore();
+    for (const s of [-1, 1]) { tri([256 + s * 40, 397], [256 + s * 76, 462], [256 + s * 20, 572], shade(col, 1.45)); line([[256 + s * 40, 399], [256 + s * 20, 572], [256 + s * 4, 640]], 7, acc); }
+    g.beginPath(); g.roundRect(196, 600, 120, 24, 10); paintShape(g, '#3a2a22', 600, 624, 6); dot(256, 612, 13, acc);
+    return;
+  }
   const body = () => { g.beginPath(); g.roundRect(168, 395, 176, 330, [62, 62, 44, 44]); };
   body(); paintShape(g, col, 395, 725);
   g.save(); body(); g.clip();
   curve(g, [186, 520], [206, 600], [188, 690], 7, dark); curve(g, [328, 540], [310, 620], [326, 700], 7, dark);
   g.restore();
-  if (kind === 'hoodie') {
+  if (kind === 'bomber') {   // a flight jacket with a thick fur collar
+    g.beginPath(); g.moveTo(232, 420); g.lineTo(280, 420); g.lineTo(268, 690); g.lineTo(244, 690); g.closePath(); paintShape(g, '#2b2b33', 420, 690, 6);
+    line([[244, 450], [252, 688]], 6, acc);
+    for (const s of [-1, 1]) line([[256 + s * 40, 590], [256 + s * 74, 568]], 9, acc);
+    g.beginPath(); g.roundRect(170, 680, 172, 44, 16); paintShape(g, shade(col, 0.7), 680, 724, 6);
+    for (let x = 186; x < 340; x += 18) line([[x, 688], [x, 716]], 4, shade(col, 0.45));
+    for (const s of [-1, 1]) for (const [x, y, r] of [[24, 456, 22], [46, 436, 27], [68, 414, 26], [80, 396, 20]]) { g.beginPath(); g.arc(256 + s * x, y, r, 0, TAU); paintShape(g, '#f3e6cc', y - r, y + r, 6); }
+    g.beginPath(); g.arc(214, 540, 24, 0, TAU); paintShape(g, acc, 516, 564, 5);
+  } else if (kind === 'hoodie') {
     curve(g, [196, 400], [256, 486], [316, 400], 22, dark);
     for (const s of [-1, 1]) { line([[256 + s * 20, 448], [256 + s * 25, 540]], 6, light); dot(256 + s * 25, 546, 7, light); }
     g.beginPath(); g.moveTo(200, 670); g.lineTo(218, 600); g.lineTo(294, 600); g.lineTo(312, 670); g.closePath(); g.strokeStyle = dark; g.lineWidth = 8; g.lineJoin = 'round'; g.stroke();

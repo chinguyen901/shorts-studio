@@ -6,6 +6,7 @@ engine/node_modules/
 engine/assets/*
 !engine/assets/manifest.json
 !engine/assets/packs.json
+!engine/assets/CREDITS.txt
 
 # Per-machine settings (written by setup, or copied from channel.example.json)
 voice_paths.json

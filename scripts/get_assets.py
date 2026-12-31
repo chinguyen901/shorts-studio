@@ -152,6 +152,10 @@ def ph_model(pid, res="1k"):
     return rel
 
 
+# furniture and food for the home sets and engine/src/props/food.js
+PACKS["house"] = {i: {"scale": 1.5} for i in ("painted_wooden_chair_02", "GreenChair_01", "round_wooden_table_01", "dining_chair_02", "hamburger_buns", "croissant", "food_apple_01", "carrot_cake", "wooden_bowl_02", "wall_clock", "classic_laptop", "potted_plant_04", "side_table_01")}
+
+
 def load_packs():
     packs = {k: dict(v) for k, v in PACKS.items()}
     extra = A / "packs.json"

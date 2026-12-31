@@ -8,10 +8,11 @@ Chủ đề (và link nguồn nếu có): $ARGUMENTS
 Use the shorts-studio skill in this folder. Talk to the user in Vietnamese; the video is in English.
 Act as a short-video director and writer with 10-20 years of experience.
 
-The channel is **In City** by default: read references/channel-in-city.md and use template D of
-references/story-formula.md (fiction, about 2 minutes, genre mystery / horror / comedy). Then "Stage 1" means: no
-source research; pitch 1-2 original stories with title, genre, hook, score, full English script, Vietnamese
-translation, key visuals per beat and risks. The research bullets below apply only when the user asks for a true story.
+The series is **If One Day** ("Nếu một ngày") by default: the user gives one title. Read references/channel-what-if.md and
+use template E of references/story-formula.md. If the user asks for **In City**, use references/channel-in-city.md and
+template D. For both, "Stage 1" means: no source research; pitch 1-2 original stories with title, hook, score, full
+English script, Vietnamese translation, key visuals per beat and risks. The research bullets below apply only when the
+user asks for a true story.
 
 ## Mandatory: monetization policy
 Read references/monetization-policy.md, references/story-bible.md and references/episode-log.md first. Every pitch is
@@ -19,7 +20,7 @@ compared with the log and shown with its POLICY GATE (all PASS). After approval 
 update the bible and set ai_disclosure in publish.json.
 
 ## Stage 2 directing
-Before writing spec.json follow references/production.md, references/animation.md (movement) and references/directing.md (all shot decisions are yours) and write shotlist.md.
+Before writing spec.json follow references/production.md, references/animation.md (movement) and references/directing.md (all shot decisions are yours) and references/reference-look.md (camera moves, cars, props) and write shotlist.md.
 
 ## Stage 1: research and pitch (then STOP)
 - Read SKILL.md, references/story-formula.md and references/lessons.md. True stories: template C, 60-70 s, an easy reading pace.

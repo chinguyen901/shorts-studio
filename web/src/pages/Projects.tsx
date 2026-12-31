@@ -78,7 +78,7 @@ export default function Projects() {
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] sm:gap-5">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="aspect-[3/4.6]" />)}</div>
       ) : !list.length ? (
         <Card><EmptyState icon={<Clapperboard />} title="Chưa có video nào" action={<Button onClick={() => ui.openCreate()}><Plus />Tạo video đầu tiên</Button>}>
-          Mô tả một câu chuyện có thật. Claude kiểm chứng, viết kịch bản và dựng cảnh; máy render và kiểm tra rủi ro trước khi bạn duyệt.
+          Gõ một tiêu đề “Nếu một ngày…”. Claude sáng tác truyện, viết kịch bản và dựng cảnh; máy render và kiểm tra rủi ro trước khi bạn duyệt.
         </EmptyState></Card>
       ) : !shown.length ? (
         <Card><EmptyState icon={<Search />} title="Không có dự án khớp">Thử bỏ bộ lọc hoặc đổi từ khóa.</EmptyState></Card>

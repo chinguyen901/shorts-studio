@@ -129,12 +129,16 @@ if (mode === 'board') {
     const f0 = Math.round(s.t0 * FPS), f1 = Math.round(s.t1 * FPS);
     const tmp = path.join(out, `${s.id}.part.mp4`);
     const ff = spawn('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p', '-r', String(FPS), '-f', 'mp4', tmp], { stdio: ['pipe', 'inherit', 'inherit'] });
+    // a missing or failing ffmpeg must stop the build: otherwise an old clip of this shot would be used unnoticed
+    let failed = null; ff.on('error', (e) => { failed = e; }); ff.stdin.on('error', (e) => { failed ||= e; });
+    const closed = new Promise(r => ff.on('close', r));
     const t0 = Date.now();
-    for (let f = f0; f < f1; f++) { const buf = await grab(f / FPS); if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r)); if (++done % 10 === 0) console.log(`progress ${done}/${total}`); }
+    for (let f = f0; f < f1 && !failed; f++) { const buf = await grab(f / FPS); if (!ff.stdin.write(buf)) await Promise.race([new Promise(r => ff.stdin.once('drain', r)), closed]); if (++done % 10 === 0) console.log(`progress ${done}/${total}`); }
     ff.stdin.end();
-    const code = await new Promise(r => ff.on('close', r));
+    const code = await closed;
     if (code === 0) fs.renameSync(tmp, path.join(out, `${s.id}.mp4`));
     console.log(`shot ${s.id}: ${f1 - f0} frames in ${((Date.now() - t0) / 1000).toFixed(1)}s (exit ${code})`);
+    if (failed || code !== 0) { console.error(`ffmpeg failed on shot ${s.id}: ${failed ? failed.message : 'exit ' + code}. Is ffmpeg on PATH?`); await browser.close(); server.close(); process.exit(1); }
   }
   fs.writeFileSync(path.join(proj, 'build/shots.json'), JSON.stringify(shots, null, 1));
   if (!arg) await writeCamera();

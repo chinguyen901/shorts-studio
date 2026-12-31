@@ -359,14 +359,45 @@ const BASE_PROPS = {
   cabinet(o = {}) { const g = new THREE.Group(), m = std(o.color || '#8a8f96', { metalness: 0.3, roughness: 0.5 }); mesh(RB(0.6, 1.3, 0.5, 0.03), m, 0, 0.65, 0, g); for (let k = 0; k < 3; k++) mesh(new THREE.BoxGeometry(0.02, 0.05, 0.2), std('#ddd', { metalness: 0.8 }), 0.31, 0.3 + k * 0.4, 0, g); return finish(g); },
   mug(o = {}) { const g = new THREE.Group(); mesh(cyl(0.06, 0.055, 0.12, 14), std(o.color || '#f4f1e8'), 0, 0.06, 0, g); const h = mesh(new THREE.TorusGeometry(0.035, 0.01, 6, 12), std(o.color || '#f4f1e8'), 0.065, 0.06, 0, g); return finish(g); },
   desk_lamp(o = {}) { const g = new THREE.Group(), m = std(o.color || '#2f6a45', { metalness: 0.4, roughness: 0.4 }); mesh(cyl(0.12, 0.14, 0.04, 16), m, 0, 0.02, 0, g); const a = mesh(cyl(0.02, 0.02, 0.45, 8), m, 0.05, 0.24, 0, g); a.rotation.z = -0.3; const sh = mesh(new THREE.ConeGeometry(0.13, 0.18, 16, 1, true), std(o.color || '#2f6a45', { side: THREE.DoubleSide }), 0.15, 0.45, 0, g); sh.rotation.z = 0.9; if (o.on !== false) { const l = new THREE.PointLight('#ffd28a', 2.5, 4, 1.5); l.position.set(0.2, 0.38, 0); g.add(l); mesh(new THREE.SphereGeometry(0.04, 8, 6), new THREE.MeshBasicMaterial({ color: '#fff2c4' }), 0.19, 0.4, 0, g); } return finish(g); },
-  pot_plant(o = {}) { const g = new THREE.Group(); mesh(cyl(0.22, 0.17, 0.4, 14), std(o.color || '#b5553a'), 0, 0.2, 0, g); const leaf = std('#3f7d3a', { flatShading: true, roughness: 0.8 }); for (let k = 0; k < 7; k++) { const l = mesh(new THREE.ConeGeometry(0.09, 0.8, 5), leaf, Math.cos(k) * 0.08, 0.75, Math.sin(k) * 0.08, g); l.rotation.set(Math.cos(k * 2.3) * 0.5, 0, Math.sin(k * 2.3) * 0.5); } return finish(g); },
+  pot_plant(o = {}) {   // a rimmed clay pot, soil and broad bent leaves
+    const g = new THREE.Group(), r = rng(o.seed || 7), clay = new THREE.MeshPhysicalMaterial({ color: o.color || '#c4673f', roughness: 0.55, clearcoat: 0.25 });
+    mesh(new THREE.LatheGeometry([[0, 0], [0.16, 0], [0.19, 0.03], [0.24, 0.34], [0.28, 0.35], [0.28, 0.43], [0.235, 0.43], [0.22, 0.38], [0, 0.38]].map((q) => new THREE.Vector2(...q)), 40), clay, 0, 0, 0, g);
+    mesh(new THREE.CircleGeometry(0.225, 32).rotateX(-Math.PI / 2), std('#4a3123', { roughness: 1 }), 0, 0.392, 0, g);
+    const blade = new THREE.Shape(); blade.moveTo(0, 0); blade.bezierCurveTo(0.14, 0.1, 0.15, 0.34, 0, 0.56); blade.bezierCurveTo(-0.15, 0.34, -0.14, 0.1, 0, 0);
+    const greens = ['#2f8a3c', '#3fa047', '#57b354'].map((c) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.45, clearcoat: 0.3, side: THREE.DoubleSide }));
+    for (let k = 0; k < 16; k++) {
+      const geo = new THREE.ShapeGeometry(blade, 14), p = geo.attributes.position, bend = 0.35 + r() * 0.5;
+      for (let n = 0; n < p.count; n++) { const x = p.getX(n), y = p.getY(n), t = y / 0.56; p.setXYZ(n, x, y * (1 - 0.18 * bend * t), bend * t * t * 0.3 - Math.abs(x) * 0.35); }
+      geo.computeVertexNormals();
+      const l = mesh(geo, greens[k % 3], 0, 0.4 + (k % 4) * 0.05, 0, g);
+      l.rotation.order = 'YXZ'; l.rotation.set(0.15 + r() * 0.45 + (k < 5 ? -0.15 : 0), k * 2.39996, 0); l.scale.setScalar(0.75 + r() * 0.45);
+    }
+    return finish(g);
+  },
   papers(o = {}) { const g = new THREE.Group(); for (let k = 0; k < 4; k++) { const p = mesh(new THREE.BoxGeometry(0.3, 0.005, 0.4), std('#f6f3ea'), (k % 2) * 0.05, 0.003 + k * 0.006, k * 0.03, g); p.rotation.y = k * 0.2; } return finish(g); },
   bicycle(o = {}) {
-    const g = new THREE.Group(), fr = std(o.color || '#c8303c', { metalness: 0.4, roughness: 0.4 }), tire = std('#1d1d22');
-    for (const x of [-0.55, 0.55]) { const w = mesh(new THREE.TorusGeometry(0.34, 0.03, 8, 30), tire, x, 0.36, 0, g); mesh(cyl(0.02, 0.02, 0.05, 6), fr, x, 0.36, 0, g).rotation.x = Math.PI / 2; }
-    const bar = (x1, y1, x2, y2) => { const l = Math.hypot(x2 - x1, y2 - y1); const b = mesh(cyl(0.022, 0.022, l, 8), fr, (x1 + x2) / 2, (y1 + y2) / 2, 0, g); b.rotation.z = Math.atan2(x1 - x2, y2 - y1); };
-    bar(-0.55, 0.36, 0, 0.36); bar(0, 0.36, -0.15, 0.85); bar(-0.15, 0.85, 0.45, 0.85); bar(0, 0.36, 0.45, 0.85); bar(0.55, 0.36, 0.45, 0.95); bar(-0.55, 0.36, -0.15, 0.85);
-    mesh(RB(0.22, 0.05, 0.1, 0.02), tire, -0.17, 0.9, 0, g); mesh(cyl(0.02, 0.02, 0.5, 8), tire, 0.45, 0.97, 0, g).rotation.x = Math.PI / 2;
+    const g = new THREE.Group(), fr = new THREE.MeshPhysicalMaterial({ color: o.color || '#c8303c', metalness: 0.35, roughness: 0.25, clearcoat: 1 });
+    const tire = std('#1d1d22', { roughness: 0.9 }), chrome = std('#d5dbe2', { metalness: 0.9, roughness: 0.25 }), leather = std('#6a4028', { roughness: 0.55 });
+    const bar = (a, b, m = fr, w = 0.022) => { const va = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(va), t = mesh(cyl(w, w, d.length(), 10), m, 0, 0, 0, g); t.position.copy(va).addScaledVector(d, 0.5); t.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()); return t; };
+    for (const x of [-0.55, 0.55]) {
+      mesh(new THREE.TorusGeometry(0.34, 0.034, 14, 56), tire, x, 0.374, 0, g); mesh(new THREE.TorusGeometry(0.3, 0.014, 10, 56), chrome, x, 0.374, 0, g);
+      mesh(cyl(0.035, 0.035, 0.1, 16), chrome, x, 0.374, 0, g).rotation.x = Math.PI / 2;
+      for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; bar([x, 0.374, k % 2 ? 0.03 : -0.03], [x + Math.cos(a) * 0.3, 0.374 + Math.sin(a) * 0.3, 0], chrome, 0.004); }
+      mesh(new THREE.TorusGeometry(0.4, 0.022, 8, 40, Math.PI * (x < 0 ? 0.75 : 0.55)), fr, x, 0.374, 0, g).rotation.z = Math.PI * (x < 0 ? 0.2 : 0.3);
+    }
+    const bb = [-0.04, 0.34, 0], seat = [-0.18, 0.82, 0], neck = [0.4, 0.83, 0], low = [0.44, 0.68, 0];
+    bar([-0.55, 0.374, 0], bb); bar(bb, seat); bar(seat, neck); bar(bb, low); bar([-0.55, 0.374, 0], seat); bar(low, neck, fr, 0.032);
+    for (const z of [-0.05, 0.05]) bar([0.55, 0.374, z], [low[0], low[1], z * 0.6], chrome, 0.016);
+    bar(seat, [-0.21, 0.92, 0], chrome, 0.016);
+    const sad = mesh(RB(0.27, 0.06, 0.13, 0.03), leather, -0.2, 0.94, 0, g); sad.rotation.z = 0.05;
+    bar(neck, [0.37, 0.99, 0], chrome, 0.016);
+    for (const s of [-1, 1]) {
+      const h = new THREE.CatmullRomCurve3([[0.37, 0.99, 0], [0.4, 1.0, s * 0.14], [0.32, 0.99, s * 0.25], [0.22, 0.97, s * 0.27]].map((q) => new THREE.Vector3(...q)));
+      mesh(new THREE.TubeGeometry(h, 16, 0.015, 8), chrome, 0, 0, 0, g); bar([0.27, 0.98, s * 0.262], [0.19, 0.965, s * 0.273], leather, 0.025);
+    }
+    mesh(new THREE.TorusGeometry(0.11, 0.012, 8, 32), chrome, bb[0], bb[1], 0.06, g); mesh(cyl(0.03, 0.03, 0.18, 12), chrome, bb[0], bb[1], 0, g).rotation.x = Math.PI / 2;
+    for (const s of [-1, 1]) { bar([bb[0], bb[1], s * 0.09], [bb[0] + s * 0.11, bb[1] - s * 0.08, s * 0.09], chrome, 0.013); mesh(RB(0.11, 0.035, 0.08, 0.012), tire, bb[0] + s * 0.11, bb[1] - s * 0.08, s * 0.14, g); }
+    bar([bb[0], bb[1] + 0.11, 0.06], [-0.55, 0.42, 0.06], tire, 0.007); bar([bb[0], bb[1] - 0.11, 0.06], [-0.55, 0.33, 0.06], tire, 0.007);
     return finish(g);
   },
   news_van(o = {}) {

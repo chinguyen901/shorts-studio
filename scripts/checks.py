@@ -138,6 +138,8 @@ def pace_limits(spec):
     """((min, max) cuts a minute, (min, max) words a minute) for a told story; In City mystery and horror breathe."""
     if spec.get("series") == "in-city" and spec.get("genre") in ("mystery", "horror"):
         return (16, 30), (160, 200)
+    if spec.get("series") == "what-if":   # a 2-3 minute story read like In City, with a little more bounce
+        return (18, 32), (165, 205)
     return (20, 34), (185, 220)
 
 
@@ -159,7 +161,9 @@ def pace_variety(proj):
     # measured on riskclip (3 M views): first shot 0.9 s, 2 cuts in the first 5 s, then a 7 s fly-over
     if story:   # a told story: the action gets time to be seen (two reference Shorts: 23 and 32 cuts a minute)
         rate = 60 * len(L) / max(1e-6, sum(L))
-        if L[0] > 4.5: pace.append({"shot": sh[0]["id"], "what": "slow-open", "value": round(L[0], 2)})
+        # one continuous opening take (camera.path) may run as long as the reference's 6.7 s
+        first = next((x for x in spec.get("shots", []) if x.get("id") == sh[0]["id"]), {})
+        if L[0] > (7.0 if (first.get("camera") or {}).get("path") else 4.5): pace.append({"shot": sh[0]["id"], "what": "slow-open", "value": round(L[0], 2)})
         if not cuts[0] <= rate <= cuts[1]: pace.append({"shot": "-", "what": "cuts-per-minute", "value": round(rate, 1)})
         wpm = speech_rate(proj)
         if wpm and not words[0] <= wpm <= words[1]: pace.append({"shot": "-", "what": "words-a-minute", "value": wpm})

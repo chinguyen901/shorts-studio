@@ -80,7 +80,21 @@ def drumroll(d=1.5):
 def tick(d=0.05): t = T(d); return norm(np.sin(2 * np.pi * 3200 * t) * np.exp(-t * 120))
 def swoosh_up(d=0.8): t = T(d); return norm(bp(noise(d), 300, 6000) * np.minimum(1, t / d) ** 2)
 
-SFX = {k: v for k, v in globals().items() if callable(v) and k in ['whoosh', 'boom', 'thunder', 'crash', 'shing', 'clang', 'ding', 'bell', 'horn', 'click', 'pop', 'womp', 'hiss', 'gunshot', 'splash', 'crowd', 'heartbeat', 'thud', 'drumroll', 'tick', 'swoosh_up']}
+def clap(d=0.5):
+    """two hand claps"""
+    y = np.zeros(int(d * SR))
+    for at in (0.0, 0.2):
+        s = bp(noise(0.12), 900, 3500) * np.exp(-T(0.12) * 45); i = int(at * SR); y[i:i + len(s)] += s[: len(y) - i]
+    return norm(y)
+def magic(d=1.6):
+    """a rising shimmer: something appears or vanishes"""
+    y = np.zeros(int(d * SR))
+    for k, f in enumerate((784, 988, 1175, 1568, 1976, 2349, 3136)):
+        i = int(k * 0.07 * SR); t = T(d - k * 0.07)
+        y[i:i + len(t)] += (np.sin(2 * np.pi * f * t) + 0.3 * np.sin(2 * np.pi * f * 2.01 * t)) * np.exp(-t * 4)
+    return norm(y)
+
+SFX = {k: v for k, v in globals().items() if callable(v) and k in ['whoosh', 'boom', 'thunder', 'crash', 'shing', 'clang', 'ding', 'bell', 'horn', 'click', 'pop', 'womp', 'hiss', 'gunshot', 'splash', 'crowd', 'heartbeat', 'thud', 'drumroll', 'tick', 'swoosh_up', 'clap', 'magic']}
 
 # ---------------- dread (the "ambient" layer: its level is set against the voice, not against the other effects) ----------------
 def breath(d=3.0, rate=0.45):
@@ -114,7 +128,11 @@ def creak(d=1.3):
     y = bp(pulses, 420, 640) + 0.6 * bp(pulses, 1100, 1700)
     return norm(y * np.sin(np.pi * t / d) ** 0.7)
 
-AMBIENT = {"breath": breath, "drone": drone, "buzz": buzz, "creak": creak, "heartbeat": heartbeat}
+def rain(d=4.0):
+    t = T(d); y = bp(noise(d), 700, 8000) * (0.85 + 0.15 * np.sin(2 * np.pi * 0.7 * t)) + lp(noise(d), 400) * 0.5
+    return norm(y * np.minimum(1, t / 0.4) * np.minimum(1, (d - t) / 0.4)) * 0.6
+
+AMBIENT = {"rain": rain, "breath": breath, "drone": drone, "buzz": buzz, "creak": creak, "heartbeat": heartbeat}
 
 # ---------------- music ----------------
 def music_cues(m, shots):

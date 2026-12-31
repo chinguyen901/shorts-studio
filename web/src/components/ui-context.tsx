@@ -1,6 +1,6 @@
 import * as React from 'react'
 
-export interface CreatePreset { topic?: string; notes?: string; tone?: string; length?: number; themes?: string[]; draft?: boolean; series?: 'in-city' | ''; genre?: string }
+export interface CreatePreset { topic?: string; notes?: string; tone?: string; length?: number; themes?: string[]; draft?: boolean; series?: 'what-if' | 'in-city'; genre?: string }
 
 interface UI {
   openLog: (jobId: string) => void

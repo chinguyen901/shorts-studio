@@ -21,11 +21,56 @@ def run(cmd, **kw):
 
 def ts(x): h = int(x // 3600); m = int(x % 3600 // 60); return f"{h}:{m:02d}:{x % 60:05.2f}"
 
+CARD_KINDS = ("hook", "question")
+
+def card_times(proj, spec):
+    """spec "cards" -> [(kind, text, start, end)]. "from"/"to" are shot marks (build/timing.json) or seconds;
+    without "to" a card stays until the video ends (references/spec.md)."""
+    cards = spec.get("cards") or []
+    if not cards: return []
+    tm = json.loads((proj / "build/timing.json").read_text(encoding="utf-8"))
+    marks, end = tm.get("shots") or {}, tm["duration"] + spec.get("tail", 1.0)
+    def at(v):
+        if isinstance(v, (int, float)): return float(v)
+        if v in marks: return float(marks[v])
+        sys.exit(f'spec.json cards: "{v}" is not a shot mark of the script ({", ".join(marks) or "none"})')
+    out = []
+    for c in cards:
+        kind, text = c.get("kind"), str(c.get("text") or "").strip()
+        if kind not in CARD_KINDS or not text or "from" not in c:
+            sys.exit(f'spec.json cards: each needs "kind" ({" | ".join(CARD_KINDS)}), "text" and "from": {c}')
+        t0 = at(c["from"]); t1 = at(c["to"]) if "to" in c else end
+        if t1 <= t0: sys.exit(f'spec.json cards: "{text}" ends at {t1:.2f} s, before it starts ({t0:.2f} s)')
+        out.append((kind, text, t0, t1))
+    return out
+
+def wrap(text, chars):
+    lines = [""]
+    for w in text.split():
+        if lines[-1] and len(lines[-1]) + 1 + len(w) > chars: lines.append(w)
+        else: lines[-1] = (lines[-1] + " " + w).strip()
+    return "\\N".join(lines)
+
+def card_events(cards, W, H):
+    """ASS lines for the title over the first pictures and the closing question over a dimmed last shot."""
+    u, out = W / 1080, []
+    for kind, text, t0, t1 in cards:
+        span, txt = f"{ts(t0)},{ts(t1)}", wrap(text.upper().replace("{", "(").replace("}", ")"), 11)
+        pop = "\\fscx60\\fscy60\\t(0,160,\\fscx108\\fscy108)\\t(160,260,\\fscx100\\fscy100)"
+        if kind == "question":   # the whole picture dims, the words sit under the face (the Subscribe badge is laid on later)
+            box = f"m 0 0 l {W} 0 {W} {H} 0 {H}"
+            out.append(f"Dialogue: 1,{span},Card,,0,0,0,,{{\\an7\\pos(0,0)\\bord0\\shad0\\c&H000000&\\1a&H90&\\fad(250,0)\\p1}}{box}")
+            out.append(f"Dialogue: 2,{span},Card,,0,0,0,,{{\\pos({W // 2},{int(H * 0.70)})\\fs{int(150 * u)}{pop}}}{txt}")
+        else:
+            out.append(f"Dialogue: 2,{span},Card,,0,0,0,,{{\\pos({W // 2},{int(H * 0.15)})\\fs{int(120 * u)}\\c&H0035C8F5&\\fad(0,200){pop}}}{txt}")
+    return out
+
 def captions(proj, spec):
     c = spec.get("captions", {})
-    if c.get("enabled", True) is False: return None
+    on, cards = c.get("enabled", True) is not False, card_times(proj, spec)
+    if not on and not cards: return None
     W, H = spec.get("size", [1080, 1920])
-    words = json.loads((proj / "build/words.json").read_text())["words"]
+    words = json.loads((proj / "build/words.json").read_text())["words"] if on else []
     groups, i, maxw = [], 0, c.get("max_words", 2)
     while i < len(words):  # 1-2 words per caption; never join across a sentence end
         g = [words[i]]
@@ -37,6 +82,8 @@ def captions(proj, spec):
             if i + len(g) >= len(words) or words[i + len(g)].get("who") != who: txt += "\u201d"
         groups.append({"w": txt, "s": g[0]["s"], "e": g[-1]["e"], "who": who}); i += len(g)
     font, size, y = c.get("font", "Poppins"), c.get("size", 150), int(H * c.get("y", 0.70))
+    card_style = (f"Style: Card,Archivo Black,{int(150 * W / 1080)},&H00FFFFFF,&H00FFFFFF,&H00101014,&H80000000,0,0,0,0,100,100,0,0,1,"
+                  f"{int(12 * W / 1080)},6,5,60,60,0,1\n") if cards else ""
     hdr = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {W}
@@ -46,7 +93,7 @@ WrapStyle: 2
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Cap,{font},{size},&H00FFFFFF,&H00FFFFFF,&H00101014,&H80000000,-1,0,0,0,100,100,0,0,1,{c.get('outline', 12)},4,5,60,60,0,1
-
+{card_style}
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
@@ -56,11 +103,14 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         h = ((cast.get(who) or {}).get("caption") or "#FFE680").lstrip("#")
         return f"\\c&H00{h[4:6]}{h[2:4]}{h[0:2]}&"
     lines = []
+    asked = [(t0, t1) for kind, _, t0, t1 in cards if kind == "question"]   # no word captions under the closing question
     for j, g in enumerate(groups):
         end = min(groups[j + 1]["s"] if j + 1 < len(groups) else g["e"] + 0.5, g["e"] + 0.35)
+        if any(g["s"] < t1 and end > t0 + 0.05 for t0, t1 in asked): continue
         txt = g["w"].replace("{", "(").replace("}", ")")
         col = line_col(g["who"]) if g.get("who") else f"\\c{hl['color']}" if hl and any(w.strip(",.?!").lower() in [x.lower() for x in hl["words"]] for w in g["w"].split()) else ""
         lines.append(f"Dialogue: 0,{ts(g['s'])},{ts(end)},Cap,,0,0,0,,{{\\pos({W // 2},{y})\\fscx82\\fscy82\\t(0,90,\\fscx100\\fscy100){col}}}{txt}")
+    lines += card_events(cards, W, H)
     p = proj / "build/captions.ass"; p.write_text(hdr + "\n".join(lines) + "\n", encoding="utf-8"); return p
 
 def main():
@@ -74,6 +124,7 @@ def main():
     if a.software_gl: env["SOFTWARE_GL"] = "1"
     if not a.skip_voice and not (a.shot and (proj / "build/voice.wav").exists()):
         run([sys.executable, HERE / "tts.py", proj] + ([a.voice] if a.voice else []))
+    if (proj / "build/timing.json").exists(): card_times(proj, spec)   # a wrong mark stops here, before a long render
     if a.board:
         run(["node", HERE / "render.mjs", proj, "board"], env=env)
         run(["node", HERE / "render.mjs", proj, "camera"], env=env)

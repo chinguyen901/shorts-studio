@@ -1,8 +1,8 @@
 # Story formula (story cartoon Shorts)
 
-**Which part applies:** the default channel is **In City** (fiction, 2-3 minutes): use `channel-in-city.md` and
-**template D** below, which replaces the length, fact and ending rules of the 60-70 s templates. A, B and C are for
-true-story Shorts.
+**Which part applies:** the default series is **If One Day** (fiction, 2-3 minutes): use `channel-what-if.md` and
+**template E**. In City episodes use `channel-in-city.md` and **template D**. D and E replace the length, fact and ending
+rules of the 60-70 s templates. A, B and C are for true-story Shorts.
 
 Length **60-70 s** including pauses, **200-235 words**, read at an easy 185-220 words a minute, told by a gripping storyteller talking to a friend. Present tense,
 contractions (it's, they'd, won't), and now and then straight to the viewer ("you"). No dates in the hook, at most one
@@ -105,6 +105,15 @@ remember), `debate` (how much it escalates), `concept` (how well the planted twi
 `reveal_at` 0.75-0.9.
 
 Ideas, safety and the narrator's look: `channel-in-city.md`.
+
+**E. If One Day (the default series, 2-3 minutes).** Original fiction from one title. About 2 minutes, 330-380 words; up
+to 170 s (470-510 words) when the story earns it; never over 175 s. A new event at least every 12 seconds.
+Cuts 18-32 a minute, 165-205 words a minute. The beat table, cards and endings are in `channel-what-if.md`.
+
+**Score for template E** (1-5 each, 17/25 to pass), in `story.json`: `relatable` (anyone has wished for it or feared it),
+`paradox` (the limit or turn makes the wish backfire), `picture` (an image to remember), `debate` (the final choice splits
+viewers), `concept` (how well the planted turn pays off). `template`: "what-if", `hook_type`: "question",
+`reveal_at` 0.65-0.85.
 
 ## 4. Character dialogue
 

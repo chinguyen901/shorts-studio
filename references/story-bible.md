@@ -21,7 +21,16 @@ Update after every episode. A later episode may use these facts; it must not con
 - The lost property cupboard at Orchard St, kept by the ticket man; a dusty lunchbox tagged 13:07 sits at the very back (ep 6).
 - The square with a clock tower whose clock is stuck at 13:07 but keeps ticking; it stopped ticking once, when the narrator spoke a paradox there (ep 7).
 
+- A night sales office with six desks and a clock showing 13:07; a boss's office whose door does not quite shut; fire stairs by floor 13 (ep 10).
+
+- The old bus yard by the river: dead buses, a tool shed with a broadcast mast and a reel tape of "fail" calls, a white circle painted LAND HERE, a coin bucket at the gate; the notice said it closes at sunrise (ep 14).
+
 ## Recurring people
+- The man in the welding mask (tall, long grey coat, dark red scarf; under the mask ginger curls and moustache): builds rockets out of buses and is also the night radio host who mocks them to sell tickets. Rocket four flew and landed; the new one has two seats (ep 14).
+- The popcorn seller (chef hat, moustache) at the bus yard fence (ep 14).
+- The rookie (long brown hair, teal shirt, star badge, red scarf from the coast): sold nothing on her first shift; left the bonus envelope sealed and wrote the quiet man's name under hers (ep 10).
+- The quiet man by the door (glasses, scar, olive jacket): top night seller, passed over for the bonus (ep 10).
+- The night sales boss (grey hair, moustache, glasses, red bow tie) (ep 10).
 - The face in the sky: a giant violet face behind a crack in the sky; says the rule (lies come true) is its own (ep 7). Its voice was also heard under the narrator's bed.
 - The night train driver (green beanie and jacket, stubble, badge): his mother leaves him supper on the last seat, six years now (ep 6).
 - The driver's mother (yellow raincoat with hood, red scarf): cooks a new box every night and ties a note under the knot (ep 6).
@@ -48,14 +57,58 @@ Update after every episode. A later episode may use these facts; it must not con
 5. Ep 6: the narrator hands in a warm lunchbox Monday to Friday, carries the five to the driver, and finds a sixth, older one still warm.
 6. Ep 7: for one week every lie told in the city comes true; the narrator speaks a paradox in the square, the sky cracks, he claims to be a man having a dream and wakes at home with a gold coin from that night in his hood.
 
+7. Ep 10: for three months the narrator heads the night sales team (he has swapped his delivery bag for a desk) and favours the rookie; the episode stops at her question, with part 2 planned.
+
+8. Ep 14: the narrator delivers to the bus yard all week; on Sunday night he clowns at the bus queue to bring the crowd back; the rocket flies, returns and lands; the narrator has seen the two-seat rocket meant for the moon.
+
 ## Open threads
+- Who is the second seat for, and will the narrator take it? Later episodes stand alone and do not answer it. (ep 14)
+- What did the rookie say in the part he did not hear, and does he sit down and listen or tell her to clear her desk? Part 2 is promised to viewers. (ep 10)
 - Is the narrator awake, and do lies still come true? Later episodes stand alone and do not answer it. (ep 7)
 - Who is the dusty 13:07 lunchbox for, and why is it still warm? (ep 6)
 - Did the narrator get out of the grey flat, and what goes on the bare wall? Later episodes stand alone and do not answer it. (ep 5)
 - What is on floor fourteen? (ep 1)
 - Who bought the two coffees on Monday at 13:07, and what do they want back? (ep 4)
 
+## Racing arc (ep 8 onward; a serial the channel owner wants to continue)
+Its own thread: the "every baby gets a car" rule belongs to this arc only and does not bind the standalone episodes.
+The narrator is the same (red cap, orange hoodie); on the track he is announced as "Riskman" (a call sign; the narration
+never names him).
+- The Grand City Race: once a year, one driver per city. The losing city loses half its land; losing twice erases it.
+- The father (moustache, grey-white jacket, gold scarf): once the best driver; crashed by sabotage a year before ep 8,
+  never drove again. His silver car had a gold comet badge and blinked its headlights twice before every race.
+- The car: grumpy, proud (hates being mocked), loyal, teasing, knows more about the father than it says. It is the
+  father's first legendary car, hidden inside the junk car given to the son. Levels: 1 scrap, 2 awakening (blue lines),
+  3 evolution (glowing wheels, hood scoop, boosters), 4 legendary form (silver, comet). It reached level 4 in ep 8.
+- The champion (white mohawk, eyepatch, purple car): holds the world title since the father's crash and uses a red-light
+  device under the front bumper. It broke at the finish in ep 8.
+- Open: who said "Welcome back, old friend"; how the father moved the car's mind into the new shell; the champion still
+  holds the WORLD title. Planned for a later episode: the narrator learns that whoever framed his father is that title
+  holder.
+- Places: the dead road behind the depot (sign reads DEPOT 13:07); the track and stadium above the city (finish clock 13:07).
+
+## If One Day series (not part of In City canon)
+Three recurring heroes, Nova, Leo and Mia (cast blocks in channel-what-if.md). Each episode is its own "what if"; nothing carries over.
+Note here per episode: the title, the rule and its limit, the choice made.
+
+- "If You Vanished One Hour a Day" (Mia): two claps, sixty minutes, once a day; she stops hiding and makes her dad lunch.
+
 ## Outside the city: true-story history Shorts
 Not part of In City canon: no narrator, no 13:07, no city places or people.
 - Ep 3, "Pack Camels vs the Best Cavalry": Herodotus' account of Cyrus and Croesus outside Sardis. Running gag "the
   baggage"; the camel driver and the Lydian rider are invented, unnamed characters.
+- Ep 9, "The Country That Deleted a Friday": Samoa skips 30 December 2011; in 1892 it had kept 4 July twice. Running
+  line "See you Friday!"; the shop clerk (curly hair, orange shirt, star badge), the shop boss (bun, glasses, purple
+  dress), the 1892 villager, trader and ruler are invented, unnamed characters.
+- Ep 11, "The Boss Who Called His Own Stuff Crap": Gerald Ratner's 1991 speech to the Institute of Directors. Running line
+  "How can it be so cheap?"; the boss is a generic cartoon (ginger curls, moustache, red bow tie, not a likeness) and
+  speaks only his documented quotes; the shopper (blonde bob, teal dress, coral scarf) and the three listeners are
+  invented, unnamed characters.
+- Ep 12, "The $25 Million Box Nobody Wanted": the 1998 Marvel/Sony offer as told in Ben Fritz's book, then the 2005
+  loan, The Avengers and Disney's purchase. Running line "Just the one!"; the shopkeeper (ginger bun, teal overalls,
+  yellow scarf), the buyer (bowler hat, blue suit, bow tie), the boss upstairs and the kid are invented, unnamed
+  characters; all toys are original designs, never real studio characters.
+- Ep 13, "He Stocked Up, Then Banned Them": Pierre Salinger's account of buying Cuban cigars just before the embargo was
+  signed. Running object: the desk drawer and the cigar counter. The president (tall, grey side tufts, moustache, navy
+  suit, gold badge) and the press secretary (short, ginger curls, glasses, green suit, red bow tie) are generic
+  cartoons, not likenesses; clerks, officer, driver and dinner guests are invented.

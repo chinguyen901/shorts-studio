@@ -2090,6 +2090,84 @@
    "scale": 1.0,
    "license": "cgtrader-royalty-free-no-ai",
    "credit": "CGTrader construction pack (see model/cgtrader/nguon.txt)"
+  },
+  "painted_wooden_chair_02": {
+   "src": "models/painted_wooden_chair_02/painted_wooden_chair_02_1k.gltf",
+   "scale": 1.5,
+   "credit": "Poly Haven painted_wooden_chair_02 (CC0)",
+   "license": "CC0"
+  },
+  "GreenChair_01": {
+   "src": "models/GreenChair_01/GreenChair_01_1k.gltf",
+   "scale": 1.5,
+   "credit": "Poly Haven GreenChair_01 (CC0)",
+   "license": "CC0"
+  },
+  "round_wooden_table_01": {
+   "src": "models/round_wooden_table_01/round_wooden_table_01_1k.gltf",
+   "scale": 1.5,
+   "credit": "Poly Haven round_wooden_table_01 (CC0)",
+   "license": "CC0"
+  },
+  "dining_chair_02": {
+   "src": "models/dining_chair_02/dining_chair_02_1k.gltf",
+   "scale": 1.5,
+   "credit": "Poly Haven dining_chair_02 (CC0)",
+   "license": "CC0"
+  },
+  "hamburger_buns": {
+   "src": "models/hamburger_buns/hamburger_buns_1k.gltf",
+   "scale": 1.5,
+   "credit": "Poly Haven hamburger_buns (CC0)",
+   "license": "CC0"
+  },
+  "croissant": {
+   "src": "models/croissant/croissant_1k.gltf",
+   "scale": 1.5,
+   "credit": "Poly Haven croissant (CC0)",
+   "license": "CC0"
+  },
+  "food_apple_01": {
+   "src": "models/food_apple_01/food_apple_01_1k.gltf",
+   "scale": 1.5,
+   "credit": "Poly Haven food_apple_01 (CC0)",
+   "license": "CC0"
+  },
+  "carrot_cake": {
+   "src": "models/carrot_cake/carrot_cake_1k.gltf",
+   "scale": 1.5,
+   "credit": "Poly Haven carrot_cake (CC0)",
+   "license": "CC0"
+  },
+  "wooden_bowl_02": {
+   "src": "models/wooden_bowl_02/wooden_bowl_02_1k.gltf",
+   "scale": 1.5,
+   "credit": "Poly Haven wooden_bowl_02 (CC0)",
+   "license": "CC0"
+  },
+  "wall_clock": {
+   "src": "models/wall_clock/wall_clock_1k.gltf",
+   "scale": 1.5,
+   "credit": "Poly Haven wall_clock (CC0)",
+   "license": "CC0"
+  },
+  "classic_laptop": {
+   "src": "models/classic_laptop/classic_laptop_1k.gltf",
+   "scale": 1.5,
+   "credit": "Poly Haven classic_laptop (CC0)",
+   "license": "CC0"
+  },
+  "potted_plant_04": {
+   "src": "models/potted_plant_04/potted_plant_04_1k.gltf",
+   "scale": 1.5,
+   "credit": "Poly Haven potted_plant_04 (CC0)",
+   "license": "CC0"
+  },
+  "side_table_01": {
+   "src": "models/side_table_01/side_table_01_1k.gltf",
+   "scale": 1.5,
+   "credit": "Poly Haven side_table_01 (CC0)",
+   "license": "CC0"
   }
  },
  "surfaces": {

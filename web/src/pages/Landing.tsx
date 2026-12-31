@@ -4,10 +4,10 @@ import { Button } from '@/components/ui/button'
 
 /** The public page: what the product does, shown to anybody who is not signed in. Only features that exist. */
 const STEPS: [React.ElementType, string, string][] = [
-  [Lightbulb, 'Ý tưởng', 'Nhập một câu chuyện, hoặc để Claude tìm ý tưởng và chấm điểm theo công thức kể chuyện.'],
-  [FileText, 'Kịch bản', 'Claude đề xuất kịch bản tiếng Anh kèm bản dịch và nguồn. Bạn sửa và duyệt.'],
+  [Lightbulb, 'Ý tưởng', 'Nhập một tiêu đề “Nếu một ngày…”, hoặc để Claude gợi ý và chấm điểm theo công thức kể chuyện.'],
+  [FileText, 'Kịch bản', 'Claude sáng tác kịch bản tiếng Anh kèm bản dịch. Bạn sửa và duyệt.'],
   [Film, 'Dựng phim', 'Cảnh 3D, nhân vật hoạt hình, giọng đọc, phụ đề và nhạc được ghép thành video dọc.'],
-  [ShieldCheck, 'Kiểm tra rủi ro', 'Soát nguồn tin, từ nhạy cảm, giấy phép và thông số trước khi đăng.'],
+  [ShieldCheck, 'Kiểm tra rủi ro', 'Soát từ nhạy cảm, giấy phép và thông số trước khi đăng.'],
   [CheckCircle2, 'Duyệt và đăng', 'Xem video, góp ý để sửa, duyệt rồi tải về cùng tiêu đề, mô tả, hashtag.'],
 ]
 const FEATURES: [React.ElementType, string, string][] = [
