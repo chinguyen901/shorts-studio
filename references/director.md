@@ -22,8 +22,9 @@ The user reads the script **before** anything is built: English script, Vietname
 and hear. Then stop and wait.
 
 ## Script rules
-- **Open inside the strange thing already happening**, with somebody reacting to it. The title question is spoken within
-  the first 6 seconds.
+- **Line 1 is always the title's hook question**, spoken from the very first frame, with nothing before it (no shout, no
+  greeting, no set-up).
+- **Its picture is the strange thing already happening**; somebody reacts to it right after the question.
 - **Played, not told:** 35-45 % of the words are character lines, 8-14 short lines. The narrator joins scenes, gives the
   rule and the time jumps, and never names a feeling or says what the picture shows.
 - **Lines sound like people** at home, with a person's habits; subtext beats statements ("Crusts off. Like she likes it."
