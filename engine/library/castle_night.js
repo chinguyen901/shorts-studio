@@ -13,15 +13,14 @@ const glow = (color, k = 1) => new THREE.MeshStandardMaterial({ color, emissive:
 const sphere = (g, r, m, x, y, z) => mesh(g, new THREE.SphereGeometry(r, 18, 14), m, x, y, z);
 
 // a flame: a few stacked cones that flicker; returns an update function (t)
-function flame(parent, { r = 0.22, h = 0.7, y = 0, color = '#ff9a2e', core = '#ffe08a', seed = 1 } = {}) {
+function flame(parent, { r = 0.22, h = 0.7, y = 0, color = '#ff7a1e', core = '#ffe08a', seed = 1 } = {}) {
   const g = new THREE.Group(); g.position.y = y; parent.add(g);
-  const outer = new THREE.Mesh(new THREE.ConeGeometry(r, h, 10), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.92, fog: false }));
-  const inner = new THREE.Mesh(new THREE.ConeGeometry(r * 0.55, h * 0.7, 10), new THREE.MeshBasicMaterial({ color: core, transparent: true, opacity: 0.95, fog: false }));
-  outer.position.y = h / 2; inner.position.y = h * 0.35; g.add(outer, inner);
+  const mk = (rr, hh, c, op, x, z, tilt) => { const m = new THREE.Mesh(new THREE.ConeGeometry(rr, hh, 9), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op, fog: false, depthWrite: false })); m.position.set(x, hh / 2, z); m.rotation.z = tilt; g.add(m); return m; };
+  const tongues = [mk(r, h, color, 0.9, 0, 0, 0), mk(r * 0.6, h * 0.85, '#ffb13a', 0.92, -r * 0.45, r * 0.1, 0.18), mk(r * 0.55, h * 0.75, '#ff9a2e', 0.9, r * 0.5, -r * 0.1, -0.2),
+    mk(r * 0.38, h * 0.62, core, 0.95, 0, 0, 0), mk(r * 0.2, h * 0.38, '#ffffff', 0.9, 0, 0.02, 0)];
   return (t, k = 1) => {
-    const f = 1 + Math.sin(t * 17 + seed * 3) * 0.12 + Math.sin(t * 29 + seed) * 0.08;
-    g.scale.set(k * (1 + Math.sin(t * 13 + seed) * 0.06), Math.max(0.001, k * f), k * (1 + Math.cos(t * 11 + seed) * 0.06));
-    g.rotation.z = Math.sin(t * 7 + seed) * 0.05;
+    tongues.forEach((m, i) => { const f = 1 + Math.sin(t * (13 + i * 5) + seed * 3 + i) * 0.16 + Math.sin(t * (29 + i * 3) + seed + i) * 0.08; m.scale.set(1 + Math.sin(t * 11 + i + seed) * 0.08, Math.max(0.001, f), 1); m.rotation.z += Math.sin(t * 7 + i * 2 + seed) * 0.0035; });
+    g.scale.set(k, Math.max(0.001, k), k);
   };
 }
 
@@ -136,7 +135,13 @@ export default function ({ THEMES, registerProp }) {
     const keep = P.mat(P.stone(37, 254, 20, 32), 3, 3);
     box(g, 1.4, 5.4, w + 1.8, keep, 0, h + 1.2 + 2.7, 0);                       // the gatehouse above the arch hides the raised grille
     for (let k = 0; k < 3; k++) box(g, 1.5, 0.7, 0.9, keep, 0, h + 6.9, -(w + 1.8) / 2 + 0.45 + k * ((w + 0.9) / 2));
-    box(g, 0.1, 0.9, 0.5, glow('#ffb45a', 0.9), 0.73, h + 3.4, 0);
+    for (const sz2 of [-1, 1]) {
+      cyl(g, 0.55, 0.6, 5.6, keep, 0.5, h + 1.2 + 2.8, sz2 * ((w + 1.8) / 2 - 0.1), 14);                    // corner drums
+      mesh(g, new THREE.ConeGeometry(0.75, 1.1, 14), flat('#3a2450'), 0.5, h + 7.3, sz2 * ((w + 1.8) / 2 - 0.1));
+      for (let k = 0; k < 3; k++) box(g, 0.1, 0.8, 0.22, glow('#ffb45a', 0.9), 0.73, h + 2.0 + k * 1.3, sz2 * (w + 1.8) / 4);   // tall arrow slits
+    }
+    box(g, 0.1, 1.1, 0.7, glow('#ffb45a', 0.95), 0.73, h + 4.3, 0);
+    box(g, 0.2, 0.18, w + 1.6, flat('#34306a'), 0.78, h + 3.0, 0);                                           // a stone string course
     const grille = new THREE.Group(); g.add(grille);
     for (let i = 0; i <= 8; i++) box(grille, 0.16, h, 0.16, iron, 0, h / 2, -w / 2 + 0.2 + i * (w - 0.4) / 8);
     for (let j = 0; j < 6; j++) box(grille, 0.14, 0.16, w, iron, 0, 0.3 + j * (h - 0.4) / 5, 0);
@@ -166,8 +171,11 @@ export default function ({ THEMES, registerProp }) {
     }
     const lights = [];
     for (let i = 0; i < (len ? 2 : 1); i++) { const light = new THREE.PointLight('#ff8a32', 9 * sz, 9, 1.8); light.position.set(len ? (i ? len / 4 : -len / 4) : 0, 1.3, 0); g.add(light); lights.push(light); }
+    const sparks = [];
+    for (let i = 0; i < (len ? 16 : 8); i++) sparks.push(mesh(g, new THREE.SphereGeometry(0.045, 6, 5), new THREE.MeshBasicMaterial({ color: '#ffd27a', fog: false }), 0, 1, 0));
     onUpdate(g, (t) => {
       const k = o.t0 != null ? phase(t, o.t0, o.dur ?? 0.5) : 1;
+      sparks.forEach((sp, i) => { const u = (t * (0.55 + (i % 4) * 0.14) + i * 0.173) % 1; sp.position.set((len ? (i / sparks.length - 0.5) * len : Math.cos(i) * r * 0.5) + Math.sin(u * 9 + i) * 0.25, 0.3 + u * 2.6 * sz, Math.sin(i * 2.1) * r * 0.6 + Math.cos(u * 7 + i) * 0.2); sp.scale.setScalar(Math.max(0.001, (1 - u) * k)); });
       fl.forEach((f) => f(t, Math.max(0.001, k * (o.t0 != null ? pop(t, o.t0, 0.6) : 1))));
       lights.forEach((l) => { l.intensity = (8 + Math.sin(t * 19) * 1.2) * sz * (0.15 + 0.85 * k); });
       coals.material.emissiveIntensity = 0.9 + Math.sin(t * 9) * 0.25 + k * 0.6;

@@ -42,18 +42,36 @@ def boss(bx, d, acts, to=None, t_run=0.2):
     if to is not None: a.append({"t": t_run, "do": "run", "to": [to, 4.95, -3.4], "dur": d - t_run - 0.2})
     return {"who": "boss", "at": [bx, 4.95, -3.4], "actions": sorted(a, key=lambda x: x["t"])}
 
+def chain(who, x0, segs, delay=0.0):
+    """One actor's timeline from segments [(do, dx, dur, extra)]; each segment moves it dx metres along the lane (dx 0 = in place)."""
+    z = ZS[who]; t = delay; x = x0; acts = [{"t": 0, "do": "idle"}] if delay else []
+    for do, dx, dur, *ex in segs:
+        a = {"t": round(t, 3), "do": do, "dur": dur, **(ex[0] if ex else {})}
+        if dx: x = round(x + dx, 3); a["to"] = [x, 0, z]
+        acts.append(a); t += dur
+    return {"who": who, "at": [x0, 0, z], "actions": acts}
+
 shots = []
 # ---- A: the boss throws, a boulder falls into the lane and the team runs
 d = DUR["A"]; xs = {"leader": -0.5, "m1": -3.0, "m2": -2.2, "m3": -4.0, "m4": -1.2, "m5": -3.3}
-A_acts = [runner(w, xs[w], xs[w] + 6.2, d, 0.05 * i) for i, w in enumerate(names)]
+A_acts = [chain("leader", xs["leader"], [("run", 6.4, d - 0.15)], 0.0),
+          chain("m1", xs["m1"], [("run", 2.0, 1.0), ("jump", 1.6, 0.85, {"height": 1.3, "air": 0.6}), ("run", 2.4, d - 1.85 - 0.15)], 0.25),
+          chain("m2", xs["m2"], [("run", 5.6, d - 0.4)], 0.15),
+          chain("m3", xs["m3"], [("run", 4.6, d - 0.6)], 0.45),
+          chain("m4", xs["m4"], [("run", 2.2, 1.0), ("jump", 1.8, 0.85, {"height": 1.6, "air": 0.6}), ("run", 3.0, d - 1.85 - 0.3)], 0.0),
+          chain("m5", xs["m5"], [("run", 5.3, d - 0.5)], 0.35)]
 BA = boss(gap(-2.3), d, [{"t": 0, "do": "idle"}, {"t": 0.15, "do": "throw"}], to=gap(4.2), t_run=1.2)
 shots.append({"id": "A", "world": "night", "camera": cam(-1.5, 3.8),
   "props": tag_props(A_acts[0], BA) + [{"type": "boulder", "at": [-4.6, 0, 0.75], "r": 1.05, "fall": 5.5, "t0": 0.5, "dx": 10.5, "dur": 2.6}],
   "actors": [BA] + A_acts, "shake": [{"t": 1.0, "amp": 0.3, "dur": 0.5}], "sfx": [{"type": "thud", "t": 1.05, "gain": 0.7}]})
 # ---- B: close chase, the leader looks back at the boulder
 d = DUR["B"]; xs = {"leader": 5.2, "m1": 3.0, "m2": 3.9, "m3": 2.3, "m4": 4.6, "m5": 2.7}
-B_acts = [runner(w, xs[w], xs[w] + 6.4, d, 0.04 * i) for i, w in enumerate(names)]
-B_acts[0]["actions"][-1]["turn"] = 0.6
+B_acts = [chain("leader", xs["leader"], [("run", 6.4, d - 0.1, {"turn": 0.6})], 0.0),
+          chain("m1", xs["m1"], [("run", 5.6, d - 0.3)], 0.2),
+          chain("m2", xs["m2"], [("run", 1.5, 0.9), ("fall", 0.6, 0.9, {"dir": 1}), ("run", 2.8, d - 1.8 - 0.4)], 0.1),
+          chain("m3", xs["m3"], [("run", 4.6, d - 0.5)], 0.4),
+          chain("m4", xs["m4"], [("run", 3.0, 1.2), ("jump", 1.8, 0.8, {"height": 1.2, "air": 0.55}), ("run", 1.2, d - 2.0 - 0.3)], 0.0),
+          chain("m5", xs["m5"], [("run", 5.2, d - 0.4)], 0.3)]
 BB = boss(gap(6), d, [{"t": 0, "do": "idle"}, {"t": 0.0, "do": "shout"}], to=gap(11), t_run=0.6)
 shots.append({"id": "B", "world": "night", "camera": cam(5.0, 10.2, z=13.5, look=2.5, fov=48),
   "props": tag_props(B_acts[0], BB) + [{"type": "boulder", "at": [2.6, 0, 0.75], "r": 1.05, "dx": 10.0, "dur": 2.7, "t0": 0}],
@@ -87,7 +105,8 @@ for i, w in enumerate(names):
     x0 = xs[w]; z = ZS[w]; sp = 3.7
     a = [{"t": 0.0, "do": "run", "to": [GX + 3.6, 0, z], "dur": (GX + 3.6 - x0) / sp}]
     D_acts.append({"who": w, "at": [x0, 0, z], "actions": a})
-D_acts[-1]["actions"][0]["dur"] = (GX + 3.6 - xs["m5"]) / 4.3
+D_acts[-1] = chain("m5", xs["m5"], [("run", GX - 0.2 - xs["m5"], 1.55), ("fall", 1.3, 0.8, {"dir": 1}), ("run", 2.6, 0.9)], 0.0)
+D_acts[2] = chain("m2", xs["m2"], [("run", 3.6, 1.0), ("jump", 1.6, 0.7, {"height": 0.8, "air": 0.45}), ("run", 4.3, 1.4)], 0.0)
 BD = boss(gap(21), d, [{"t": 0, "do": "idle"}, {"t": 0.3, "do": "pull"}], to=gap(28), t_run=1.6)
 shots.append({"id": "D", "world": "night", "camera": {"from": [22.2, 2.3, 14.5], "to": [26.6, 2.3, 13.8], "look_from": [22.6, 3.0, 0], "look_to": [26.8, 3.0, 0], "fov": 50},
   "props": tag_props(D_acts[0], BD) + [{"type": "portcullis", "at": [GX, 0, -1.55], "rot": -90, "w": 4.2, "h": 4.4, "t0": 0.7, "dur": 1.5}],
