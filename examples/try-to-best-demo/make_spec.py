@@ -3,7 +3,7 @@ Run: python make_spec.py   (shot lengths below are the guesses the voice then fi
 import json, pathlib
 HERE = pathlib.Path(__file__).parent
 W = {"color": "#f6f6fa"}
-ZS = {"leader": 0.8, "m1": 0.1, "m2": 1.5, "m3": 0.5, "m4": 1.2, "m5": 0.85}
+ZS = {"leader": 1.0, "m1": -0.35, "m2": 2.4, "m3": 0.45, "m4": 1.8, "m5": 1.25}
 names = list(ZS)
 DUR = {"A": 3.3, "B": 2.7, "C": 3.0, "D": 3.2, "E": 3.2}
 
