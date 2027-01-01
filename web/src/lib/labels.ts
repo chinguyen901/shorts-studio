@@ -32,6 +32,18 @@ export const TONES: [string, string][] = [['', 'Claude tự chọn theo câu chu
 export const PROVIDERS: [string, string, string][] = [['chatterbox', 'Chatterbox', 'Tự nhiên, miễn phí bản quyền, chậm trên CPU'],
   ['kokoro', 'Kokoro', 'Nhanh, giọng đơn giản hơn'], ['elevenlabs', 'ElevenLabs', 'Cần khóa API và gói trả phí']]
 
+/** The 25 preset voices of VieNeu-TTS v3 Turbo (Vietnamese, offline): [name, gender, region, style]. Picking one makes the video Vietnamese ("lang": "vi"). */
+export const VIENEU_VOICES: [string, string, 'Bắc' | 'Trung' | 'Nam', string][] = [
+  ['Hải Đăng', 'Nam', 'Bắc', 'Tự nhiên'], ['Phạm Tuyên', 'Nam', 'Bắc', 'Tự nhiên'], ['Adam bựa', 'Nam', 'Bắc', 'Tự nhiên'], ['Xuân Vĩnh', 'Nam', 'Bắc', 'Tự nhiên'],
+  ['Quốc Tuấn', 'Nam', 'Bắc', 'Tự nhiên'], ['Thiện Minh', 'Nam', 'Bắc', 'Kể chuyện'], ['Thanh Bình', 'Nam', 'Bắc', 'Kể chuyện'], ['Thiền Tâm Đức', 'Nam', 'Bắc', 'Kể chuyện'],
+  ['Minh Đức', 'Nam', 'Bắc', 'Tin tức'], ['Trúc Ly', 'Nữ', 'Bắc', 'Tự nhiên'], ['Đoan Trang', 'Nữ', 'Bắc', 'Tự nhiên'], ['Ngọc Huyền', 'Nữ', 'Bắc', 'Tự nhiên'],
+  ['Ngọc Linh', 'Nữ', 'Bắc', 'Kể chuyện'], ['Quỳnh Anh', 'Nữ', 'Bắc', 'Đọc truyện'], ['Mai Anh', 'Nữ', 'Bắc', 'Tin tức'],
+  ['Quang Sơn', 'Nam', 'Trung', 'Tự nhiên'], ['Ngọc Trân', 'Nữ', 'Trung', 'Tự nhiên'],
+  ['Adam', 'Nam', 'Nam', 'Tự nhiên'], ['Thái Sơn', 'Nam', 'Nam', 'Kể chuyện'], ['Đức Trí', 'Nam', 'Nam', 'Đọc truyện'], ['Minh Triết', 'Nam', 'Nam', 'Tin tức'],
+  ['Thục Đoan', 'Nữ', 'Nam', 'Kể chuyện'], ['Mỹ Duyên', 'Nữ', 'Nam', 'Đọc truyện'], ['Kim Thanh', 'Nữ', 'Nam', 'Đọc truyện'], ['Thùy Dung', 'Nữ', 'Nam', 'Tin tức'],
+]
+export const VIENEU_DEFAULT = 'Thiện Minh'
+
 export const IDEA_CATS: Record<string, string> = { whatif: 'Nếu một ngày', incity: 'In City' }
 /** Also names the groups of searches made before the true-story format was dropped from the dashboard. */
 export const IDEA_CAT_NAMES: Record<string, string> = { ...IDEA_CATS, worldhistory: 'Lịch sử Thế giới', history: 'Lịch sử · anh hùng · trận chiến', crime: 'Vụ án', drama: 'Trend / drama đang hot' }

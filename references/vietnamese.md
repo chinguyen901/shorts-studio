@@ -16,13 +16,13 @@ That one key does three things:
 
 ## Voice settings
 ```json
-"voice": {"vieneu_voice": "Minh Quân", "vieneu_speed": 1.0, "ref_audio": null}
+"voice": {"vieneu_voice": "Thiện Minh", "vieneu_speed": 1.0, "ref_audio": null}
 ```
-- `vieneu_voice`: a preset name. The model has 23 (North, Central, South; default `Minh Quân`). List them with
+- `vieneu_voice`: a preset name. The model has 25 (North, Central, South; default `Thiện Minh`). List them with
   `Vieneu().list_preset_voices()` in the VieNeu venv.
 - `ref_audio`: a clean 3-5 s wav to clone a voice. Only a recording the user owns or has rights to.
 - Characters in `{{who: ...}}` lines: `cast.<who>.vieneu_voice` (or `ref_audio`); without it they get `Hải Đăng`, `Mai Anh`,
-  `Phạm Tuyên`, `Minh Quân` in order of first appearance. Give the narrator and the characters different voices.
+  `Phạm Tuyên`, `Ngọc Huyền` in order of first appearance. Give the narrator and the characters different voices.
 - Tones (`tone`, `tones`) only change the pause after a sentence with this provider. Write the mood into the words and the
   punctuation. `[[hold N]]` works as before.
 

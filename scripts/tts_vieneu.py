@@ -12,7 +12,7 @@ Every sentence is generated on its own. A Vietnamese word is one syllable per wh
 times are spread evenly inside each sentence (by letters); faster-whisper (multilingual "base", language vi) then
 replaces them with heard times where the words match. Without faster-whisper the fallback times are used.
 
-voice settings used here: vieneu_voice (preset name, default "Minh Quân"), ref_audio (a clean 3-5 s wav to clone; only
+voice settings used here: vieneu_voice (preset name, default "Thiện Minh"), ref_audio (a clean 3-5 s wav to clone; only
 a recording the user owns), vieneu_speed (tempo after generation, default 1.0), vieneu_precision ("int8" on a CPU with
 VNNI only), sentences (per-sentence gap from tts.py tones).
 """
@@ -38,7 +38,7 @@ def synth(text, v):
     from vieneu import Vieneu
     kw = {"precision": v["vieneu_precision"]} if v.get("vieneu_precision") else {}
     tts = Vieneu(**kw)
-    voice = v.get("vieneu_voice", "Minh Quân")
+    voice = v.get("vieneu_voice", "Thiện Minh")
     ref = v.get("ref_audio")
     if ref and not pathlib.Path(ref).exists():
         sys.exit(f"ref_audio not found: {ref}")

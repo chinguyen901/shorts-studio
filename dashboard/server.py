@@ -398,7 +398,7 @@ def risk_items(slug):
     if retired(p): add("warn", "Engine đã gỡ", f"Video làm bằng engine '{engine_of(p)}' (đã gỡ 22/12/2026): chỉ xem/tải được bản đã render", "Muốn sửa thì tạo video mới theo chuẩn studio")
     if spec.get("endcard") is False: add("warn", "Kết video", "Đã tắt nút Subscribe ở góc", "Bật lại nếu muốn kêu gọi đăng ký")
     vm = rjson(p / "build/voice_meta.json", {}) or {}
-    want_p = (spec.get("voice") or {}).get("provider", "chatterbox")
+    want_p = "vieneu" if spec.get("lang") == "vi" else (spec.get("voice") or {}).get("provider", "chatterbox")
     if vm.get("provider") and vm.get("provider") != want_p: add("warn", "Giọng đọc", f"Bản render đang dùng giọng nháp {vm.get('provider')}", f"Render bản đầy đủ (giọng {want_p}) trước khi đăng")
     elif (vm.get("provider") or (spec.get("voice") or {}).get("provider")) == "elevenlabs": add("warn", "Giọng đọc", "Đang dùng giọng ElevenLabs", "Chỉ bật kiếm tiền nếu tài khoản ElevenLabs là gói trả phí; nếu không, đổi provider sang chatterbox")
     # secrets leaked into project files
@@ -479,6 +479,32 @@ def is_city(b):
 def is_whatif(b):
     """The brief is an episode of the If One Day series (references/channel-what-if.md)."""
     return (b or {}).get("series") == "what-if"
+
+
+def is_vi(b):
+    """The user picked a Vietnamese VieNeu voice: the video is in Vietnamese (spec "lang": "vi", references/vietnamese.md)."""
+    return (b or {}).get("provider") == "vieneu"
+
+
+def vi_voice(b):
+    name = str((b or {}).get("vieneuVoice") or "").strip()
+    return name if re.fullmatch(r"[^\W\d_][\w ]{0,39}", name) else "Thiện Minh"
+
+
+def voice_line(b):
+    """The voice instruction of every prompt: a Vietnamese preset (video in Vietnamese) or a provider of the English videos."""
+    if is_vi(b):
+        return (f"- Voice: this video is in VIETNAMESE. In spec.json set \"lang\": \"vi\" and \"voice\": {{\"provider\": \"vieneu\", \"vieneu_voice\": \"{vi_voice(b)}\"}} "
+                f"and write the whole script, cards, captions and publish.json in Vietnamese with full diacritics: read {SK}/references/vietnamese.md and follow it "
+                f"(it overrides 'the video is in English'){'; voice wish from the user: ' + b['voice'] if b.get('voice') else ''}\n")
+    return (f"- Voice: set spec voice.provider to \"{b.get('provider') or 'chatterbox'}\" (see references/voice.md)"
+            f"{'; voice wish from the user: ' + b['voice'] if b.get('voice') else ''}\n")
+
+
+def pitch_language(b):
+    """Proposals for a Vietnamese video are written in Vietnamese (the script the user approves is the script that is voiced)."""
+    return (f"LANGUAGE: this video is in VIETNAMESE (voice {vi_voice(b)}). Write each pitch's title, hook and script in Vietnamese with full diacritics "
+            f"(read {SK}/references/vietnamese.md: spoken Vietnamese, short sentences, numbers as words) instead of English; script_vi may simply equal script. " if is_vi(b) else "")
 
 
 def is_fiction(b):
@@ -617,7 +643,7 @@ def pitch_prompt(p, b, note=""):
         return (f"You are a short-video director and writer with 10-20 years of experience. {policy()}{series_rules(b)}Do no research and create no project.\n"
                 f"Brief from the user (may be in Vietnamese; the video is in English):\n- Idea: {b.get('topic','')}\n"
                 f"- Target length: {length_text(b)}, script {words_for(b.get('length') or 120)} words\n- Notes: {b.get('notes') or '-'}\n\n"
-                "Propose 1 or 2 clearly different original stories (only 1 if a second would be weak), each scoring 17/25 or more on the "
+                + pitch_language(b) + "Propose 1 or 2 clearly different original stories (only 1 if a second would be weak), each scoring 17/25 or more on the "
                 f"template {'E' if is_whatif(b) else 'D'} table. " + (f"The user rejected these proposals: {'; '.join(i['title'] + ' - ' + str(i.get('hook', '')) for i in old)}\n" if note and old else "")
                 + (f"User feedback on them (may be in Vietnamese): {note}\n" if note else "")
                 + f"\nWrite ONE file, {p.as_posix()}/pitches.new.json, as {PITCH_SPEC} with sources [] and fiction true. Best proposal first. "
@@ -629,7 +655,7 @@ def pitch_prompt(p, b, note=""):
             f"- Target length: {length_text(b)}, script {words_for(b.get('length') or default_length(b))} words\n"
             f"- Tone: {b.get('tone') or 'let the story decide'}\n- Notes: {b.get('notes') or '-'}\n\n"
             + reference_prompt(b) + series_rules(b) +
-            "Research first: open the user's links; with no link, find 1-2 solid, specific sources yourself. Every number, date and name "
+            pitch_language(b) + "Research first: open the user's links; with no link, find 1-2 solid, specific sources yourself. Every number, date and name "
             "the script says needs two independent sources: drop what you cannot verify, or say it is a legend. A topic with nothing to check (an "
             "everyday idea, a made-up situation) may be an original story: set fiction true, leave sources empty and say so in risk_vi. Filter hard, then propose "
             "1 or 2 clearly different angles (only 1 if a second would be weak), each scoring 17/25 or more. " + WRITING.split("Write story.json")[0] +
@@ -651,10 +677,10 @@ def approved_prompt(p, b, picked):
             + (series_rules(b) + "\n" if is_fiction(b) else "")
             + f"Visual ideas: {'; '.join(str(v) for v in picked.get('visuals') or []) or '-'}\n"
             f"- Preferred worlds / setting: {b.get('themes') or 'choose what fits'}\n- Tone: {b.get('tone') or 'let the story decide'}\n"
-            f"- Voice: set spec voice.provider to \"{b.get('provider') or 'chatterbox'}\" (see references/voice.md){'; voice wish from the user: ' + b['voice'] if b.get('voice') else ''}\n"
-            f"- Notes: {b.get('notes') or '-'}\n\n" + standard(b) + " " + setlib.prompt_text() + " Choose music.cues and voice.tone + voice.tones section by section (references/catalog.md "
+            + voice_line(b)
+            + f"- Notes: {b.get('notes') or '-'}\n\n" + standard(b) + " " + setlib.prompt_text() + " Choose music.cues and voice.tone + voice.tones section by section (references/catalog.md "
             "'Music', references/voice.md 'Tone'). Write spec.json (set \"output\": \"final\"); write a camera brief for the hardest shot; run "
-            f"the board ({bp} --board{' --voice kokoro' if b.get('draftVoice') else ''}), read stills/board_checks.txt and stills/board.jpg, "
+            f"the board ({bp} --board{' --voice kokoro' if b.get('draftVoice') and not is_vi(b) else ''}), read stills/board_checks.txt and stills/board.jpg, "
             f"fix spec.json until it is clean (re-run with --board --skip-voice); look closer with {bp} --stills <times> --skip-voice. "
             "Do NOT run the full render: the dashboard does that.\n"
             f"Then write {p}/publish.json with {{\"title\", \"description\", \"hashtags\": []}} (English, title under 40 characters; add the credit "
@@ -686,14 +712,14 @@ def brief_prompt(p, b):
     bp = f"{PY} {SK}/scripts/build.py {p.as_posix()}"
     return (f"Use the shorts-studio skill at {SK} (read {SK}/SKILL.md, {SK}/references/spec.md and {SK}/references/catalog.md first).\n"
             f"Make a new video project in the folder {p.as_posix()} (it already exists).\n{policy(p)}\n"
-            f"Brief from the user (may be in Vietnamese; the video itself is in English for an international audience):\n"
+            f"Brief from the user (may be in Vietnamese; the video itself is in English for an international audience, unless the Voice line below says Vietnamese):\n"
             f"- Story / topic: {b.get('topic','')}\n- Target length: {length_text(b)}, script {words_for(b.get('length') or default_length(b))} words\n"
             f"- Preferred worlds / setting: {b.get('themes') or 'choose what fits'}\n- Tone: {b.get('tone') or 'let the story decide: choose the music cues and narration tones section by section'}\n"
-            f"- Voice: set spec voice.provider to \"{b.get('provider') or 'chatterbox'}\" (see references/voice.md){'; voice wish from the user: ' + b['voice'] if b.get('voice') else ''}\n- Notes: {b.get('notes') or '-'}\n\n"
+            + voice_line(b) + f"- Notes: {b.get('notes') or '-'}\n\n"
             + standard(b) + " " + setlib.prompt_text() + " " + writing(b) + " Follow the skill workflow: "
             + ("write sources.md (fiction, no research); " if is_fiction(b) else "verify every fact with web search and write sources.md with links; ")
             + "write the script with [[A]] markers and spec.json (set \"output\": \"final\"); write a camera brief for the hardest shot; run the board "
-            f"({bp} --board{' --voice kokoro' if b.get('draftVoice') else ''}), open stills/board.jpg and read the framing + camera report, "
+            f"({bp} --board{' --voice kokoro' if b.get('draftVoice') and not is_vi(b) else ''}), open stills/board.jpg and read the framing + camera report, "
             f"fix spec.json until it is clean (re-run with --board --skip-voice); look closer with {bp} --stills <times> --skip-voice. "
             "Do NOT run the full render: the dashboard does that.\n"
             f"Then write {p}/publish.json with {{\"title\", \"description\", \"hashtags\": []}} (English, title under 40 characters; add the credit "
@@ -879,13 +905,16 @@ def run_job(j):
         if retired(p): raise OSError(f"video này làm bằng engine '{engine_of(p)}' đã gỡ: không render lại được (tạo video mới theo chuẩn studio)")
         cmd = [sys.executable, str(SKILL / "scripts/build.py"), str(p)]
         vm = rjson(p / "build/voice_meta.json", {}) or {}
-        want = "kokoro" if o.get("draft") else (spec.get("voice") or {}).get("provider", "chatterbox")
-        key = [spec.get("script"), spec.get("voice", {})]
+        vi = spec.get("lang") == "vi"   # Vietnamese videos use VieNeu (Kokoro and Chatterbox are English only): no draft voice
+        want = "vieneu" if vi else "kokoro" if o.get("draft") else (spec.get("voice") or {}).get("provider", "chatterbox")
+        key = [spec.get("script"), spec.get("voice", {})]   # same key as tts.py
+
         if "{{" in (spec.get("script") or ""):   # dialogue lines: the cast voices are part of the voice track too (same key as tts.py)
             key.append({k: [c.get("voice"), c.get("voice_speed")] for k, c in (spec.get("cast") or {}).items() if isinstance(c, dict)})
+        if vi: key.append("vi")   # tts.py adds it too, only for Vietnamese videos (old hashes stay valid)
         same = vm.get("script_hash") == hashlib.sha1(json.dumps(key, sort_keys=True).encode()).hexdigest()
         if same and vm.get("provider") == want and (p / "build/voice.wav").exists(): cmd.append("--skip-voice")   # reuse: voice unchanged, skip the slow/paid step
-        elif o.get("draft"): cmd += ["--voice", "kokoro"]
+        elif o.get("draft") and not vi: cmd += ["--voice", "kokoro"]
         if o.get("softwareGl"): cmd.append("--software-gl")
         cwd = SKILL
     with LOCK: j["status"] = "running"; j["started"] = now()
@@ -1053,7 +1082,7 @@ def apply_action(parts, b):
             want = b.get("slug") or ""   # the web dashboard picks the slug so it can open the page at once
             slug = want if re.fullmatch(r"[a-z0-9][a-z0-9-]{0,60}", want) and not (videos() / want).exists() else slugify(b.get("name") or topic[:60])
             p = proj_dir(slug); p.mkdir(parents=True)
-            brief = {k: b.get(k) for k in ("topic", "links", "length", "themes", "tone", "voice", "provider", "notes", "draftVoice", "autoRender", "pitchFirst", "sample", "own", "series", "genre")}
+            brief = {k: b.get(k) for k in ("topic", "links", "length", "themes", "tone", "voice", "provider", "vieneuVoice", "notes", "draftVoice", "autoRender", "pitchFirst", "sample", "own", "series", "genre")}
             brief.update(engine="studio", topic=topic)
             if ref:
                 brief["sample"] = ref
@@ -1068,7 +1097,7 @@ def apply_action(parts, b):
             else:
                 if b.get("links"):   # one-pass build: the links travel with the topic
                     r = review(slug); r["brief"]["topic"] = f"{topic}\nSources: {b['links']}"; save_review(slug, r)
-                enqueue("create", slug, autoRender=bool(b.get("autoRender")), draft=bool(b.get("draftVoice")), label="viết kịch bản")
+                enqueue("create", slug, autoRender=bool(b.get("autoRender")), draft=bool(b.get("draftVoice")) and not is_vi(b), label="viết kịch bản")
             return (200, {"slug": slug})
         if parts[:2] == ["api", "projects"] and len(parts) == 4:
             slug, act = parts[2], parts[3]; p = proj_dir(slug)
@@ -1104,7 +1133,7 @@ def apply_action(parts, b):
                     if (p / "spec.json").exists(): return (400, {"error": "Video đã được dựng: dùng 'Yêu cầu sửa'"})
                     if act == "pick":
                         r = pick_pitch(p, slug, b.get("index"), b.get("script"))
-                        enqueue("create", slug, autoRender=r["brief"].get("autoRender") is not False, draft=bool(r["brief"].get("draftVoice")), label="dựng theo kịch bản đã duyệt")
+                        enqueue("create", slug, autoRender=r["brief"].get("autoRender") is not False, draft=bool(r["brief"].get("draftVoice")) and not is_vi(r["brief"]), label="dựng theo kịch bản đã duyệt")
                     else:
                         note = (b.get("note") or "").strip()[:2000]
                         r = review(slug); r.pop("picked", None); r.pop("failed", None)
@@ -1114,7 +1143,7 @@ def apply_action(parts, b):
             if act == "retry":   # writing failed (e.g. Claude Code was not installed yet): try again with the same brief
                 r = review(slug); r.pop("failed", None); save_review(slug, r)
                 if r["brief"].get("pitchFirst") and not r.get("picked"): enqueue("pitch", slug, label="thử lại")
-                else: enqueue("create", slug, autoRender=bool(b.get("autoRender", True)), draft=bool(r["brief"].get("draftVoice")), label="thử lại")
+                else: enqueue("create", slug, autoRender=bool(b.get("autoRender", True)), draft=bool(r["brief"].get("draftVoice")) and not is_vi(r["brief"]), label="thử lại")
                 return (200, {"ok": True})
             if act == "riskcheck":
                 enqueue("risk", slug, label="Claude kiểm tra rủi ro"); return (200, {"ok": True})

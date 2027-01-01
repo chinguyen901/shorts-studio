@@ -200,7 +200,7 @@ def chatterbox(text, v, out_wav):
 
 
 # ---------------- VieNeu-TTS (Vietnamese, offline, Apache-2.0) ----------------
-VIENEU_LINE_VOICES = ["Hải Đăng", "Mai Anh", "Phạm Tuyên", "Minh Quân"]   # preset names of VieNeu-TTS v3 Turbo
+VIENEU_LINE_VOICES = ["Hải Đăng", "Mai Anh", "Phạm Tuyên", "Ngọc Huyền"]   # preset names of VieNeu-TTS v3 Turbo
 
 
 def vieneu_python():
@@ -430,7 +430,7 @@ def main(proj, provider=None):
     # what this voice was made from: lets the dashboard reuse it when only visuals changed
     import hashlib
     cast_voices = {k: [c.get("voice"), c.get("voice_speed")] for k, c in (spec.get("cast") or {}).items() if isinstance(c, dict)}
-    (build / "voice_meta.json").write_text(json.dumps({"script_hash": hashlib.sha1(json.dumps([spec["script"], spec.get("voice", {})] + ([cast_voices] if lines else []), sort_keys=True).encode()).hexdigest(), "provider": provider}))
+    (build / "voice_meta.json").write_text(json.dumps({"script_hash": hashlib.sha1(json.dumps([spec["script"], spec.get("voice", {})] + ([cast_voices] if lines else []) + (["vi"] if spec.get("lang") == "vi" else []), sort_keys=True).encode()).hexdigest(), "provider": provider}))
     print(f"voice {dur:.2f}s, {len(words)} words, {len(lines)} dialogue line(s), shots: " + ", ".join(f"{k}@{t:.2f}" for k, t in shots.items()))
 
 
