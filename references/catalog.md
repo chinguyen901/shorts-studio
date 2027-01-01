@@ -18,6 +18,23 @@ blue sky) · **blue_hour** (bright blue evening, warm rim; windows and lamps sta
 They bring their own sky and grade (`vivid`, `vivid_night`). Prefer them for daylight and cosy-evening comedy and
 true stories; horror keeps the In City sets.
 
+## Night castle (Try to Best: `lib_castle_night`, `engine/library/castle_night.js`)
+Use `"theme": "lib_castle_night"` with `"sky": "night_lit"`. Options: `seed`, `moonX`, `moonY`, `lantern` (colour). Two tiers seen from the side
+(camera at +z): the **lane** at y 0, z about 0 to 1.5 for the LEADER and the team, and the **rampart** at y 4.95, z -3.4 for the BOSS (stand him at a
+gap between merlons, x = 0.3 + 2.6 n). Anchors: lane, lane_start, lane_end, rampart, rampart_edge, wall, moon, torch. The wall face is at z -2.
+Props added with it (all with shot-local times; `rot: -90` turns a prop to face the camera, e.g. a door set into the wall at z -1.55):
+| prop | options | what it does |
+|---|---|---|
+| `boulder` | `r`, `dx`, `t0`, `dur`, `drop`, `height`, `hideAfter` | a stone that rolls `dx` m along +x from t0 (or falls from `height` with `drop`) |
+| `plank` | `len`, `width`, `t0`, `dur`, `mode` bridge\|drop, `up`, `height` | a board swinging down flat from a ledge (bridge) or dropped from above (drop) |
+| `portcullis` | `w`, `h`, `t0`, `dur`, `raise` | iron grille in a stone arch that lowers with a slam (or raises) |
+| `fire_pit` | `r`, `size`, `t0`, `dur` | stone ring with flames and warm light; with `t0` the flames burst up then |
+| `glow_door` | `w`, `h`, `t0`, `color` | stone doorway full of white-gold light; at `t0` it flares |
+| `war_drum` | `r`, `len`, `t0`, `every`, `n`, `beat[]` | red taiko that jumps and flashes a ring on every beat |
+| `nametag` | `text`, `color`, `size`, `height` | a word above a head (BOSS / LEADER), always facing the camera; key its `at` to follow a walker |
+Characters are the default white stick figures (`"color": "#f6f6fa"` in the cast); the leader gets a yellow `scarf` signature, the boss a purple one.
+Example: `examples/try-to-best-demo/`.
+
 ## Imported model packs (`scripts/import_pack.py`, files stay out of git)
 - `ic_*`: ithappy Cartoon City Free (cars `ic_car_06/13/16/19`, `ic_van`, `ic_futuristic_car_1`; towers
   `ic_eco_building_*`; traffic lights, bins, bus stop, fountain, billboards, roads). Free in videos; never share the files.

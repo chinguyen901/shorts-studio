@@ -115,6 +115,12 @@ Ideas, safety and the narrator's look: `channel-in-city.md`.
 viewers), `concept` (how well the planted turn pays off). `template`: "what-if", `hook_type`: "question",
 `reveal_at` 0.65-0.85.
 
+**F. Try to Best (only when the user picks it, 35-60 s).** Profile and both formats in `channel-try-to-best.md`. Hook with
+the odds in one line, three tries each visibly bigger, a turn where wit or teamwork wins, a calm last image. Format A:
+3-5 obstacles, about 10 words of text in total; format B: 8-12 caption sentences of at most 7 words each, about 100-140
+words. **Score** (1-5 each, 17/25 to pass) in `story.json`: `odds`, `escalation`, `picture`, `twist`, `wit`.
+`template`: "try-to-best", `reveal_at` 0.85-0.95.
+
 ## 4. Character dialogue
 
 Characters speak their own lines in their own voices: `{{g1: Spend it slowly, lads.}}` in the script. `g1` is a cast id;

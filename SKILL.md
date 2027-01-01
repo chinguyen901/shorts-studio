@@ -50,6 +50,14 @@ the story. It **overrides** these rules of this file: length about 2 minutes (33
 and the closing question; the middle of the story differs from the last 5 log rows. The shot rules, casting and review
 steps still apply.
 
+## Try to Best (only when the user asks for it)
+
+Read `references/channel-try-to-best.md` and template F in `references/story-formula.md`. Two formats in one series:
+**A. Boss vs Leader** (stick-figure team past a boss's traps, almost no words) and **B. Captioned tale** (one big caption
+per shot). It is used **only** when the user picks "Try to Best"; If One Day, In City and true stories are unchanged. It
+uses its own fixed music track (`music/video2_story.mp3`) and no other series does. `"series": "try-to-best"`, 35-60 s,
+original fiction.
+
 ## In City
 
 For an **In City** episode read

@@ -43,5 +43,11 @@
   "themes": {
    "lib_home": "rooms of a cartoon home, open to the camera (options room: living | kitchen | bedroom, christmas, night, mood horror, color, pet, boxes); furniture from import_blend.py; anchors floor, rug, sofa, left, right, door"
   }
+ },
+ {
+  "file": "castle_night.js",
+  "themes": {
+   "lib_castle_night": "Try to Best: a night castle wall in blue-purple stone, two tiers (lane at y 0 for the LEADER and team, rampart at y 4.6 for the BOSS), merlons, towers, torches, red lanterns, a big moon (options seed, moonX, moonY, lantern); anchors lane, lane_start, lane_end, rampart, rampart_edge, wall, moon, torch. Props added with it: boulder, plank, portcullis, fire_pit, glow_door, war_drum, nametag (see catalog.md)"
+  }
  }
 ]
