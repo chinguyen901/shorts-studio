@@ -7,8 +7,8 @@ import { canvasTex } from '../core/textures.js';
 // (face up). Screens glow (unlit material). A prop may animate its texture: obj.userData.update(tl) is called every
 // frame with the shot-local time (see stateAt in main.js).
 
-const FONT = (px, w = 900) => `${w} ${px}px "Archivo Black", "Arial Black", sans-serif`;
-const BODY = (px, w = 600) => `${w} ${px}px Poppins, Arial, sans-serif`;
+const FONT = (px, w = 900) => `${w} ${px}px "Archivo Black", "Be Vietnam Pro", "Arial Black", sans-serif`;
+const BODY = (px, w = 600) => `${w} ${px}px Poppins, "Be Vietnam Pro", Arial, sans-serif`;
 function fit(g, text, maxW, px, font = FONT) { for (; px > 10; px -= 2) { g.font = font(px); if (g.measureText(text).width <= maxW) break; } return px; }
 function lines(g, arr, x, y, maxW, px, font = FONT, lh = 1.15, align = 'center') {
   g.textAlign = align; g.textBaseline = 'middle';

@@ -81,8 +81,9 @@ def captions(proj, spec):
             if i == 0 or words[i - 1].get("who") != who: txt = "\u201c" + txt
             if i + len(g) >= len(words) or words[i + len(g)].get("who") != who: txt += "\u201d"
         groups.append({"w": txt, "s": g[0]["s"], "e": g[-1]["e"], "who": who}); i += len(g)
-    font, size, y = c.get("font", "Poppins"), c.get("size", 150), int(H * c.get("y", 0.70))
-    card_style = (f"Style: Card,Archivo Black,{int(150 * W / 1080)},&H00FFFFFF,&H00FFFFFF,&H00101014,&H80000000,0,0,0,0,100,100,0,0,1,"
+    vi = spec.get("lang") == "vi"   # Poppins and Archivo Black have no Vietnamese letters: Be Vietnam Pro does
+    font, size, y = c.get("font", "Be Vietnam Pro" if vi else "Poppins"), c.get("size", 150), int(H * c.get("y", 0.70))
+    card_style = (f"Style: Card,{'Be Vietnam Pro Black' if vi else 'Archivo Black'},{int(150 * W / 1080)},&H00FFFFFF,&H00FFFFFF,&H00101014,&H80000000,0,0,0,0,100,100,0,0,1,"
                   f"{int(12 * W / 1080)},6,5,60,60,0,1\n") if cards else ""
     hdr = f"""[Script Info]
 ScriptType: v4.00+

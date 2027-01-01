@@ -1,5 +1,7 @@
 # Channel profile: In City (the default channel)
 
+> **Vietnamese:** English is the default. When the user asks for Vietnamese, set `"lang": "vi"` and follow `references/vietnamese.md` (script, cards, voice, font).
+
 Strange things that happen around one city at night. Every story is **original fiction**, 2-3 minutes, in English,
 told by the man it happens to. The viewer should think "that could be my building" and stay to find out why.
 

@@ -46,10 +46,10 @@ function screen(lines, title) {
     g.fillStyle = '#0d1220'; g.fillRect(0, 0, 256, 512);
     g.fillStyle = '#c8303c'; g.fillRect(14, 80, 228, 250);
     g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = '900 30px "Archivo Black", sans-serif'; g.fillText(title || 'NEW ORDER', 128, 118);
+    g.font = '900 30px "Archivo Black", "Be Vietnam Pro", sans-serif'; g.fillText(title || 'NEW ORDER', 128, 118);
     const all = [].concat(lines || []);
-    all.forEach((l, i) => { let px = 40; for (; px > 14; px -= 2) { g.font = `900 ${px}px "Archivo Black", sans-serif`; if (g.measureText(l).width < 208) break; } g.fillText(l, 128, 190 + i * 52); });
-    g.fillStyle = '#9fb0d0'; g.font = '700 26px Poppins, sans-serif'; g.fillText('13:07', 128, 40);
+    all.forEach((l, i) => { let px = 40; for (; px > 14; px -= 2) { g.font = `900 ${px}px "Archivo Black", "Be Vietnam Pro", sans-serif`; if (g.measureText(l).width < 208) break; } g.fillText(l, 128, 190 + i * 52); });
+    g.fillStyle = '#9fb0d0'; g.font = '700 26px Poppins, "Be Vietnam Pro", sans-serif'; g.fillText('13:07', 128, 40);
   });
 }
 
@@ -63,7 +63,7 @@ function photo() {
     g.fillStyle = '#1b1b22'; for (const x of [164, 220]) { g.beginPath(); g.ellipse(x, 178, 8, 12, 0, 0, 7); g.fill(); }
     g.lineWidth = 8; g.strokeStyle = '#1b1b22'; g.beginPath(); g.arc(192, 200, 26, 0.2, Math.PI - 0.2); g.stroke();
     g.fillStyle = '#c9a06a'; for (const x of [70, 268]) g.fillRect(x, 262, 58, 90);
-    g.fillStyle = '#1b1b22'; g.font = '900 54px "Archivo Black", sans-serif'; g.textAlign = 'center'; g.fillText('9 YEARS', 192, 436);
+    g.fillStyle = '#1b1b22'; g.font = '900 54px "Archivo Black", "Be Vietnam Pro", sans-serif'; g.textAlign = 'center'; g.fillText('9 YEARS', 192, 436);
   });
 }
 
@@ -83,7 +83,7 @@ export function makeViewHands(cfg, look = {}) {
     const bag = new THREE.Group(); bag.position.set(0, -0.37, -0.95); body.add(bag);
     bag.add(new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.27, 0.22), mat('#c9a06a', { roughness: 0.95 })));
     const fold = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.05, 0.23), mat('#a87f4c', { roughness: 0.95 })); fold.position.y = 0.15; bag.add(fold);
-    const slip = plane(canvasTex(256, 128, (g) => { g.fillStyle = '#fbfaf6'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#1b1b22'; g.textAlign = 'center'; g.font = '900 40px "Archivo Black", sans-serif'; g.fillText('FLOOR 13', 128, 56); g.fillText('FLAT 4', 128, 104); }), 0.17, 0.085);
+    const slip = plane(canvasTex(256, 128, (g) => { g.fillStyle = '#fbfaf6'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#1b1b22'; g.textAlign = 'center'; g.font = '900 40px "Archivo Black", "Be Vietnam Pro", sans-serif'; g.fillText('FLOOR 13', 128, 56); g.fillText('FLAT 4', 128, 104); }), 0.17, 0.085);
     slip.position.set(0, 0.01, 0.112); bag.add(slip);
   }
 

@@ -1,5 +1,7 @@
 # Channel profile: If One Day ("Nếu một ngày", the default series)
 
+> **Vietnamese:** English is the default. When the user asks for Vietnamese, set `"lang": "vi"` and follow `references/vietnamese.md` (script, cards, voice, font).
+
 The user gives one title, usually in Vietnamese ("Nếu một ngày, bạn có thể tàng hình 1 tiếng mỗi ngày"). You invent the
 whole story. **Original fiction**, 2-3 minutes, in **English**. The viewer should think "what would *I* do?" before the
 first ten seconds are over, and argue about the answer in the comments at the end.

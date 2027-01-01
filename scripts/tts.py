@@ -9,6 +9,8 @@ Providers:
                          venv (~/.venvs/chatterbox, made by scripts/setup.ps1 / setup.sh; override with env
                          CHATTERBOX_PY). Word times from faster-whisper, aligned to the script words.
   elevenlabs           - needs env ELEVENLABS_API_KEY. Uses /with-timestamps, so captions are exact.
+  vieneu               - VieNeu-TTS v3 Turbo, Vietnamese (Apache-2.0, offline, CPU ok). Own venv (scripts/setup_vieneu.*,
+                         override with env VIENEU_PY). Used when spec "lang" is "vi". Word times from multilingual whisper.
   kokoro               - free offline draft voice (pip install kokoro-onnx soundfile; model files in ~/.cache/kokoro).
 
 Character dialogue: write a spoken line inside the script as {{cop: Give it a month.}}. "cop" is a cast id; its
@@ -197,7 +199,40 @@ def chatterbox(text, v, out_wav):
     return json.loads(wj.read_text(encoding="utf-8"))
 
 
-PROVIDERS = {"chatterbox": chatterbox, "elevenlabs": eleven, "kokoro": kokoro}
+# ---------------- VieNeu-TTS (Vietnamese, offline, Apache-2.0) ----------------
+VIENEU_LINE_VOICES = ["Hải Đăng", "Mai Anh", "Phạm Tuyên", "Minh Quân"]   # preset names of VieNeu-TTS v3 Turbo
+
+
+def vieneu_python():
+    p = os.environ.get("VIENEU_PY") or local_paths().get("vieneu_py")
+    if p: return pathlib.Path(p)
+    venv = pathlib.Path.home() / ".venvs" / "vieneu"
+    return venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+
+
+def vieneu(text, v, out_wav):
+    py = vieneu_python()
+    if not py.exists():
+        sys.exit(f"VieNeu venv not found ({py}). Run scripts/setup_vieneu.ps1 (Windows) or scripts/setup_vieneu.sh, "
+                 "or set VIENEU_PY to a python that has vieneu installed.")
+    job = out_wav.with_name("vieneu_job.json"); wj = out_wav.with_name("vieneu_words.json")
+    clean = re.sub(r"\s+", " ", TAG.sub(" ", text)).strip()
+    vv = dict(v)
+    if vv.get("ref_audio"):  # relative paths are relative to the project folder
+        ref = pathlib.Path(vv["ref_audio"])
+        vv["ref_audio"] = str(ref if ref.is_absolute() else (out_wav.parent.parent / ref).resolve())
+    vv.pop("_word_tones", None)
+    st = sentence_tones(clean, v)
+    if st: vv["sentences"] = st
+    job.write_text(json.dumps({"text": clean, "voice": vv}, ensure_ascii=False), encoding="utf-8")
+    env = dict(os.environ, TQDM_DISABLE="1", PYTHONIOENCODING="utf-8")
+    for k in ("hf_home",):
+        if local_paths().get(k) and not env.get(k.upper()): env[k.upper()] = local_paths()[k]
+    subprocess.run([str(py), str(pathlib.Path(__file__).with_name("tts_vieneu.py")), str(job), str(out_wav), str(wj)], env=env, check=True)
+    return json.loads(wj.read_text(encoding="utf-8"))
+
+
+PROVIDERS = {"chatterbox": chatterbox, "elevenlabs": eleven, "kokoro": kokoro, "vieneu": vieneu}
 
 
 def word_tones(script, v):
@@ -291,7 +326,12 @@ def voice_with_lines(spec, pieces, provider, v, build):
             tone = TONES.get(p[3])
             if tone: speed *= tone[3]
             lw = build / f"line_{ni:02d}.wav"; ni += 1
-            lwords = kokoro(text, {"kokoro_voice": voice, "speed": speed}, lw)
+            if provider == "vieneu":
+                cv = (spec.get("cast") or {}).get(who) or {}
+                vn = cv.get("vieneu_voice") or VIENEU_LINE_VOICES[order.index(who) % len(VIENEU_LINE_VOICES)]
+                lwords = vieneu(text, {"vieneu_voice": vn, "ref_audio": cv.get("ref_audio")}, lw)
+            else:
+                lwords = kokoro(text, {"kokoro_voice": voice, "speed": speed}, lw)
             la, lsr = sf.read(str(lw)); la = la.mean(1) if la.ndim > 1 else la
             if lsr != sr: la = resample_poly(la, sr, lsr)
             lr = np.sqrt(np.mean(la[np.abs(la) > 0.02] ** 2)) if np.any(np.abs(la) > 0.02) else ref
@@ -354,7 +394,7 @@ def main(proj, provider=None):
     proj = pathlib.Path(proj); build = proj / "build"; build.mkdir(exist_ok=True)
     spec = json.loads((proj / "spec.json").read_text(encoding="utf-8"))
     v = spec.get("voice", {})
-    provider = provider or v.get("provider", "chatterbox")
+    provider = provider or v.get("provider") or ("vieneu" if spec.get("lang") == "vi" else "chatterbox")
     if provider not in PROVIDERS:
         sys.exit(f"Unknown voice provider '{provider}'. Use one of: " + ", ".join(PROVIDERS))
     import numpy as np, soundfile as sf

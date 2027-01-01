@@ -40,7 +40,7 @@ const [W, H] = spec.size || [1080, 1920];
 
 await loadManifest();
 await preload(spec, Object.values(spec.worlds || {}).flatMap(w => { const m = THEMES[w.theme]?.models; return typeof m === 'function' ? m(w) : (m || []); })); window.__ASSET_IMG = ASSETS.images;
-await document.fonts.load('100px "Archivo Black"');
+await document.fonts.load('100px "Archivo Black", "Be Vietnam Pro"');
 await document.fonts.load('40px "Inter"');
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });

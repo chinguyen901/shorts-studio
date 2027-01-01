@@ -152,13 +152,13 @@ export function prop2d(g, P) {
     g.beginPath(); g.rect(-14, -(n - 1) * 9, 28, 52); sf(g, '#e9e2c8', 4);
     if (P.flick) { g.save(); g.translate(40, -n * 9); g.rotate(-0.5 - P.flick * 0.9); g.beginPath(); g.rect(-6, -48, 140, 50); sf(g, P.color || '#8cc97a', 6); g.restore(); }
   } else if (P.type === 'box') { g.beginPath(); g.rect(-r, -r * 0.8, r * 2, r * 1.6); sf(g, P.color || '#c9a26b', 9); ln(g, [[-r, -r * 0.35], [r, -r * 0.35]], 6, '#8a6a3e'); ln(g, [[0, -r * 0.8], [0, -r * 0.35]], 8, '#8a6a3e'); }
-  else if (P.type === 'bag') { g.beginPath(); g.moveTo(-r * 0.8, -r * 0.4); g.quadraticCurveTo(-r * 1.05, r, 0, r); g.quadraticCurveTo(r * 1.05, r, r * 0.8, -r * 0.4); g.closePath(); sf(g, P.color || '#7a6a52', 9); g.beginPath(); g.ellipse(0, -r * 0.5, r * 0.45, r * 0.2, 0, 0, 7); sf(g, shade(P.color || '#7a6a52', 0.8), 7); if (P.label !== false) { g.font = `900 ${Math.round(r * 0.7)}px Archivo Black, Arial Black, sans-serif`; g.fillStyle = '#f2e6b8'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(P.label || '£', 0, r * 0.35); } }
+  else if (P.type === 'bag') { g.beginPath(); g.moveTo(-r * 0.8, -r * 0.4); g.quadraticCurveTo(-r * 1.05, r, 0, r); g.quadraticCurveTo(r * 1.05, r, r * 0.8, -r * 0.4); g.closePath(); sf(g, P.color || '#7a6a52', 9); g.beginPath(); g.ellipse(0, -r * 0.5, r * 0.45, r * 0.2, 0, 0, 7); sf(g, shade(P.color || '#7a6a52', 0.8), 7); if (P.label !== false) { g.font = `900 ${Math.round(r * 0.7)}px Archivo Black, "Be Vietnam Pro", Arial Black, sans-serif`; g.fillStyle = '#f2e6b8'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(P.label || '£', 0, r * 0.35); } }
   else if (P.type === 'envelope') { g.beginPath(); g.rect(-75, -48, 150, 96); sf(g, P.color || '#f1e7cf', 7); ln(g, [[-75, -48], [0, 8], [75, -48]], 6); }
   else if (P.type === 'sign') {          // a hand-held sign: text in Archivo Black, auto-sized
     const w = P.w ?? 300, h = P.h ?? 150; g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 12); sf(g, P.bg || '#fbfaf6', 9);
     const lines = [].concat(P.text || ''); let fs = Math.min(h * 0.8 / lines.length, 70);
     g.fillStyle = P.fg || '#1d1a22'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    for (; fs > 14; fs -= 2) { g.font = `900 ${fs}px Archivo Black, Arial Black, sans-serif`; if (lines.every(l => g.measureText(l).width < w * 0.88)) break; }
+    for (; fs > 14; fs -= 2) { g.font = `900 ${fs}px Archivo Black, "Be Vietnam Pro", Arial Black, sans-serif`; if (lines.every(l => g.measureText(l).width < w * 0.88)) break; }
     lines.forEach((l, i) => g.fillText(l, 0, (i - (lines.length - 1) / 2) * fs * 1.1));
   }
   g.restore();
@@ -167,10 +167,10 @@ export function prop2d(g, P) {
 export function emote(g, kind, t) {
   if (!kind || kind === 'sweat' || kind === 'anger') return;
   const x = CX + R * 1.1, y = CY - R * 0.95 + Math.sin(t * 6) * 6;
-  g.save(); g.font = 'bold 120px "Archivo Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 12; g.strokeStyle = INK;
+  g.save(); g.font = 'bold 120px "Archivo Black", "Be Vietnam Pro", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 12; g.strokeStyle = INK;
   if (['!', '?', '!?', '!!', '?!'].includes(kind)) { g.fillStyle = kind.startsWith('?') ? '#5ab0ff' : '#ffcf2e'; g.strokeText(kind, x, y); g.fillText(kind, x, y); }
   else if (kind === 'heart') { g.beginPath(); g.moveTo(x, y + 40); g.bezierCurveTo(x - 60, y, x - 30, y - 50, x, y - 18); g.bezierCurveTo(x + 30, y - 50, x + 60, y, x, y + 40); g.fillStyle = '#e5344a'; g.fill(); g.stroke(); }
-  else if (kind === 'zzz') { g.font = 'bold 70px "Archivo Black", sans-serif'; g.fillStyle = '#fff'; ['z', 'z', 'Z'].forEach((c, i) => { g.strokeText(c, x - 30 + i * 30, y + 30 - i * 30); g.fillText(c, x - 30 + i * 30, y + 30 - i * 30); }); }
+  else if (kind === 'zzz') { g.font = 'bold 70px "Archivo Black", "Be Vietnam Pro", sans-serif'; g.fillStyle = '#fff'; ['z', 'z', 'Z'].forEach((c, i) => { g.strokeText(c, x - 30 + i * 30, y + 30 - i * 30); g.fillText(c, x - 30 + i * 30, y + 30 - i * 30); }); }
   else if (kind === 'sparkle') { for (let i = 0; i < 3; i++) { const a = i * 2.1 + t * 2, px = x + Math.cos(a) * 40, py = y + Math.sin(a) * 30; g.beginPath(); for (let k = 0; k < 8; k++) { const r = k % 2 ? 6 : 22, an = k * Math.PI / 4; g.lineTo(px + Math.cos(an) * r, py + Math.sin(an) * r); } g.closePath(); g.fillStyle = '#ffe27a'; g.fill(); } }
   else if (kind === 'shock') { for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i - 2) * 0.45; ln(g, [[CX + Math.cos(a) * R * 1.2, CY - 30 + Math.sin(a) * R * 1.2], [CX + Math.cos(a) * R * 1.5, CY - 30 + Math.sin(a) * R * 1.5]], 9); } }
   else if (kind === 'idea') { g.beginPath(); g.arc(x, y - 10, 34, 0, 7); g.fillStyle = '#ffe27a'; g.fill(); g.stroke(); g.beginPath(); g.rect(x - 16, y + 22, 32, 22); g.fillStyle = '#9aa0a8'; g.fill(); g.stroke(); }

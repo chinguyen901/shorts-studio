@@ -13,7 +13,7 @@ python3 "$HERE/scripts/get_assets.py" --polyhaven || true
 # fonts: Poppins (captions) + Archivo Black (signs), SIL OFL. Bundled for ffmpeg + installed for the user (Chrome).
 FD="$HERE/engine/assets/fonts"; mkdir -p "$FD"
 GF=https://github.com/google/fonts/raw/main/ofl
-for f in poppins/Poppins-Regular.ttf poppins/Poppins-Bold.ttf poppins/Poppins-ExtraBold.ttf archivoblack/ArchivoBlack-Regular.ttf; do
+for f in poppins/Poppins-Regular.ttf poppins/Poppins-Bold.ttf poppins/Poppins-ExtraBold.ttf archivoblack/ArchivoBlack-Regular.ttf bevietnampro/BeVietnamPro-Regular.ttf bevietnampro/BeVietnamPro-Bold.ttf bevietnampro/BeVietnamPro-ExtraBold.ttf bevietnampro/BeVietnamPro-Black.ttf; do
   [ -f "$FD/$(basename $f)" ] || curl -fsSL -o "$FD/$(basename $f)" "$GF/$f" || echo "!! font $f failed"
 done
 UF="$HOME/.local/share/fonts"; [ "$(uname)" = "Darwin" ] && UF="$HOME/Library/Fonts"

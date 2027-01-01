@@ -20,6 +20,11 @@ Read `references/director.md`: you write and build as Director Claude (on Opus; 
 not Opus). Scenes are played by the characters, with silences, reaction shots and sound; the user reads the script before
 anything is built. It wins over older rules about narration and dialogue.
 
+## Vietnamese (optional, any series)
+
+When the user wants a video in Vietnamese, set `"lang": "vi"` and read `references/vietnamese.md`: VieNeu-TTS voice, Be Vietnam Pro font
+(Poppins and Archivo Black cannot show Vietnamese letters), script rules and checks. English stays the default.
+
 ## Directing (mandatory, every video)
 
 Follow `references/directing.md`: you are the director. Choose every size, angle, perspective, move and transition

@@ -36,7 +36,7 @@ const glowM = (tex) => new THREE.MeshBasicMaterial({ map: tex, toneMapped: false
 function monitor(scene, x, y, z, ry = 0, color = '#2b5aa8', label = '') {
   const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; g.userData.prop = true; scene.add(g);
   const b = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.4, 0.04), std('#1b1c20', { roughness: 0.4 })); b.position.y = 0.32; g.add(b);
-  const t = canvasTex(256, 160, (c) => { c.fillStyle = color; c.fillRect(0, 0, 256, 160); c.fillStyle = 'rgba(255,255,255,0.85)'; for (let k = 0; k < 7; k++) c.fillRect(14, 30 + k * 17, 60 + ((k * 53) % 150), 8); if (label) { c.font = '900 26px "Archivo Black", sans-serif'; c.fillText(label, 14, 22); } });
+  const t = canvasTex(256, 160, (c) => { c.fillStyle = color; c.fillRect(0, 0, 256, 160); c.fillStyle = 'rgba(255,255,255,0.85)'; for (let k = 0; k < 7; k++) c.fillRect(14, 30 + k * 17, 60 + ((k * 53) % 150), 8); if (label) { c.font = '900 26px "Archivo Black", "Be Vietnam Pro", sans-serif'; c.fillText(label, 14, 22); } });
   const s = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.34), glowM(t)); s.position.set(0, 0.32, 0.021); g.add(s);
   const st = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.12, 0.06), std('#1b1c20')); st.position.y = 0.06; g.add(st);
   return g;
@@ -51,7 +51,7 @@ function shelf(scene, x, z, L = 3, ry = 0, fill = 'money_stack', color = '#9aa0a
   return g;
 }
 function poster(scene, text, x, y, z, ry, w = 0.9, h = 1.2, bg = '#f4efe2', fg = '#1b1b22') {
-  const t = canvasTex(360, 480, (c) => { c.fillStyle = bg; c.fillRect(0, 0, 360, 480); c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle'; [].concat(text).forEach((l, i) => { let px = 64; for (; px > 14; px -= 2) { c.font = `900 ${px}px "Archivo Black", sans-serif`; if (c.measureText(l).width < 320) break; } c.fillText(l, 180, 120 + i * px * 1.2); }); c.fillStyle = 'rgba(0,0,0,0.15)'; c.fillRect(40, 300, 280, 130); });
+  const t = canvasTex(360, 480, (c) => { c.fillStyle = bg; c.fillRect(0, 0, 360, 480); c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle'; [].concat(text).forEach((l, i) => { let px = 64; for (; px > 14; px -= 2) { c.font = `900 ${px}px "Archivo Black", "Be Vietnam Pro", sans-serif`; if (c.measureText(l).width < 320) break; } c.fillText(l, 180, 120 + i * px * 1.2); }); c.fillStyle = 'rgba(0,0,0,0.15)'; c.fillRect(40, 300, 280, 130); });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), std('#fff', { map: t, roughness: 0.8 })); m.position.set(x, y, z); m.rotation.y = ry; scene.add(m); return m;
 }
 const ceilingPanels = (scene, W, D, H, n = 3, color = '#f4f6ff') => { for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) { const x = (i - (n - 1) / 2) * W / n, z = (j - 0.5) * D / 2; boxM(scene, 1.6, 0.06, 0.5, new THREE.MeshBasicMaterial({ color }), x, H - 0.04, z); } };
@@ -167,7 +167,7 @@ THEMES.interior = (scene, o = {}) => {
     const ev = canvasTex(1024, 512, (c) => { c.fillStyle = '#b88a5a'; c.fillRect(0, 0, 1024, 512); const pins = [];
       for (let i = 0; i < 9; i++) { const x = 60 + (i % 5) * 190 + (i > 4 ? 90 : 0), y = 60 + Math.floor(i / 5) * 230; c.fillStyle = i % 3 ? '#f4f1e8' : '#fff7a8'; c.fillRect(x, y, 140, 160); c.fillStyle = i % 3 ? '#7a8088' : '#c9a24a'; c.fillRect(x + 12, y + 12, 116, 96); c.fillStyle = '#2b2b30'; c.fillRect(x + 12, y + 122, 90, 8); c.fillRect(x + 12, y + 138, 70, 8); pins.push([x + 70, y + 8]); }
       c.strokeStyle = '#d0202c'; c.lineWidth = 5; c.beginPath(); [0, 6, 2, 7, 4, 8, 1].forEach((k, i) => { const [x, y] = pins[k]; i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke(); pins.forEach(([x, y]) => { c.fillStyle = '#d0202c'; c.beginPath(); c.arc(x, y, 9, 0, 7); c.fill(); });
-      if (o.caseName) { c.fillStyle = '#fbfaf4'; c.fillRect(380, 210, 300, 80); c.fillStyle = '#1b1b22'; c.font = '900 40px "Archivo Black", sans-serif'; c.textAlign = 'center'; c.fillText(o.caseName, 530, 262); } });
+      if (o.caseName) { c.fillStyle = '#fbfaf4'; c.fillRect(380, 210, 300, 80); c.fillStyle = '#1b1b22'; c.font = '900 40px "Archivo Black", "Be Vietnam Pro", sans-serif'; c.textAlign = 'center'; c.fillText(o.caseName, 530, 262); } });
     const evb = new THREE.Mesh(new THREE.PlaneGeometry(5, 2.5), std('#fff', { map: ev, roughness: 0.9 })); evb.position.set(-1, 1.9, -D / 2 + 0.03); scene.add(evb);
     for (let k = 0; k < 4; k++) put(scene, 'cabinet', 4 + k * 0.7, -D / 2 + 0.4, {}, Math.PI);
     put(scene, 'document', -6.95, 1.8, { title: 'WANTED', lines: ['Information', 'call 101'], wall: true, height: 1.8 }, 0);
@@ -183,7 +183,7 @@ THEMES.interior = (scene, o = {}) => {
     room(scene, { w: W, d: D, h: H, floor: 'wood', wall: o.wall || '#1e2a44', ceiling: '#141a28' });
     const upd = [];
     const desk = boxM(scene, 4.2, 1.05, 1.1, std('#e9edf3', { roughness: 0.3, metalness: 0.2 }), 0, 0.53, -2.2);
-    const logo = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.7), glowM(canvasTex(720, 140, (c) => { c.fillStyle = o.accent || '#c8303c'; c.fillRect(0, 0, 720, 140); c.fillStyle = '#fff'; c.font = '900 80px "Archivo Black", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(o.name || 'NEWS 24', 360, 72); }))); logo.position.set(0, 0.55, -1.64); scene.add(logo);
+    const logo = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.7), glowM(canvasTex(720, 140, (c) => { c.fillStyle = o.accent || '#c8303c'; c.fillRect(0, 0, 720, 140); c.fillStyle = '#fff'; c.font = '900 80px "Archivo Black", "Be Vietnam Pro", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(o.name || 'NEWS 24', 360, 72); }))); logo.position.set(0, 0.55, -1.64); scene.add(logo);
     for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const tv = put(scene, 'tv', (i - 1) * 2.0, -D / 2 + 0.1, { wall: true, height: 2.0 + j * 1.15, size: 1.1, text: [].concat(o.headline || 'BREAKING NEWS'), ticker: o.ticker || 'LIVE', label: j ? 'LIVE' : 'BREAKING', picture: false }, -Math.PI / 2); upd.push((t) => tv.userData.update(t)); }
     const tripod = (x, z, ry) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; g.userData.prop = true; scene.add(g); for (let k = 0; k < 3; k++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.5, 6), std('#222')); const a = k / 3 * Math.PI * 2; l.position.set(Math.cos(a) * 0.25, 0.72, Math.sin(a) * 0.25); l.rotation.z = Math.cos(a) * 0.25; l.rotation.x = -Math.sin(a) * 0.25; g.add(l); } const b = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.45, 0.45), std('#2c2f36', { roughness: 0.4 })); b.position.y = 1.65; g.add(b); const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.4, 16), std('#111')); lens.rotation.z = Math.PI / 2; lens.position.set(-0.5, 1.65, 0); g.add(lens); const tally = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), new THREE.MeshBasicMaterial({ color: '#ff2a2a' })); tally.position.set(-0.2, 1.92, 0); g.add(tally); };
     tripod(-2.5, 2.8, -Math.PI / 2 + 0.5); tripod(2.5, 2.8, -Math.PI / 2 - 0.5);

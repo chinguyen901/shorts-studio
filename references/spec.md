@@ -14,6 +14,7 @@ seconds from the start of that shot.
     {"kind": "hook", "text": "IF ONE DAY...", "from": "A", "to": "B"},        // gold title near the top
     {"kind": "question", "text": "WHAT WOULD YOU DO?", "from": "ASK"}         // picture dims, words under the face,
   ],                                 // no word captions meanwhile. "from"/"to": shot mark or seconds; no "to" = to the end
+  "lang": "vi",                      // optional: Vietnamese video (voice vieneu, font Be Vietnam Pro); omit = English; see vietnamese.md
   "characters": "3d",                // solid 3D figures (chibi proportions, same actions and faces); "chibi" = painted cards; omit = stick figures
   "art": "v2",                       // chibi only: detailed eyes, hair, clothes, hands (use it for new videos)
   "motion": "natural",              // overshoot between poses, varied talking gestures, gripped items (use it for new videos)

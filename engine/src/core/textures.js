@@ -131,7 +131,7 @@ export function textTex(lines, opts) {
     g.fillStyle = bg; g.fillRect(0, 0, w, h);
     if (border) { g.strokeStyle = border; g.lineWidth = 16; g.strokeRect(8, 8, w - 16, h - 16); }
     g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = `${size}px "${font}"`;
+    g.font = `${size}px "${font}", "Be Vietnam Pro"`;
     lines.forEach((l, i) => g.fillText(l, w / 2, h / 2 + (i - (lines.length - 1) / 2) * size * 1.1));
   });
 }

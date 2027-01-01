@@ -34,7 +34,7 @@ The env vars `CHATTERBOX_PY`, `HF_HOME` and `KOKORO_DIR` override it. Without `-
   - `chatterbox_speed` changes the tempo after generation (ffmpeg atempo). Default 1.0: 185-220 words a minute, not
     rushed and not slow. A script that runs over 70 s gets cut; do not raise the speed to fit. Never above 1.15.
 - Audio tags like `[excited]` are not understood. They are stripped. Use punctuation and `exaggeration` instead.
-- English only.
+- English only. For Vietnamese use the `vieneu` provider (`"lang": "vi"`, see `vietnamese.md`).
 - Output carries Resemble's inaudible Perth watermark. YouTube does not care.
 
 ## Tone (choose it for the story)

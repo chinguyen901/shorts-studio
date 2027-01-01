@@ -146,7 +146,9 @@ Write-Host "... font Poppins + Archivo Black"
 $FontDir = "$Root\engine\assets\fonts"; New-Item -ItemType Directory -Force $FontDir | Out-Null
 $gf = "https://github.com/google/fonts/raw/main/ofl"
 $fonts = [ordered]@{ "Poppins-Regular.ttf" = "$gf/poppins/Poppins-Regular.ttf"; "Poppins-Bold.ttf" = "$gf/poppins/Poppins-Bold.ttf";
-  "Poppins-ExtraBold.ttf" = "$gf/poppins/Poppins-ExtraBold.ttf"; "ArchivoBlack-Regular.ttf" = "$gf/archivoblack/ArchivoBlack-Regular.ttf" }
+  "Poppins-ExtraBold.ttf" = "$gf/poppins/Poppins-ExtraBold.ttf"; "ArchivoBlack-Regular.ttf" = "$gf/archivoblack/ArchivoBlack-Regular.ttf";
+  "BeVietnamPro-Regular.ttf" = "$gf/bevietnampro/BeVietnamPro-Regular.ttf"; "BeVietnamPro-Bold.ttf" = "$gf/bevietnampro/BeVietnamPro-Bold.ttf";
+  "BeVietnamPro-ExtraBold.ttf" = "$gf/bevietnampro/BeVietnamPro-ExtraBold.ttf"; "BeVietnamPro-Black.ttf" = "$gf/bevietnampro/BeVietnamPro-Black.ttf" }
 $UserFonts = "$env:LOCALAPPDATA\Microsoft\Windows\Fonts"; New-Item -ItemType Directory -Force $UserFonts | Out-Null
 $RegKey = "HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Fonts"
 $fontOk = $true
