@@ -215,7 +215,7 @@ Explosions add a boom, lightning a thunder, dust a thud, debris a crash automati
 ## Sound effects (`sfx`)
 whoosh, swoosh_up, boom, thunder, crash, shing, clang, ding, bell, horn, click, pop, womp (fail), hiss, gunshot, splash,
 crowd, heartbeat, thud, drumroll, tick, clap (two claps), magic (shimmer), crunch (bite), scribble (crayon on paper), knock (two door knocks), scrape (chair on floor).
-Ambient (need `d`): rain, birds, fridge, breath, drone, buzz, creak, heartbeat.
+Ambient (give `d`, the length; without it a default length plays): rain, birds, fridge, breath, drone, buzz, creak, heartbeat.
 
 ## Music (choose it for the story: score made in code, licence-safe)
 

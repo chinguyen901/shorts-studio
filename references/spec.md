@@ -112,7 +112,7 @@ seconds from the start of that shot.
 ```
 - `hands.pose`: empty, phone (`lines`, `title`), bag, photo, knock (`t` = first rap), reach (`t`); colours come from the
   cast member `hands.who` (default `hero`).
-- Ambient sounds (need `d`): `breath` (`rate` breaths a second), `drone`, `buzz`, `creak`, `heartbeat`, `rain`, `birds`, `fridge`. A gain of 1
+- Ambient sounds (give `d`, the length; without it a default length plays): `breath` (`rate` breaths a second), `drone`, `buzz`, `creak`, `heartbeat`, `rain`, `birds`, `fridge`. A gain of 1
   peaks about three times the voice level.
 - `"transition": "cut"` at the top makes hard cuts the default.
 

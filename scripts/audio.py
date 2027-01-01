@@ -212,7 +212,10 @@ def main(proj):
                 kw = {k: e[k] for k in ("d", "rate") if k in e and (k == "d" or e["type"] == "breath")}
                 if e["type"] == "heartbeat": kw = {}
                 put(AMBIENT[e["type"]](**kw), t, g, amb)
-            else: put(SFX[e["type"]](), t, g)
+            else:   # an ambient sound without "d" plays at its own default length
+                make = SFX.get(e["type"]) or AMBIENT.get(e["type"])
+                if make: put(make(), t, g, fx if e["type"] in SFX else amb)
+                else: print(f"WARNING: shot {s['id']}: unknown sfx type {e['type']!r}, skipped", flush=True)
     m = spec.get("music", {"mood": "curious"})
     if m.get("file"):
         tmp = build / "music.wav"
