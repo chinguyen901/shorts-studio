@@ -224,6 +224,19 @@ export default function ({ THEMES, registerProp }) {
     return g;
   });
 
+  // haze {at:[x,y,z], w, d, n, color, opacity}: soft warm mist drifting over an area (sprites with a radial gradient, no scene fog needed)
+  registerProp('haze', (o = {}) => {
+    const g = new THREE.Group(), n = o.n ?? 8, w = o.w ?? 14, d = o.d ?? 10, c = document.createElement('canvas'); c.width = c.height = 128;
+    const cx = c.getContext('2d'), gr = cx.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); cx.fillStyle = gr; cx.fillRect(0, 0, 128, 128);
+    const tex = new THREE.CanvasTexture(c), sp = [];
+    for (let i = 0; i < n; i++) {
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: o.color || '#ffb877', transparent: true, opacity: o.opacity ?? 0.06, depthWrite: false, fog: false }));
+      const k = (i * 0.618) % 1; s.position.set((k - 0.5) * w, 0.3 + ((i * 7) % 5) * 0.3, ((i * 0.37) % 1 - 0.5) * d); s.scale.setScalar(3 + (i % 4) * 1.0); g.add(s); sp.push([s, s.position.x, i]);
+    }
+    onUpdate(g, (t) => { for (const [s, x0, i] of sp) s.position.x = x0 + Math.sin(t * 0.25 + i) * 0.8; });
+    return g;
+  });
+
   // war_drum {r, beat:[t,...], every, t0}: a big red taiko on a stand; it jumps and flashes a ring on each beat
   registerProp('war_drum', (o = {}) => {
     const g = new THREE.Group(), r = o.r ?? 0.9, len = o.len ?? 1.0, red = std('#a8232b', { roughness: 0.45 }), skin = std('#efe2c4', { roughness: 0.8 });

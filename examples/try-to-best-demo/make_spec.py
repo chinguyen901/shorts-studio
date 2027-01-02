@@ -53,6 +53,22 @@ def rampart(x0, x1, d, acts=None, run_at=0.3):
         out.append({"who": w, "at": [ax, BY, z], "height": 3.2, "actions": a})
     return out
 
+def react(ramp, rs):
+    """rs = {who: [(t, action, dur)]}: the man stops running at t, does the action for dur seconds, then runs on at the same speed"""
+    for a in ramp:
+        ev = sorted(rs.get(a["who"], []))
+        if not ev: continue
+        run = next(x for x in a["actions"] if x.get("do") == "run" and "to" in x); rest = [x for x in a["actions"] if x is not run]
+        x0 = a["at"][0]; x1 = run["to"][0]; t0 = run["t"]; T = run["dur"]; tt = t0; xx = x0; out = []
+        moving = T - sum(d for _, _, d in ev); v = (x1 - x0) / moving if moving > 0 else 0
+        for (te, do, de) in ev:
+            te = max(te, tt)
+            if te > tt: nx = xx + v * (te - tt); out.append({"t": round(tt, 3), "do": "run", "to": [round(nx, 3), BY, a["at"][2]], "dur": round(te - tt, 3)}); xx = nx
+            out.append({"t": round(te, 3), "do": do, "dur": de}); tt = te + de
+        if tt < t0 + T + sum(d for _, _, d in ev) - 0.05: out.append({"t": round(tt, 3), "do": "run", "to": [x1, BY, a["at"][2]], "dur": round(max(0.1, t0 + T - tt + 0.0), 3)})
+        a["actions"] = rest + out
+    return ramp
+
 def cam(x0, x1, y=3.4, z=13.6, look=4.4, fov=62, off=1.0):
     return {"from": [x0 + off, y, z], "to": [x1 + off, y, z - 0.8], "look_from": [x0 + off - 0.3, look, 0], "look_to": [x1 + off - 0.3, look, 0], "fov": fov}
 
@@ -71,6 +87,7 @@ add("A", cam(-4.6, -1.0, fov=52), tags(A_team[0], A_ramp[0]), A_ramp + A_team)
 d = DUR["B"]; PX = 11.0
 B_team = team(3.0, 20.0, d, {w: (0.5 - 0.06 * names.index(w), "jump", 2.0, 0.75, {"height": 1.1, "air": 0.55}) for w in names})
 B_ramp = rampart(1.5, 21.5, d, {"boss": [{"t": 0, "do": "idle"}, {"t": 0.3, "do": "point"}], "b1": [{"t": 0, "do": "push"}], "b2": [{"t": 0, "do": "push"}]}, run_at=1.2)
+B_ramp = react(B_ramp, {"boss": [(1.0, "point", 1.0)], "b2": [(1.4, "laugh", 1.2)], "b4": [(1.6, "cheer", 1.2)], "b1": [(2.9, "facepalm", 1.0)]})
 add("B", cam(1.0, 17.6), tags(B_team[0], B_ramp[0]) + [{"type": "plank", "at": [PX, 0, 0.9], "mode": "drop", "len": 4.4, "width": 1.5, "t0": 0.8, "height": 5.2}], B_ramp + B_team,
     shake=[{"t": 1.3, "amp": 0.3, "dur": 0.4}], sfx=[{"type": "thud", "t": 1.3, "gain": 0.7}])
 # ---- B2: close and low: the big plank slams down, two men leap over it
@@ -83,6 +100,7 @@ add("B2", {"from": [9.0, 0.6, 7.2], "to": [11.0, 1.1, 6.0], "look_from": [10.8, 
 d = DUR["C"]
 C_team = team(20.0, 38.0, d, {"m2": (0.55, "fall", 1.3, 0.85, {"dir": 1}), "m4": (0.3, "jump", 1.8, 0.75, {"height": 1.3, "air": 0.55})})
 C_ramp = rampart(18.5, 39.0, d, {"boss": [{"t": 0, "do": "idle"}, {"t": 0.1, "do": "throw"}], "b1": [{"t": 0, "do": "push"}], "b3": [{"t": 0, "do": "shout"}]}, run_at=1.2)
+C_ramp = react(C_ramp, {"boss": [(0.6, "throw", 0.9), (3.4, "facepalm", 1.0)], "b1": [(1.0, "push", 1.0)], "b3": [(1.5, "shout", 1.0)], "b4": [(2.4, "laugh", 1.3)]})
 add("C", cam(17.8, 35.0), tags(C_team[0], C_ramp[0]) + [{"type": "boulder", "at": [19.6, 0, 0.8], "r": 1.15, "fall": 5.6, "t0": 0.3, "dx": 17.0, "dur": 4.4}], C_ramp + C_team,
     shake=[{"t": 0.9, "amp": 0.35, "dur": 0.5}], sfx=[{"type": "thud", "t": 0.85, "gain": 0.7}])
 # ---- C2: close: the boulder thunders past the camera; one man dives clear
@@ -106,6 +124,7 @@ xs = {w: 39.0 + OFF[w] for w in names}
 hows = {"leader": "bridge", "m1": "bridge", "m2": "leap", "m3": "bridge", "m4": "leap", "m5": "bridge"}
 D_team = [cross(w, xs[w], DELAY[w] * 0.5, hows[w]) for w in names]
 D_ramp = rampart(39.0, 56.0, d, {"boss": [{"t": 0, "do": "idle"}, {"t": 0.3, "do": "point"}], "b2": [{"t": 0, "do": "idle"}, {"t": 0.5, "do": "push"}]}, run_at=1.6)
+D_ramp = react(D_ramp, {"boss": [(1.4, "point", 1.2)], "b2": [(0.9, "push", 1.0)], "b3": [(2.5, "laugh", 1.2)], "b1": [(3.7, "sad", 1.0)]})
 add("D", {"from": [43.0, 2.9, 12.8], "to": [51.5, 2.9, 12.2], "look_from": [44.0, 4.0, 0], "look_to": [52.5, 4.0, 0], "fov": 50},
     tags(D_team[0], D_ramp[0]) + [{"type": "fire_pit", "at": [(X0 + X1) / 2, 0, 0.9], "len": X1 - X0, "r": 1.6, "size": 1.0},
     {"type": "plank", "at": [X0 - 0.4, 0.4, 0.9], "len": X1 - X0 + 1.2, "width": 1.7, "t0": 1.0, "up": 1.3}], D_ramp + D_team)
@@ -120,6 +139,7 @@ for w in names:
     else:   # the others climb over it
         E_team.append(chain(w, xa, z, 0, [("run", SX - 1.7 - xa, (SX - 1.7 - xa) / 3.6), ("jump", 3.6, 0.95, {"height": 2.6, "air": 0.8}), ("run", 4.0, 1.2)], DELAY[w] * 0.5))
 E_ramp = rampart(54.0, 70.0, d, {"boss": [{"t": 0, "do": "idle"}, {"t": 0.3, "do": "pull"}], "b1": [{"t": 0, "do": "laugh"}]}, run_at=2.0)
+E_ramp = react(E_ramp, {"boss": [(0.6, "pull", 1.0)], "b1": [(1.2, "laugh", 1.0)], "b4": [(2.0, "cheer", 1.2)], "b2": [(3.4, "facepalm", 1.0)]})
 tpush = max(a["t"] for a in E_team[0]["actions"] if a["do"] == "push")
 add("E", cam(58.0, 71.0), tags(E_team[0], E_ramp[0]) + [{"type": "stone_block", "at": [SX, 0, 1.2], "w": 1.8, "h": 2.2, "d": 2.6, "fall": 5.4, "t0": 0.4, "push": [round(tpush, 2), 3.4, 1.5]}], E_ramp + E_team,
     shake=[{"t": 0.95, "amp": 0.4, "dur": 0.5}], sfx=[{"type": "thud", "t": 0.9, "gain": 0.8}])
@@ -133,6 +153,7 @@ for w in names:
         k = names.index(w); xs0 = xa - 0.7 * k; xe = GX + 3.0 + 1.3 * k
         F_team.append(chain(w, xs0, z, 0, [("run", xe - xs0, (xe - xs0) / (3.1 + 0.22 * k))], DELAY[w]))
 F_ramp = rampart(71.0, 88.0, d, {"boss": [{"t": 0, "do": "idle"}, {"t": 0.3, "do": "pull"}]}, run_at=1.7)
+F_ramp = react(F_ramp, {"boss": [(0.8, "pull", 1.0), (3.2, "sad", 1.0)], "b3": [(2.0, "laugh", 1.2)], "b4": [(1.4, "shout", 1.0)]})
 add("F", cam(70.0, 84.0), tags(F_team[0], F_ramp[0]) + [{"type": "portcullis", "at": [GX, 0, -1.55], "rot": -90, "w": 4.2, "h": 4.4, "t0": 0.9, "dur": 1.5}], F_ramp + F_team,
     shake=[{"t": 2.4, "amp": 0.35, "dur": 0.5}], sfx=[{"type": "thud", "t": 2.4, "gain": 0.7}])
 # ---- G: the glowing door; the team arrives and cheers; the bosses react

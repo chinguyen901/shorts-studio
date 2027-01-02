@@ -116,6 +116,7 @@ export function outfit(g, kind, look, skin) {
 export function item(g, kind, x, y, look) {
   switch (kind) {
     case 'spear': ln(g, [[x, y + 260], [x, y - 330]], 10, '#6b4a2d'); g.beginPath(); g.moveTo(x - 20, y - 320); g.lineTo(x, y - 400); g.lineTo(x + 20, y - 320); g.closePath(); sf(g, '#c9ccd2', 6); break;
+    case 'flute': ln(g, [[x, y + 150], [x, y - 150]], 17, '#c9a25a'); for (const k of [-70, -20, 30, 80]) { g.beginPath(); g.arc(x, y + k, 5, 0, 7); g.fillStyle = '#5a3d17'; g.fill(); } break;
     case 'sword': g.beginPath(); g.rect(x - 9, y - 260, 18, 240); sf(g, '#d8dde3', 6); ln(g, [[x - 40, y - 20], [x + 40, y - 20]], 12, '#c99a3a'); break;
     case 'torch': ln(g, [[x, y + 120], [x, y - 140]], 14, '#6b4a2d'); g.beginPath(); g.moveTo(x - 30, y - 140); g.quadraticCurveTo(x - 10, y - 260, x, y - 300); g.quadraticCurveTo(x + 15, y - 240, x + 30, y - 140); g.closePath(); g.fillStyle = '#ff9a2c'; g.fill(); g.beginPath(); g.ellipse(x, y - 175, 14, 34, 0, 0, 7); g.fillStyle = '#ffe27a'; g.fill(); break;
     case 'scroll': g.beginPath(); g.rect(x - 70, y - 40, 140, 80); sf(g, '#efe2bf', 7); for (const xx of [x - 70, x + 70]) { g.beginPath(); g.ellipse(xx, y, 14, 46, 0, 0, 7); sf(g, '#e2cf9e', 6); } break;

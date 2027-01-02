@@ -29,7 +29,7 @@
   "size": 100,
   "y": 0.13
  },
- "script": "[[A]] A thousand raiders marched on the city. [[hold 1.0]] [[B]] Only two lamplighters were left. [[hold 1.0]] [[C]] No soldiers. No walls worth the name. [[hold 1.0]] [[D]] One swept the gate clean. [[hold 1.0]] [[E]] The other lit a single lantern. [[hold 1.0]] [[F]] Then another. Then ten. [[hold 1.0]] [[G]] They ran from hill to hill. [[hold 1.0]] [[H]] Fire climbed the whole slope. [[hold 1.0]] [[I]] The raiders saw a sea of torches. [[hold 1.0]] [[J]] They counted, and lost count. [[hold 1.0]] [[K]] The two lamplighters sang, calm as dawn. [[hold 1.0]] [[L]] The raiders turned and fled. [[hold 1.0]] [[M]] By morning, two lamps were the whole army. [[hold 2.6]]",
+ "script": "[[A]] A thousand raiders marched on the city. [[hold 1.0]] [[B]] Only two lamplighters were left. [[hold 1.0]] [[C]] No soldiers. No walls worth the name. [[hold 1.0]] [[D]] One swept the gate clean. [[hold 1.0]] [[E]] The other lit a single lantern. [[hold 1.0]] [[F]] Then another. Then ten. [[hold 1.0]] [[G]] They ran from hill to hill. [[hold 1.0]] [[H]] Fire climbed the whole slope. [[hold 1.0]] [[I]] The raiders saw a sea of torches. [[hold 1.0]] [[J]] They counted, and lost count. [[hold 1.0]] [[K]] One played the flute, calm as dawn. [[hold 1.0]] [[L]] The raiders turned and fled. [[hold 1.0]] [[M]] By morning, two lamps were the whole army. [[hold 2.6]]",
  "cast": {
   "lampa": {
    "color": "#f4f4f8",
@@ -46,75 +46,93 @@
   },
   "r0": {
    "color": "#1d1d24",
-   "stick": true
+   "stick": true,
+   "item": "torch"
   },
   "r1": {
    "color": "#b3202a",
-   "stick": true
+   "stick": true,
+   "item": "spear"
   },
   "r2": {
    "color": "#b3202a",
-   "stick": true
+   "stick": true,
+   "item": "torch"
   },
   "r3": {
    "color": "#1d1d24",
-   "stick": true
+   "stick": true,
+   "item": "spear"
   },
   "r4": {
    "color": "#b3202a",
-   "stick": true
+   "stick": true,
+   "item": "torch"
   },
   "r5": {
    "color": "#b3202a",
-   "stick": true
+   "stick": true,
+   "item": "spear"
   },
   "r6": {
    "color": "#1d1d24",
-   "stick": true
+   "stick": true,
+   "item": "torch"
   },
   "r7": {
    "color": "#b3202a",
-   "stick": true
+   "stick": true,
+   "item": "spear"
   },
   "r8": {
    "color": "#b3202a",
-   "stick": true
+   "stick": true,
+   "item": "torch"
   },
   "r9": {
    "color": "#1d1d24",
-   "stick": true
+   "stick": true,
+   "item": "spear"
   },
   "r10": {
    "color": "#b3202a",
-   "stick": true
+   "stick": true,
+   "item": "torch"
   },
   "r11": {
    "color": "#b3202a",
-   "stick": true
+   "stick": true,
+   "item": "spear"
   },
   "r12": {
    "color": "#1d1d24",
-   "stick": true
+   "stick": true,
+   "item": "torch"
   },
   "r13": {
    "color": "#b3202a",
-   "stick": true
+   "stick": true,
+   "item": "spear"
   },
   "r14": {
    "color": "#b3202a",
-   "stick": true
+   "stick": true,
+   "item": "torch"
   },
   "r15": {
    "color": "#1d1d24",
-   "stick": true
+   "stick": true,
+   "item": "spear"
   },
   "r16": {
    "color": "#b3202a",
-   "stick": true
+   "stick": true,
+   "item": "torch"
   },
   "r17": {
    "color": "#b3202a",
-   "stick": true
+   "stick": true,
+   "item": "spear"
   }
  },
  "worlds": {
@@ -165,6 +183,30 @@
      "h": 4.4,
      "t0": -9,
      "dur": 0.3
+    },
+    {
+     "type": "haze",
+     "at": [
+      4.0,
+      0,
+      6.0
+     ],
+     "w": 18,
+     "d": 12,
+     "n": 16,
+     "opacity": 0.17
+    },
+    {
+     "type": "haze",
+     "at": [
+      4.0,
+      0,
+      6.0
+     ],
+     "w": 18,
+     "d": 12,
+     "n": 16,
+     "opacity": 0.17
     },
     {
      "type": "fire_pit",
@@ -539,6 +581,30 @@
      "h": 4.4,
      "t0": -9,
      "dur": 0.3
+    },
+    {
+     "type": "haze",
+     "at": [
+      4.0,
+      0,
+      6.0
+     ],
+     "w": 18,
+     "d": 12,
+     "n": 16,
+     "opacity": 0.17
+    },
+    {
+     "type": "haze",
+     "at": [
+      4.0,
+      0,
+      6.0
+     ],
+     "w": 18,
+     "d": 12,
+     "n": 16,
+     "opacity": 0.17
     }
    ],
    "actors": [
@@ -626,6 +692,30 @@
      "h": 4.4,
      "t0": -9,
      "dur": 0.3
+    },
+    {
+     "type": "haze",
+     "at": [
+      4.0,
+      0,
+      6.0
+     ],
+     "w": 18,
+     "d": 12,
+     "n": 16,
+     "opacity": 0.17
+    },
+    {
+     "type": "haze",
+     "at": [
+      4.0,
+      0,
+      6.0
+     ],
+     "w": 18,
+     "d": 12,
+     "n": 16,
+     "opacity": 0.17
     }
    ],
    "actors": [
@@ -704,6 +794,30 @@
      "h": 4.4,
      "t0": -9,
      "dur": 0.3
+    },
+    {
+     "type": "haze",
+     "at": [
+      4.0,
+      0,
+      6.0
+     ],
+     "w": 18,
+     "d": 12,
+     "n": 16,
+     "opacity": 0.17
+    },
+    {
+     "type": "haze",
+     "at": [
+      4.0,
+      0,
+      6.0
+     ],
+     "w": 18,
+     "d": 12,
+     "n": 16,
+     "opacity": 0.17
     }
    ],
    "actors": [
@@ -720,7 +834,10 @@
        "do": "sweep",
        "dur": 3.0
       }
-     ]
+     ],
+     "look": {
+      "item": "broom"
+     }
     },
     {
      "who": "lampb",
@@ -784,6 +901,18 @@
      "dur": 0.3
     },
     {
+     "type": "haze",
+     "at": [
+      4.0,
+      0,
+      6.0
+     ],
+     "w": 18,
+     "d": 12,
+     "n": 16,
+     "opacity": 0.17
+    },
+    {
      "type": "fire_pit",
      "at": [
       4.3,
@@ -812,15 +941,18 @@
       },
       {
        "t": 0.5,
-       "do": "lift",
-       "dur": 1.0
+       "do": "point",
+       "dur": 1.6
       },
       {
-       "t": 2.0,
+       "t": 2.3,
        "do": "cheer",
-       "dur": 1.2
+       "dur": 1.0
       }
-     ]
+     ],
+     "look": {
+      "item": "torch"
+     }
     }
    ]
   },
@@ -863,6 +995,30 @@
      "h": 4.4,
      "t0": -9,
      "dur": 0.3
+    },
+    {
+     "type": "haze",
+     "at": [
+      4.0,
+      0,
+      6.0
+     ],
+     "w": 18,
+     "d": 12,
+     "n": 16,
+     "opacity": 0.17
+    },
+    {
+     "type": "haze",
+     "at": [
+      4.0,
+      0,
+      6.0
+     ],
+     "w": 18,
+     "d": 12,
+     "n": 16,
+     "opacity": 0.17
     },
     {
      "type": "fire_pit",
@@ -1129,6 +1285,30 @@
      "h": 4.4,
      "t0": -9,
      "dur": 0.3
+    },
+    {
+     "type": "haze",
+     "at": [
+      4.0,
+      0,
+      6.0
+     ],
+     "w": 18,
+     "d": 12,
+     "n": 16,
+     "opacity": 0.17
+    },
+    {
+     "type": "haze",
+     "at": [
+      4.0,
+      0,
+      6.0
+     ],
+     "w": 18,
+     "d": 12,
+     "n": 16,
+     "opacity": 0.17
     },
     {
      "type": "fire_pit",
@@ -1499,6 +1679,30 @@
      "h": 4.4,
      "t0": -9,
      "dur": 0.3
+    },
+    {
+     "type": "haze",
+     "at": [
+      4.0,
+      0,
+      6.0
+     ],
+     "w": 18,
+     "d": 12,
+     "n": 16,
+     "opacity": 0.17
+    },
+    {
+     "type": "haze",
+     "at": [
+      4.0,
+      0,
+      6.0
+     ],
+     "w": 18,
+     "d": 12,
+     "n": 16,
+     "opacity": 0.17
     },
     {
      "type": "fire_pit",
@@ -2431,6 +2635,30 @@
      "h": 4.4,
      "t0": -9,
      "dur": 0.3
+    },
+    {
+     "type": "haze",
+     "at": [
+      4.0,
+      0,
+      6.0
+     ],
+     "w": 18,
+     "d": 12,
+     "n": 16,
+     "opacity": 0.17
+    },
+    {
+     "type": "haze",
+     "at": [
+      4.0,
+      0,
+      6.0
+     ],
+     "w": 18,
+     "d": 12,
+     "n": 16,
+     "opacity": 0.17
     },
     {
      "type": "fire_pit",
@@ -3683,6 +3911,30 @@
      "dur": 0.3
     },
     {
+     "type": "haze",
+     "at": [
+      4.0,
+      0,
+      6.0
+     ],
+     "w": 18,
+     "d": 12,
+     "n": 16,
+     "opacity": 0.17
+    },
+    {
+     "type": "haze",
+     "at": [
+      4.0,
+      0,
+      6.0
+     ],
+     "w": 18,
+     "d": 12,
+     "n": 16,
+     "opacity": 0.17
+    },
+    {
      "type": "fire_pit",
      "at": [
       -4.123726233883853,
@@ -4465,6 +4717,30 @@
      "dur": 0.3
     },
     {
+     "type": "haze",
+     "at": [
+      4.0,
+      0,
+      6.0
+     ],
+     "w": 18,
+     "d": 12,
+     "n": 16,
+     "opacity": 0.17
+    },
+    {
+     "type": "haze",
+     "at": [
+      4.0,
+      0,
+      6.0
+     ],
+     "w": 18,
+     "d": 12,
+     "n": 16,
+     "opacity": 0.17
+    },
+    {
      "type": "fire_pit",
      "at": [
       -4.123726233883853,
@@ -4996,10 +5272,13 @@
      "actions": [
       {
        "t": 0,
-       "do": "dance",
+       "do": "flute",
        "dur": 3.6
       }
-     ]
+     ],
+     "look": {
+      "item": "flute"
+     }
     },
     {
      "who": "lampb",
@@ -5057,6 +5336,30 @@
      "h": 4.4,
      "t0": -9,
      "dur": 0.3
+    },
+    {
+     "type": "haze",
+     "at": [
+      4.0,
+      0,
+      6.0
+     ],
+     "w": 18,
+     "d": 12,
+     "n": 16,
+     "opacity": 0.17
+    },
+    {
+     "type": "haze",
+     "at": [
+      4.0,
+      0,
+      6.0
+     ],
+     "w": 18,
+     "d": 12,
+     "n": 16,
+     "opacity": 0.17
     },
     {
      "type": "fire_pit",
@@ -6397,6 +6700,18 @@
      "h": 4.4,
      "t0": -9,
      "dur": 0.3
+    },
+    {
+     "type": "haze",
+     "at": [
+      4.0,
+      0,
+      6.0
+     ],
+     "w": 18,
+     "d": 12,
+     "n": 16,
+     "opacity": 0.17
     },
     {
      "type": "fire_pit",
