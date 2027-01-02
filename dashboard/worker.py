@@ -320,6 +320,19 @@ class Worker:
             time.sleep(2)
 
 
+def watch_code():
+    """A worker that keeps running old code silently ignores new dashboard features (it once wrote English videos for a Vietnamese voice pick).
+    When server.py or worker.py changes on disk, exit with code 75 once no job is queued or running: start-worker.bat/.sh start it again."""
+    files = [HERE / "server.py", HERE / "worker.py"]
+    base = {f: f.stat().st_mtime for f in files}
+    while True:
+        time.sleep(20)
+        try:
+            if any(f.stat().st_mtime != base[f] for f in files) and not any(j.get("status") in ("running", "queued") for j in list(S.JOBS)):
+                log("Mã nguồn dashboard đã đổi: worker khởi động lại để dùng bản mới"); os._exit(75)
+        except OSError: pass
+
+
 def main():
     for stream in (sys.stdout, sys.stderr):
         try: stream.reconfigure(errors="replace", encoding="utf-8")
@@ -348,6 +361,7 @@ def main():
     if a.once:
         w.tick(0); w.sync_projects(); w.sync_ideas(); w.sync_samples(); return
     threading.Thread(target=S.worker, daemon=True).start()   # the dashboard's own job runner
+    threading.Thread(target=watch_code, daemon=True).start()
     w.run()
 
 

@@ -19,11 +19,13 @@ echo ========================================
 echo.
 echo Connecting to Neon Database...
 
+:run
 where py >nul 2>nul
 if %errorlevel%==0 (
     py -3 dashboard\worker.py %*
 ) else (
     python dashboard\worker.py %*
 )
-
+rem exit code 75: dashboard code changed, start again with the new code
+if %errorlevel%==75 goto run
 pause

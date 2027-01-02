@@ -501,6 +501,29 @@ def voice_line(b):
             f"{'; voice wish from the user: ' + b['voice'] if b.get('voice') else ''}\n")
 
 
+VI_LETTERS = re.compile(r"[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]", re.I)
+
+
+def has_vi_text(s):
+    """True when the text is Vietnamese (diacritics in a good share of its words); English has none."""
+    words = len((s or "").split())
+    return words > 0 and len(VI_LETTERS.findall(s or "")) >= max(3, words * 0.3)
+
+
+def enforce_vi(slug, b):
+    """A video for which the user picked a Vietnamese voice must be Vietnamese whatever Claude wrote: force lang + voice in spec.json and
+    report (return a message) when the script is not Vietnamese, so an English video is never rendered with a Vietnamese voice."""
+    if not is_vi(b): return ""
+    p = proj_dir(slug); spec = rjson(p / "spec.json", None)
+    if not isinstance(spec, dict): return ""
+    v = spec.get("voice") if isinstance(spec.get("voice"), dict) else {}
+    v["provider"] = "vieneu"
+    v["vieneu_voice"] = vi_voice(b)   # the voice the user picked
+    if spec.get("lang") != "vi" or spec.get("voice") != v:
+        spec["lang"] = "vi"; spec["voice"] = v; wjson(p / "spec.json", spec)
+    return "" if has_vi_text(spec.get("script") or "") else "Kịch bản trong spec.json chưa phải tiếng Việt"
+
+
 def pitch_language(b):
     """Proposals for a Vietnamese video are written in Vietnamese (the script the user approves is the script that is voiced)."""
     return (f"LANGUAGE: this video is in VIETNAMESE (voice {vi_voice(b)}). Write each pitch's title, hook and script in Vietnamese with full diacritics "
@@ -672,7 +695,7 @@ def approved_prompt(p, b, picked):
     return (f"Use the shorts-studio skill at {SK} (read {SK}/SKILL.md, {SK}/references/spec.md and {SK}/references/catalog.md first).\n"
             f"Make the video project in the folder {p.as_posix()} (it already exists). The user has APPROVED this script:\n\n"
             f"{policy(p)}\nTitle: {picked.get('title','')}\n<script>\n{picked.get('script','')}\n</script>\n\n"
-            "Use these words exactly: do not rewrite them. Keep its line tones and [[hold N]] silences. Only add the [[A]] shot marks, and give every {{castid: line}} speaker that cast "
+            + ("THE SCRIPT ABOVE IS NOT IN VIETNAMESE: first translate it faithfully into spoken Vietnamese with full diacritics (references/vietnamese.md), keeping every [[hold N]], {{castid|tone: line}} marker, then use the Vietnamese text. " if picked.get("translate") else "Use these words exactly: do not rewrite them. ") + "Keep its line tones and [[hold N]] silences. Only add the [[A]] shot marks, and give every {{castid: line}} speaker that cast "
             "id with a Kokoro voice. sources.md and story.json are already written and the facts are checked: do not research again.\n"
             + (series_rules(b) + "\n" if is_fiction(b) else "")
             + f"Visual ideas: {'; '.join(str(v) for v in picked.get('visuals') or []) or '-'}\n"
@@ -692,7 +715,10 @@ def pick_pitch(p, slug, index, script):
     items = load_pitches(p / "pitches.json")
     if not isinstance(index, int) or not 0 <= index < len(items): raise ValueError("Không tìm thấy kịch bản này")
     i = items[index]
-    text = (script or "").strip() or i["script"].strip()
+    b = review(slug).get("brief") or {}
+    orig = i["script"].strip(); alt = str(i.get("script_vi") or "").strip()
+    text = (script or "").strip() or orig
+    if is_vi(b) and not has_vi_text(text) and has_vi_text(alt): text = alt   # Vietnamese video: the Vietnamese version is the script to voice
     if len(text.split()) < 20: raise ValueError("Kịch bản quá ngắn")
     lines = ["# Sources", ""]
     for s in i.get("sources") or []:
@@ -702,7 +728,7 @@ def pick_pitch(p, slug, index, script):
     (p / "sources.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     wjson(p / "story.json", {k: i.get(k) for k in ("score", "total", "concept", "hook_type", "reveal_at")})
     r = review(slug); r.pop("failed", None)
-    r["picked"] = {"title": i["title"], "script": text, "visuals": i.get("visuals") or [], "edited": text != i["script"].strip()}
+    r["picked"] = {"title": i["title"], "script": text, "visuals": i.get("visuals") or [], "edited": text not in (orig, alt), "translate": is_vi(b) and not has_vi_text(text)}
     r["history"].append({"t": now(), "action": "Duyệt kịch bản", "note": i["title"] + (" (đã sửa lời)" if r["picked"]["edited"] else "")})
     save_review(slug, r)
     return r
@@ -729,8 +755,8 @@ def brief_prompt(p, b):
 def revise_prompt(p, note, b):
     bp = f"{PY} {SK}/scripts/build.py {p.as_posix()}"
     return (f"Use the shorts-studio skill at {SK} (read {SK}/SKILL.md first). The video project in {p.as_posix()} was reviewed.\n"
-            f"Reviewer feedback (may be in Vietnamese):\n{note}\n\n{policy(p)}\n"
-            "Change the script and/or spec.json (and custom.js) to address it (keep what was not criticised; rewritten narration follows the Writing "
+            f"Reviewer feedback (may be in Vietnamese):\n{note}\n\n{policy(p)}\n" + voice_line(b)
+            + "Change the script and/or spec.json (and custom.js) to address it (keep what was not criticised; rewritten narration follows the Writing "
             "rules in references/story-formula.md, about " + words_for(b.get("length") or default_length(b)) + " words)"
             + (", it stays original fiction. " if is_fiction(b) else ", re-check facts if the script changes and update sources.md. ") + standard(b) + f" Re-run the board ({bp} --board, add --skip-voice when the script did not change), "
             "read stills/board.jpg and build/checks.json and fix what they report; look closer with --stills <times>. Do NOT run the full render.\n"
@@ -901,6 +927,8 @@ def run_job(j):
     else:  # render
         prompt = None
         if not shutil.which("ffmpeg"): raise FileNotFoundError("không tìm thấy ffmpeg — cài ffmpeg rồi mở lại dashboard")
+        bad = enforce_vi(j["slug"], review(j["slug"]).get("brief"))
+        if bad: raise OSError(bad + ": video đã chọn giọng tiếng Việt nên kịch bản phải bằng tiếng Việt (Sửa theo góp ý, yêu cầu viết lại bằng tiếng Việt)")
         spec = rjson(p / "spec.json", {}) or {}
         if retired(p): raise OSError(f"video này làm bằng engine '{engine_of(p)}' đã gỡ: không render lại được (tạo video mới theo chuẩn studio)")
         cmd = [sys.executable, str(SKILL / "scripts/build.py"), str(p)]
@@ -990,6 +1018,9 @@ def after_job(j):
         if not (p / "spec.json").exists():
             r = review(j["slug"]); r["failed"] = True; save_review(j["slug"], r); log_event(j["slug"], "Claude chưa tạo spec.json", "xem nhật ký"); return
         log_event(j["slug"], "Claude đã viết kịch bản" if j["kind"] == "create" else "Claude đã sửa theo góp ý")
+        bad = enforce_vi(j["slug"], review(j["slug"]).get("brief"))
+        if bad:   # never render an English script with a Vietnamese voice: stop and say why
+            r = review(j["slug"]); r["failed"] = True; save_review(j["slug"], r); log_event(j["slug"], bad, "Đã dừng trước khi render: nhờ Claude viết lại kịch bản bằng tiếng Việt (Sửa theo góp ý)"); return
         if o.get("autoRender"): enqueue("render", j["slug"], draft=o.get("draft", False), label="tự động sau khi viết")
     elif j["kind"] == "render":
         out = output_file(p)
