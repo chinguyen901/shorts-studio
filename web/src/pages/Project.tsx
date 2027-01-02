@@ -159,7 +159,7 @@ function VideoTab({ P, high }: { P: ProjectFull; high: number }) {
   const latest = !!cur && cur.v === vs[vs.length - 1].v
   const [note, setNote] = React.useState('')
   const [auto, setAuto] = React.useState(true)
-  const showVi = lang === 'vi' && !!cur?.vi
+  const showVi = !!cur?.vi && (lang === 'vi' || cur.only === 'vi')   // a Vietnamese-only video always shows as Vietnamese
   const shown = showVi ? cur!.vi! : cur
   const t = (showVi ? cur?.vi?.probe : cur?.probe) ?? {}
   const canEdit = !!P.script && !P.retired
@@ -178,10 +178,14 @@ function VideoTab({ P, high }: { P: ProjectFull; high: number }) {
           <>
             <div className="mb-2 flex items-center gap-2 text-[13px]">
               {(['en', 'vi'] as const).map(l => (
-                <button key={l} disabled={l === 'vi' && !cur.vi} onClick={() => setLang(l)}
+                <button key={l} disabled={(l === 'vi' && !cur.vi) || (l === 'en' && cur.only === 'vi')} onClick={() => setLang(l)}
                   className={cn('rounded-md border px-3 py-1 font-medium transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-40', (showVi ? 'vi' : 'en') === l ? 'border-primary bg-primary/[0.08] text-primary' : 'hover:bg-accent')}>
                   {l === 'en' ? 'Tiếng Anh (US)' : 'Tiếng Việt'}</button>))}
-              {!cur.vi && <span className="text-xs text-muted-foreground">{cur.vi_skipped ? `chưa có bản Việt: ${cur.vi_skipped}` : 'chưa có bản Việt'}</span>}
+              {(cur.only || cur.vi_skipped) && <span className="text-xs text-muted-foreground">{cur.only === 'vi' ? 'video cũ, chỉ có bản Việt' : cur.only === 'en' ? 'video cũ, chưa có bản Việt' : 'chưa có bản Việt'}</span>}
+              {(cur.only || cur.vi_skipped) && latest && canEdit && <Button size="xs" variant="outline" disabled={act.isPending}
+                onClick={() => act.mutate({ path: `projects/${P.slug}/revise`, body: { note: cur.only === 'vi'
+                  ? 'Video này đang chỉ có bản tiếng Việt. Viết bản tiếng Anh làm kịch bản chính (script, cards, voice Chatterbox) từ đúng câu chuyện này, và đưa lời tiếng Việt hiện tại vào khối "vi" của spec.json để render ra cả final_en.mp4 và final_vi.mp4. Giữ nguyên cảnh.'
+                  : 'Thêm khối "vi" vào spec.json (bản tiếng Việt dịch từ kịch bản hiện tại, giọng VieNeu) để render ra cả final_en.mp4 và final_vi.mp4. Giữ nguyên cảnh và bản tiếng Anh.' }, ok: 'Claude đang làm bản còn thiếu rồi render lại' })}>Tạo bản còn thiếu</Button>}
               {shown && <a className="ml-auto text-xs text-primary underline" href={downloadUrl(P.slug, shown.file)} download={`${P.slug}-v${cur.v}-${showVi ? 'vi' : 'en'}.mp4`}>Tải {showVi ? 'final_vi' : 'final_en'}</a>}
             </div>
             <video key={shown!.file} controls playsInline preload="metadata" src={fileUrl(P.slug, shown!.file)} poster={fileUrl(P.slug, shown!.thumb)}

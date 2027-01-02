@@ -272,7 +272,12 @@ def detail(slug):
         stills += sorted("out/" + x.name for x in (p / "out").glob("frame-*.png"))
         if (p / "out/stills_sheet.jpg").exists(): stills.append("out/stills_sheet.jpg")   # cutout --stills
     with LOCK: jobs = [{k: v for k, v in j.items() if not k.startswith("_")} for j in JOBS if j["slug"] == slug][-12:]
-    return {**summary(slug), "brief": r["brief"], "versions": r["versions"], "history": r["history"][-50:],
+    versions = r["versions"]
+    if spec.get("lang") == "vi":   # made before the two-video feature as a whole-Vietnamese video: its one file is the Vietnamese one, there is no English twin yet
+        versions = [v if v.get("vi") else {**v, "vi": {"file": v["file"], "thumb": v["thumb"], "probe": v.get("probe")}, "only": "vi"} for v in versions]
+    else:
+        versions = [v if v.get("vi") or v.get("vi_skipped") else {**v, "only": "en"} for v in versions]
+    return {**summary(slug), "brief": r["brief"], "versions": versions, "history": r["history"][-50:],
             "script": spec.get("script", ""), "shots": len(spec.get("shots", [])) or len(re.findall(r"\[\[", spec.get("script", ""))), "voice": spec.get("voice", {}),
             "music": (spec.get("music") or {}).get("mood") or " → ".join(c.get("mood", "?") for c in (spec.get("music") or {}).get("cues") or []) or None, "publish": rjson(p / "publish.json", {}) or {},
             "sources": (p / "sources.md").read_text(encoding="utf-8") if (p / "sources.md").exists() else "",
