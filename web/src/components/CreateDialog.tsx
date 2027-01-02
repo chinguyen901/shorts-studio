@@ -7,7 +7,7 @@ import { Button } from './ui/button'
 import { Field, Textarea, Select, Input, Check, Chip } from './ui/input'
 import { api, uploadSample, useStatus } from '@/lib/api'
 import { useQueryClient } from '@tanstack/react-query'
-import { CITY_THEMES, WHATIF_THEMES, THEME_NAMES, GENRES, LENGTHS, TONES, PROVIDERS, VIENEU_VOICES, VIENEU_DEFAULT } from '@/lib/labels'
+import { CITY_THEMES, WHATIF_THEMES, TRY_THEMES, THEME_NAMES, GENRES, LENGTHS, TRY_LENGTHS, TONES, PROVIDERS, VIENEU_VOICES, VIENEU_DEFAULT } from '@/lib/labels'
 import { cn } from '@/lib/utils'
 import type { CreatePreset } from './ui-context'
 
@@ -17,7 +17,7 @@ export function CreateDialog({ open, preset, onClose }: { open: boolean; preset?
   const nav = useNavigate(); const qc = useQueryClient()
   const [step, setStep] = React.useState(0)
   const [busy, setBusy] = React.useState(false)
-  const [f, setF] = React.useState({ topic: '', links: '', series: 'what-if' as 'what-if' | 'in-city', genre: '', pitchFirst: true, length: 120, tone: '', provider: 'chatterbox', vieneuVoice: '', voice: '', themes: [] as string[], notes: '', autoRender: true, draftVoice: false, samplePath: '', own: false })
+  const [f, setF] = React.useState({ topic: '', links: '', series: 'what-if' as 'what-if' | 'in-city' | 'try-to-best', genre: '', pitchFirst: true, length: 120, tone: '', provider: 'chatterbox', vieneuVoice: '', voice: '', themes: [] as string[], notes: '', autoRender: true, draftVoice: false, samplePath: '', own: false })
   const [video, setVideo] = React.useState<File | null>(null)
   const [percent, setPercent] = React.useState(0)
   const { data: status } = useStatus()
@@ -27,17 +27,19 @@ export function CreateDialog({ open, preset, onClose }: { open: boolean; preset?
     if (!open) return
     setStep(0); setBusy(false); setVideo(null); setPercent(0)
     const series = preset?.series ?? 'what-if'
-    const lengths = LENGTHS.map(x => x[0])
+    const lengths = (series === 'try-to-best' ? TRY_LENGTHS : LENGTHS).map(x => x[0])
     setF({ topic: preset?.topic ?? '', links: '', series, genre: preset?.genre ?? '', pitchFirst: true, notes: preset?.notes ?? '', tone: preset?.tone ?? '', provider: 'chatterbox', vieneuVoice: '', voice: '',
-      length: preset?.length ? lengths.reduce((a, b) => Math.abs(b - preset.length!) < Math.abs(a - preset.length!) ? b : a) : 120,
-      themes: (preset?.themes ?? []).filter(t => (series === 'in-city' ? CITY_THEMES : WHATIF_THEMES).includes(t)), autoRender: true, draftVoice: !!preset?.draft, samplePath: '', own: false })
+      length: preset?.length ? lengths.reduce((a, b) => Math.abs(b - preset.length!) < Math.abs(a - preset.length!) ? b : a) : series === 'try-to-best' ? 40 : 120,
+      themes: (preset?.themes ?? []).filter(t => (series === 'in-city' ? CITY_THEMES : series === 'try-to-best' ? TRY_THEMES : WHATIF_THEMES).includes(t)), autoRender: true, draftVoice: !!preset?.draft, samplePath: '', own: false })
   }, [open, preset])
 
   const city = f.series === 'in-city'
+  const tb = f.series === 'try-to-best'
+  const lengthList = tb ? TRY_LENGTHS : LENGTHS
   const vi = f.provider === 'vieneu'
-  const themes = city ? CITY_THEMES : WHATIF_THEMES
-  const lengthLabel = LENGTHS.find(x => x[0] === f.length)?.[1] ?? `${f.length} giây`
-  const setSeries = (series: 'what-if' | 'in-city') => setF(s => ({ ...s, series, genre: '', themes: [] }))
+  const themes = city ? CITY_THEMES : tb ? TRY_THEMES : WHATIF_THEMES
+  const lengthLabel = lengthList.find(x => x[0] === f.length)?.[1] ?? `${f.length} giây`
+  const setSeries = (series: 'what-if' | 'in-city' | 'try-to-best') => setF(s => ({ ...s, series, genre: '', themes: [], length: series === 'try-to-best' ? 40 : 120 }))
   const remake = !!video || !!f.samplePath.trim()
   const canNext = step !== 0 || remake || f.topic.trim().length >= 5
   async function submit() {
@@ -71,13 +73,14 @@ export function CreateDialog({ open, preset, onClose }: { open: boolean; preset?
         <DialogBody className="sm:min-h-[300px]">
           {step === 0 && <div className="grid gap-4">
             <Field label="Loại video"><div className="flex flex-wrap gap-2">
-              <Chip on={!city} onClick={() => setSeries('what-if')}>Nếu một ngày (2–3 phút)</Chip>
+              <Chip on={!city && !tb} onClick={() => setSeries('what-if')}>Nếu một ngày (2–3 phút)</Chip>
               <Chip on={city} onClick={() => setSeries('in-city')}>In City (2–3 phút)</Chip>
+              <Chip on={tb} onClick={() => setSeries('try-to-best')}>Try to Best (40–55 giây)</Chip>
             </div></Field>
             {city && <Field label="Thể loại"><div className="flex flex-wrap gap-2">{GENRES.map(([v, l]) => <Chip key={v} on={f.genre === v} onClick={() => set('genre', v)}>{l}</Chip>)}</div></Field>}
-            <Field label={city ? 'Câu chuyện / chủ đề' : 'Tiêu đề'} hint={remake ? 'không bắt buộc khi có video tham khảo' : city ? 'bắt buộc' : 'chỉ cần một câu, Claude tự nghĩ truyện'}>
+            <Field label={city || tb ? 'Câu chuyện / chủ đề' : 'Tiêu đề'} hint={remake ? 'không bắt buộc khi có video tham khảo' : city || tb ? 'bắt buộc' : 'chỉ cần một câu, Claude tự nghĩ truyện'}>
               <Textarea autoFocus={!matchMedia('(pointer: coarse)').matches} className="min-h-36" value={f.topic} onChange={e => set('topic', e.target.value)}
-                placeholder={city ? 'VD: Thang máy chung cư dừng ở một tầng không tồn tại…' : 'VD: Nếu một ngày, bạn có thể tàng hình 1 tiếng mỗi ngày, bạn sẽ làm gì?'} />
+                placeholder={tb ? 'VD: Cả đội phải vượt tường thành qua ba cái bẫy của Boss…' : city ? 'VD: Thang máy chung cư dừng ở một tầng không tồn tại…' : 'VD: Nếu một ngày, bạn có thể tàng hình 1 tiếng mỗi ngày, bạn sẽ làm gì?'} />
             </Field>
             <Field label="Video tham khảo" hint="không bắt buộc: video hay bạn muốn làm lại thành hoạt hình">
               <Input type="file" accept="video/mp4,video/quicktime,video/webm,.mkv,.m4v" className="py-1.5" onChange={e => setVideo(e.target.files?.[0] ?? null)} />
@@ -93,7 +96,7 @@ export function CreateDialog({ open, preset, onClose }: { open: boolean; preset?
           </div>}
           {step === 1 && <div className="grid gap-5">
             <div className="grid grid-cols-3 gap-2 max-sm:[&>button]:px-2">
-              {LENGTHS.map(([n, label, words]) => (
+              {lengthList.map(([n, label, words]) => (
                 <button key={n} type="button" onClick={() => set('length', n)}
                   className={cn('rounded-lg border px-3 py-3 text-left transition-colors cursor-pointer', f.length === n ? 'border-primary bg-primary/[0.06] ring-1 ring-primary' : 'hover:bg-accent')}>
                   <div className="font-semibold">{label}</div><div className="text-xs text-muted-foreground">{words} từ</div>

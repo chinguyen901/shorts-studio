@@ -20,13 +20,17 @@ export type Tone = 'neutral' | 'info' | 'violet' | 'warning' | 'danger' | 'succe
 export const THEMES = ['urban', 'countryside', 'trenches', 'ancient', 'medieval', 'desert', 'forest', 'snow', 'jungle', 'beach', 'east_asia', 'frontier', 'olympus', 'sea', 'interior']
 export const CITY_THEMES = ['lib_apartment_hall', 'lib_subway', 'lib_store24', 'lib_home', 'lib_cartoon_street', 'lib_suburb', 'urban', 'interior']
 export const WHATIF_THEMES = ['lib_home', 'lib_cartoon_street', 'lib_suburb', 'lib_store24', 'lib_subway', 'lib_apartment_hall', 'interior', 'urban', 'forest', 'beach', 'snow']
+export const TRY_THEMES = ['lib_castle_night', 'lib_village', 'lib_temple', 'lib_bridge', 'lib_mountains']
 export const THEME_NAMES: Record<string, string> = {
+  lib_castle_night: 'Lâu đài ban đêm', lib_village: 'Làng', lib_temple: 'Đền', lib_bridge: 'Cây cầu', lib_mountains: 'Núi',
   lib_apartment_hall: 'Hành lang chung cư', lib_subway: 'Ga tàu điện', lib_store24: 'Cửa hàng 24 giờ', lib_home: 'Trong nhà',
   lib_cartoon_street: 'Phố xá', lib_suburb: 'Nhà ngoại ô', urban: 'Đô thị', interior: 'Phòng khác', forest: 'Rừng', beach: 'Bãi biển', snow: 'Núi tuyết',
 }
 export const GENRES: [string, string][] = [['', 'Claude chọn theo cốt truyện'], ['mystery', 'Bí ẩn'], ['horror', 'Kinh dị'], ['comedy', 'Hài']]
 /** Both story series run 2-3 minutes. */
 export const LENGTHS: [number, string, string][] = [[120, '~2 phút', '330–380'], [150, '~2,5 phút', '410–470'], [170, '~2 phút 50', '470–510']]
+/** Try to Best: 40 s = format A (Boss vs Leader, almost no words), 55 s = format B (captioned tale). */
+export const TRY_LENGTHS: [number, string, string][] = [[40, '~40 giây · Boss vs Leader', '5–15'], [55, '~55 giây · Kể bằng chữ', '100–140']]
 export const TONES: [string, string][] = [['', 'Claude tự chọn theo câu chuyện'], ['curious, punchy', 'Tò mò, dồn dập'], ['funny, ironic', 'Hài hước, mỉa mai'],
   ['dramatic, tense', 'Kịch tính'], ['warm, moving', 'Ấm áp, cảm động'], ['epic', 'Hùng tráng']]
 export const PROVIDERS: [string, string, string][] = [['chatterbox', 'Chatterbox', 'Tự nhiên, miễn phí bản quyền, chậm trên CPU'],

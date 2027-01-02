@@ -424,7 +424,7 @@ def risk_items(slug):
         if t.get("duration") is not None:
             d = t["duration"]
             fiction = is_fiction(spec)
-            limit, fix = (175, "Cắt bớt chữ để video dưới 3 phút (tối đa 510 từ)") if fiction else (71, "Cắt bớt chữ trong kịch bản (200–235 từ cho 60–70 s)")
+            limit, fix = (62, "Cắt bớt để video dưới 62 giây (Try to Best)") if spec.get("series") == "try-to-best" else (175, "Cắt bớt chữ để video dưới 3 phút (tối đa 510 từ)") if fiction else (71, "Cắt bớt chữ trong kịch bản (200–235 từ cho 60–70 s)")
             add("ok" if d <= limit else ("warn" if d <= 180 else "high"), "Thời lượng", f"{d:.1f} giây" + ("" if d <= limit else f" — dài hơn {limit} s"), "" if d <= limit else fix)
             if v.get("draft") and (t.get("w"), t.get("h")) == (540, 960): add("warn", "Khung hình", "540×960 (bản nháp)", "Render bản đầy đủ (1080×1920) trước khi đăng")
             else: add("ok" if (t.get("w"), t.get("h")) == (1080, 1920) else "warn", "Khung hình", f"{t.get('w')}×{t.get('h')}", "Shorts nên là 1080×1920")
@@ -454,6 +454,8 @@ RISK_SPEC = ('a JSON list of {"level": "ok"|"warn"|"high", "area": short Vietnam
 def length_text(b):
     n = b.get("length") or default_length(b)
     if str(n) == "60": return "60-70 seconds (never rush the voice to fit 60)"
+    if str(n) == "40": return "about 40 seconds (Try to Best format A, Boss vs Leader: almost no words)"
+    if str(n) == "55": return "about 55 seconds (Try to Best format B, captioned tale: one short sentence per shot)"
     if str(n) in ("120", "150", "170"): return f"about {n} seconds (never over 175 seconds)"
     return f"about {n} seconds"
 
@@ -462,7 +464,7 @@ def words_for(length):
     """Word target for a narration length (references/story-formula.md; "60" means a 60-70 s video)."""
     try: n = int(length or 60)
     except (TypeError, ValueError): n = 60
-    return {30: "95-105", 45: "145-160", 60: "200-235", 120: "330-380", 150: "410-470", 170: "470-510"}.get(n, f"{round(n * 3.0)}-{round(n * 3.3)}")
+    return {30: "95-105", 40: "5-15", 55: "100-140", 45: "145-160", 60: "200-235", 120: "330-380", 150: "410-470", 170: "470-510"}.get(n, f"{round(n * 3.0)}-{round(n * 3.3)}")
 
 
 ENDING = ("ENDING (required, every script in every language): close the story. The last 10-15 % shows the result and solves or pays off the "
@@ -496,6 +498,19 @@ def is_city(b):
 def is_whatif(b):
     """The brief is an episode of the If One Day series (references/channel-what-if.md)."""
     return (b or {}).get("series") == "what-if"
+
+
+def is_try(b):
+    """The brief is a Try to Best video (references/channel-try-to-best.md): 40 s = format A (Boss vs Leader), 55 s = format B (captioned tale)."""
+    return (b or {}).get("series") == "try-to-best"
+
+
+def tmpl(b):
+    return "F" if is_try(b) else "E" if is_whatif(b) else "D"
+
+
+def channel_file(b):
+    return "try-to-best" if is_try(b) else "what-if" if is_whatif(b) else "in-city"
 
 
 def is_vi(b):
@@ -549,11 +564,11 @@ def pitch_language(b):
 
 def is_fiction(b):
     """Both story series (and their spec.json): original fiction, 2-3 minutes, no research."""
-    return is_city(b) or is_whatif(b)
+    return is_city(b) or is_whatif(b) or is_try(b)
 
 
 def default_length(b):
-    return 120 if is_fiction(b) else 60
+    return 40 if is_try(b) else 120 if is_fiction(b) else 60
 
 
 def whatif_rules(b):
@@ -569,6 +584,22 @@ def whatif_rules(b):
               "the cast block of the profile's hero that fits the story, \"tail\": 3.0 and the two \"cards\" (title and closing question). ")
 
 
+def try_rules(b):
+    """What a Try to Best video changes in every prompt."""
+    fmt = "A (Boss vs Leader, about 40 s, almost no words)" if int(b.get("length") or 40) <= 45 else "B (captioned tale, about 55 s, 8-12 caption sentences of at most 7 words)"
+    return (f"TRY TO BEST VIDEO, format {fmt}: read {SK}/references/channel-try-to-best.md and follow it, with template F of {SK}/references/story-formula.md; "
+            "they override the 60-70 s, fact-checking, bright-and-warm and 2-3 minute story rules. Original fiction, vertical 9:16, 35-60 seconds, never over 62 s. "
+            "Use the skill's stick-figure characters (default body, plain colour per team, one scarf colour each to tell them apart) and the night castle set "
+            "lib_castle_night with its props (catalog.md 'Night castle'); the working example is examples/try-to-best-demo/ - copy its shot style: running, jumping, pushing, falling, a visible impact per trap. "
+            "sources.md is the line \"Original fiction\"; publish.json's description says it is a fictional story. In spec.json set \"series\": \"try-to-best\", "
+            "\"style\": \"story\", \"format\": \"A\" or \"B\" (as above), \"transition\": \"cut\", a title card TRY TO BEST, and "
+            f"\"music\": {{\"file\": \"music/video2_story.mp3\"}} - copy {SK}/music/video2_story.mp3 into the project's music/ folder first; this track is used by this series only and no other track. ")
+
+
+def story_rules(b):
+    return try_rules(b) if is_try(b) else city_rules(b) if is_city(b) else whatif_rules(b)
+
+
 def director_rules():
     """The role that writes and builds the story series."""
     return (f"DIRECTOR: read {SK}/references/director.md first: you are that director and follow its order of work, script, picture and "
@@ -576,7 +607,7 @@ def director_rules():
 
 
 def series_rules(b):
-    return ENDING + director_rules() + (city_rules(b) if is_city(b) else whatif_rules(b)) if is_fiction(b) else ""
+    return ENDING + director_rules() + story_rules(b) if is_fiction(b) else ""
 
 
 def city_rules(b):
@@ -591,6 +622,9 @@ def city_rules(b):
 
 
 def standard(b):
+    if is_try(b):
+        return (director_rules() + try_rules(b) + "Framed with camera.frame, a continuous camera that follows the team, every shot has real motion (run, jump, push, fall, cheer). "
+                "Pace and cut rate follow template F.")
     if is_whatif(b):
         return (director_rules() + whatif_rules(b) + "Use the ready sets first (references/catalog.md); things that matter change on screen and keep their state; "
                 "a real action on every line; small captions; framed with camera.frame, faces clear of the caption band; bright and readable "
@@ -604,6 +638,9 @@ def standard(b):
 
 
 def writing(b):
+    if is_try(b):
+        return (try_rules(b) + "Score the story with the template F table (odds, escalation, picture, twist, wit; 17/25 to pass) and write story.json next to spec.json. "
+                "Three tries, each visibly bigger; a turn where wit or teamwork wins; a calm last image; the last line is a statement.")
     if is_whatif(b):
         return (whatif_rules(b) + "Score the story with the template E table (17/25 to pass) and write story.json next to spec.json. A new "
                 "event at least every 12 seconds; never pad. Choose music.cues and voice.tone + voice.tones section by section. Short "
@@ -682,9 +719,9 @@ def pitch_prompt(p, b, note=""):
     if is_fiction(b) and not b.get("sample"):
         return (f"You are a short-video director and writer with 10-20 years of experience. {policy()}{series_rules(b)}Do no research and create no project.\n"
                 f"Brief from the user (may be in Vietnamese; the video is in English):\n- Idea: {b.get('topic','')}\n"
-                f"- Target length: {length_text(b)}, script {words_for(b.get('length') or 120)} words\n- Notes: {b.get('notes') or '-'}\n\n"
+                f"- Target length: {length_text(b)}, script {words_for(b.get('length') or default_length(b))} words\n- Notes: {b.get('notes') or '-'}\n\n"
                 + pitch_language(b) + "Propose 1 or 2 clearly different original stories (only 1 if a second would be weak), each scoring 17/25 or more on the "
-                f"template {'E' if is_whatif(b) else 'D'} table. " + (f"The user rejected these proposals: {'; '.join(i['title'] + ' - ' + str(i.get('hook', '')) for i in old)}\n" if note and old else "")
+                f"template {tmpl(b)} table. " + (f"The user rejected these proposals: {'; '.join(i['title'] + ' - ' + str(i.get('hook', '')) for i in old)}\n" if note and old else "")
                 + (f"User feedback on them (may be in Vietnamese): {note}\n" if note else "")
                 + f"\nWrite ONE file, {p.as_posix()}/pitches.new.json, as {PITCH_SPEC} with sources [] and fiction true. Best proposal first. "
                   "Reply with a 2-line summary.")
@@ -782,7 +819,7 @@ def revise_prompt(p, note, b):
 
 def risk_prompt(p, b=None):
     return (f"Review the video project in {p} (spec.json script and shots, sources.md, publish.json; look at stills/board.jpg and sheet.jpg if present) "
-            f"for publishing risk. " + policy(p) + (f"It is original fiction (channel profile references/channel-{'what-if' if is_whatif(b) else 'in-city'}.md): check its safety rules, that no real "
+            f"for publishing risk. " + policy(p) + (f"It is original fiction (channel profile references/channel-{channel_file(b)}.md): check its safety rules, that no real "
             "person, place or brand is used and that it does not copy a known story. " if is_fiction(b) else "Verify the key facts with web search. ") + f"Overwrite {p}/risk.json with {RISK_SPEC}. Do not change other files. "
             "Reply with a 2-line summary.")
 
