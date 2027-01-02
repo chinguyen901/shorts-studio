@@ -8,6 +8,10 @@
   python build.py <project> --voice kokoro  # quick draft voice (default is Chatterbox; also: --voice elevenlabs)
   python build.py <project> --skip-voice    # reuse build/voice.wav (after editing only visuals)
   python build.py <project> --shot C        # re-render one shot, then re-assemble
+  python build.py <project> --lang en|vi    # only one language (default: both; the Vietnamese one needs spec "vi", scripts/bilingual.py)
+
+Every finished script gives two videos: final_en.mp4 (English voice, US channel) and final_vi.mp4 (Vietnamese voice, VieNeu,
+Vietnamese captions, Vietnamese channel). final.mp4 stays the English one.
 """
 import argparse, json, pathlib, shutil, subprocess, sys
 
@@ -118,11 +122,16 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("project"); ap.add_argument("--stills", nargs="?", const="auto"); ap.add_argument("--voice"); ap.add_argument("--board", action="store_true")
     ap.add_argument("--skip-voice", action="store_true"); ap.add_argument("--shot"); ap.add_argument("--software-gl", action="store_true")
+    ap.add_argument("--lang", choices=("en", "vi", "both"), default="both"); ap.add_argument("--reuse-from"); ap.add_argument("--no-checks", action="store_true")
     a = ap.parse_args()
     proj = pathlib.Path(a.project).resolve(); (proj / "build").mkdir(exist_ok=True)
     spec = json.loads((proj / "spec.json").read_text(encoding="utf-8"))
     env = dict(**__import__("os").environ);
     if a.software_gl: env["SOFTWARE_GL"] = "1"
+    bilingual_run = a.lang != "en" and isinstance(spec.get("vi"), dict) and spec.get("lang") != "vi"   # the project itself is English and has a "vi" block
+    if bilingual_run and not (a.shot or a.stills or a.board): (proj / "final_vi.mp4").unlink(missing_ok=True)   # never keep an old Vietnamese video next to a new English one
+    if a.lang == "vi" and bilingual_run: build_vi(proj, a); return
+    if bilingual_run is False and a.lang == "vi" and spec.get("lang") != "vi": sys.exit('--lang vi needs a "vi" block in spec.json (scripts/bilingual.py)')
     if not a.skip_voice and not (a.shot and (proj / "build/voice.wav").exists()):
         run([sys.executable, HERE / "tts.py", proj] + ([a.voice] if a.voice else []))
     if (proj / "build/timing.json").exists(): card_times(proj, spec)   # a wrong mark stops here, before a long render
@@ -134,10 +143,11 @@ def main():
     if a.stills:
         run(["node", HERE / "render.mjs", proj, "stills"] + ([] if a.stills == "auto" else [a.stills]), env=env)
         print("stills in", proj / "stills"); return
-    run(["node", HERE / "render.mjs", proj, "shots"] + ([a.shot] if a.shot else []), env=env)
-    shots = json.loads((proj / "build/shots.json").read_text())
-    (proj / "build/list.txt").write_text("".join(f"file 'shots/{s['id']}.mp4'\n" for s in shots))
-    run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", proj / "build/list.txt", "-c", "copy", proj / "build/video.mp4"])
+    if not reuse_shots(proj, a.reuse_from):
+        run(["node", HERE / "render.mjs", proj, "shots"] + ([a.shot] if a.shot else []), env=env)
+        shots = json.loads((proj / "build/shots.json").read_text())
+        (proj / "build/list.txt").write_text("".join(f"file 'shots/{s['id']}.mp4'\n" for s in shots))
+        run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", proj / "build/list.txt", "-c", "copy", proj / "build/video.mp4"])
     run([sys.executable, HERE / "audio.py", proj])
     cap = captions(proj, spec)
     fonts = sorted((HERE.parent / "engine/assets/fonts").glob("*.ttf"))
@@ -163,12 +173,51 @@ def main():
     except Exception as e:
         print("sheet skipped:", e)
     try:  # framing board + camera/framing checks -> stills/board.jpg, build/checks.json (shown in the dashboard)
-        if not a.shot:
+        if not a.shot and not a.no_checks:
             run(["node", HERE / "render.mjs", proj, "board"], env=env)
             run([sys.executable, HERE / "checks.py", proj])
     except Exception as e:
         print("checks skipped:", e)
     print("done:", out)
+    shutil.copy2(out, proj / "final_en.mp4") if spec.get("lang") != "vi" else None   # the English video, named for the US channel
+    if bilingual_run and not a.shot and not a.stills and not a.board: build_vi(proj, a)
+
+def reuse_shots(proj, src):
+    """Vietnamese build of a series without narration whose shots do not change: take the English shots and video as they are
+    (same spec apart from the words, same timing) instead of rendering the 3D scene a second time."""
+    if not src: return False
+    src = pathlib.Path(src)
+    try:
+        a = json.loads((src / "build/timing.json").read_text()); b = json.loads((proj / "build/timing.json").read_text())
+        ok = a.get("duration") == b.get("duration") and a.get("shots") == b.get("shots") and (src / "build/video.mp4").exists() and (src / "build/shots.json").exists()
+    except (OSError, ValueError): ok = False
+    if not ok: print("English shots cannot be reused: rendering the shots again"); return False
+    shutil.copy2(src / "build/video.mp4", proj / "build/video.mp4"); shutil.copy2(src / "build/shots.json", proj / "build/shots.json")
+    print("Vietnamese video: English shots reused (only the words change)"); return True
+
+def build_vi(proj, a):
+    """After the English video: the Vietnamese one from the same spec (scripts/bilingual.py), into <project>/final_vi.mp4."""
+    import bilingual
+    d, reuse = bilingual.prepare(proj)
+    if d is None:
+        print(f"Vietnamese video skipped: {reuse}"); (proj / "final_vi.skipped.txt").write_text(str(reuse), encoding="utf-8"); return None
+    (proj / "final_vi.skipped.txt").unlink(missing_ok=True)
+    cmd = [sys.executable, HERE / "build.py", d, "--lang", "vi", "--no-checks"]
+    if reuse is True and (proj / "build/video.mp4").exists(): cmd += ["--reuse-from", proj]   # else the shots are rendered again (new voice timing or texts inside the scene)
+    sv = json.loads((d / "spec.json").read_text(encoding="utf-8")); key = json.dumps([sv.get("script"), sv.get("voice"), sv.get("cast")], sort_keys=True, ensure_ascii=False)
+    kf = d / "build/voice_key.json"
+    if a.skip_voice and (d / "build/voice.wav").exists() and kf.exists() and kf.read_text(encoding="utf-8") == key: cmd.append("--skip-voice")   # same Vietnamese words and voice: reuse
+    if a.software_gl: cmd.append("--software-gl")
+    run(cmd)
+    (d / "build").mkdir(exist_ok=True); kf.write_text(key, encoding="utf-8")
+    out = d / "final_vi.mp4"
+    if out.exists():
+        shutil.copy2(out, proj / "final_vi.mp4")
+        try:
+            sys.path.insert(0, str(HERE / "post")); from review import sheet; sheet(proj / "final_vi.mp4", proj / "sheet_vi.jpg")
+        except Exception as e: print("sheet skipped:", e)
+        print("done:", proj / "final_vi.mp4")
+    return out
 
 if __name__ == "__main__":
     main()

@@ -252,10 +252,12 @@ class Worker:
                 det["versions"] = [{**last, "cloud": has_video}] if last else []   # the web lists the latest version only
                 if not has_images: det["sheet"], det["stills"] = None, []
                 video = last["file"] if last and has_video else None
-                images = {summ.get("thumb"), det.get("sheet"), *det.get("stills", []), *([last.get("thumb")] if last else [])} - {None}
-                self.drop_files(d.name, {f"p/{d.name}/{rel}" for rel in images | ({video} - {None})})
+                video_vi = (last.get("vi") or {}).get("file") if last and has_video else None   # the Vietnamese twin goes up with the English video
+                images = {summ.get("thumb"), det.get("sheet"), *det.get("stills", []), *([last.get("thumb")] if last else []), *([(last.get("vi") or {}).get("thumb")] if last else [])} - {None}
+                self.drop_files(d.name, {f"p/{d.name}/{rel}" for rel in images | ({video, video_vi} - {None})})
                 for rel in images: self.put_file(d, rel, f"p/{d.name}/{rel}")
                 if video: self.put_file(d, video, f"p/{d.name}/{video}", video=True)
+                if video_vi: self.put_file(d, video_vi, f"p/{d.name}/{video_vi}", video=True)
                 self.c.q("""insert into projects (slug, summary, detail, risk, sig, updated_at) values (%s, %s, %s, %s, %s, now())
                             on conflict (slug) do update set summary = excluded.summary, detail = excluded.detail, risk = excluded.risk, sig = excluded.sig, updated_at = now()""",
                          (d.name, self.c.j(summ), self.c.j(det), self.c.j(risk), sig))

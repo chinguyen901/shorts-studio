@@ -1,3 +1,25 @@
+# Two videos per script (English + Vietnamese)
+
+**Since 2027-01-02 every render makes two videos from the same spec.json:** `final_en.mp4` (English voice, for the US channel;
+`final.mp4` is the same file) and `final_vi.mp4` (Vietnamese VieNeu voice, Vietnamese captions, for the Vietnamese channel).
+Same shots, worlds, characters, camera and music; only the words change. The English script stays the main one: write the
+Vietnamese version as a `"vi"` block inside spec.json (full description at the top of `scripts/bilingual.py`):
+
+```json
+"vi": {"script": "[[A]] ... [[B]] ...",            // same [[markers]] in the same order; spoken Vietnamese with diacritics
+       "voice": {"vieneu_voice": "Thiện Minh"},       // default Thiện Minh
+       "cast": {"mia": {"vieneu_voice": "Mai Anh"}},
+       "cards": [{"kind": "hook", "text": "NẾU MỘT NGÀY...", "from": "A", "to": "B"}],
+       "texts": {"LEADER": "TRƯỞNG NHÓM"}}             // exact English text in signs / name tags -> Vietnamese
+```
+- Try to Best (no narration, `voice.provider: "none"`): the `vi` block only holds `texts` (and `cards`/`captions`; a captioned tale also
+  gives `script` with the Vietnamese caption text). If no shot changes, the English shots are reused (no second 3D render).
+- Other series: the voice timing differs, so the shots are rendered again with the Vietnamese timing. The Vietnamese voice is cached
+  in `<project>/vi/build/`; `--skip-voice` reuses it only when the Vietnamese words did not change.
+- `build.py <project> --lang en|vi|both` (default both). Without a `vi` block only the English video is made and
+  `final_vi.skipped.txt` says why. The dashboard shows both (Tiếng Anh / Tiếng Việt) and downloads each.
+- The older whole-Vietnamese mode below (`"lang": "vi"` on the project itself) still works for projects made that way.
+
 # Vietnamese videos (`"lang": "vi"`)
 
 Any series (If One Day, In City, Try to Best) can be made in Vietnamese. English stays the default: no `lang` key means

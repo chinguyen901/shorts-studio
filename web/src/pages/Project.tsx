@@ -154,11 +154,14 @@ function VideoTab({ P, high }: { P: ProjectFull; high: number }) {
   const act = useAction(); const ui = useUI()
   const vs = P.versions
   const [sel, setSel] = React.useState<number | null>(null)
+  const [lang, setLang] = React.useState<'en' | 'vi'>('en')
   const cur = vs.find(v => v.v === sel) ?? vs[vs.length - 1]
   const latest = !!cur && cur.v === vs[vs.length - 1].v
   const [note, setNote] = React.useState('')
   const [auto, setAuto] = React.useState(true)
-  const t = cur?.probe ?? {}
+  const showVi = lang === 'vi' && !!cur?.vi
+  const shown = showVi ? cur!.vi! : cur
+  const t = (showVi ? cur?.vi?.probe : cur?.probe) ?? {}
   const canEdit = !!P.script && !P.retired
   const onWeb = (n: number | null) => vs.some(v => v.v === n && v.cloud !== false)   // the web keeps only the newest videos
   const lastJob = P.jobs[P.jobs.length - 1]
@@ -173,7 +176,15 @@ function VideoTab({ P, high }: { P: ProjectFull; high: number }) {
           </Card>
         ) : cur ? (
           <>
-            <video key={cur.file} controls playsInline preload="metadata" src={fileUrl(P.slug, cur.file)} poster={fileUrl(P.slug, cur.thumb)}
+            <div className="mb-2 flex items-center gap-2 text-[13px]">
+              {(['en', 'vi'] as const).map(l => (
+                <button key={l} disabled={l === 'vi' && !cur.vi} onClick={() => setLang(l)}
+                  className={cn('rounded-md border px-3 py-1 font-medium transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-40', (showVi ? 'vi' : 'en') === l ? 'border-primary bg-primary/[0.08] text-primary' : 'hover:bg-accent')}>
+                  {l === 'en' ? 'Tiếng Anh (US)' : 'Tiếng Việt'}</button>))}
+              {!cur.vi && <span className="text-xs text-muted-foreground">{cur.vi_skipped ? `chưa có bản Việt: ${cur.vi_skipped}` : 'chưa có bản Việt'}</span>}
+              {shown && <a className="ml-auto text-xs text-primary underline" href={downloadUrl(P.slug, shown.file)} download={`${P.slug}-v${cur.v}-${showVi ? 'vi' : 'en'}.mp4`}>Tải {showVi ? 'final_vi' : 'final_en'}</a>}
+            </div>
+            <video key={shown!.file} controls playsInline preload="metadata" src={fileUrl(P.slug, shown!.file)} poster={fileUrl(P.slug, shown!.thumb)}
               className="aspect-[9/16] w-full rounded-xl bg-black shadow-lg max-lg:max-h-[68dvh]" />
             <div className="mt-3 flex gap-2 overflow-x-auto pb-1 scrollbar-thin">
               {vs.map(v => (

@@ -17,6 +17,8 @@ export interface Status {
 
 export interface Probe { duration?: number; w?: number; h?: number; audio?: boolean; lufs?: number | null; error?: string }
 export interface Version { v: number; file: string; thumb: string; created: string; draft: boolean; probe?: Probe; secs?: number
+  vi?: { file: string; thumb: string; probe?: Probe }   // the Vietnamese twin (final_vi.mp4); file/thumb above are the English one
+  vi_skipped?: string
   cloud?: boolean /* web only: false = the file is on the PC, not on the web */ }
 export interface HistoryItem { t: string; action: string; note: string }
 

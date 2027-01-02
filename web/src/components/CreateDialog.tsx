@@ -7,7 +7,7 @@ import { Button } from './ui/button'
 import { Field, Textarea, Select, Input, Check, Chip } from './ui/input'
 import { api, uploadSample, useStatus } from '@/lib/api'
 import { useQueryClient } from '@tanstack/react-query'
-import { CITY_THEMES, WHATIF_THEMES, TRY_THEMES, THEME_NAMES, GENRES, LENGTHS, TRY_LENGTHS, TONES, PROVIDERS, VIENEU_VOICES, VIENEU_DEFAULT } from '@/lib/labels'
+import { CITY_THEMES, WHATIF_THEMES, TRY_THEMES, THEME_NAMES, GENRES, LENGTHS, TRY_LENGTHS, TONES, PROVIDERS, VIENEU_VOICES } from '@/lib/labels'
 import { cn } from '@/lib/utils'
 import type { CreatePreset } from './ui-context'
 
@@ -36,7 +36,7 @@ export function CreateDialog({ open, preset, onClose }: { open: boolean; preset?
   const city = f.series === 'in-city'
   const tb = f.series === 'try-to-best'
   const lengthList = tb ? TRY_LENGTHS : LENGTHS
-  const vi = f.provider === 'vieneu'
+  const viName = f.vieneuVoice || 'Thiện Minh'   // every script makes 2 videos: the English voice above + this Vietnamese voice
   const themes = city ? CITY_THEMES : tb ? TRY_THEMES : WHATIF_THEMES
   const lengthLabel = lengthList.find(x => x[0] === f.length)?.[1] ?? `${f.length} giây`
   const setSeries = (series: 'what-if' | 'in-city' | 'try-to-best') => setF(s => ({ ...s, series, genre: '', themes: [], length: series === 'try-to-best' ? 40 : 120 }))
@@ -114,14 +114,13 @@ export function CreateDialog({ open, preset, onClose }: { open: boolean; preset?
               </div>
               <div className="mt-2 grid gap-2 rounded-lg border p-3">
                 <div className="flex items-center justify-between gap-2"><span className="text-[13px] font-semibold">Giọng tiếng Việt (VieNeu)</span>
-                  <span className="text-xs text-muted-foreground">{vi ? `Đã chọn: ${f.vieneuVoice} · video sẽ là tiếng Việt` : 'chọn một giọng để làm video tiếng Việt'}</span></div>
+                  <span className="text-xs text-muted-foreground">{`Mỗi kịch bản ra 2 video: tiếng Anh + tiếng Việt · giọng Việt: ${viName}`}</span></div>
                 {(['Bắc', 'Trung', 'Nam'] as const).map(region => (
                   <div key={region} className="flex flex-wrap items-center gap-1.5">
                     <span className="w-12 shrink-0 text-xs text-muted-foreground">{region}</span>
                     {VIENEU_VOICES.filter(v => v[2] === region).map(([name, gender, , style]) => (
-                      <Chip key={name} on={vi && f.vieneuVoice === name} onClick={() => setF(s => ({ ...s, provider: 'vieneu', vieneuVoice: name, draftVoice: false }))}>{name} <span className="text-[11px] opacity-70">· {gender} · {style}</span></Chip>))}
+                      <Chip key={name} on={viName === name} onClick={() => setF(s => ({ ...s, vieneuVoice: name }))}>{name} <span className="text-[11px] opacity-70">· {gender} · {style}</span></Chip>))}
                   </div>))}
-                {vi && <button type="button" className="justify-self-start text-xs text-primary underline cursor-pointer" onClick={() => setF(s => ({ ...s, provider: 'chatterbox', vieneuVoice: '' }))}>Bỏ chọn, quay lại giọng tiếng Anh</button>}
               </div>
             </div>
             <Field label="Ghi chú giọng" hint="để trống = mặc định"><Input value={f.voice} onChange={e => set('voice', e.target.value)} placeholder="vd: trầm, kể chuyện" /></Field>
@@ -133,12 +132,12 @@ export function CreateDialog({ open, preset, onClose }: { open: boolean; preset?
           {step === 3 && <div className="grid gap-4">
             <div className="rounded-lg border bg-muted/40 p-4 text-[13px] grid gap-1.5">
               <div className="line-clamp-3"><span className="text-muted-foreground">Chủ đề: </span>{f.topic}</div>
-              <div><span className="text-muted-foreground">Độ dài: </span>{lengthLabel} · <span className="text-muted-foreground">Giọng: </span>{vi ? `VieNeu · ${f.vieneuVoice}` : f.provider}{f.tone && ` · ${f.tone}`}</div>
+              <div><span className="text-muted-foreground">Độ dài: </span>{lengthLabel} · <span className="text-muted-foreground">Giọng: </span>{`${f.provider} (EN) + VieNeu ${viName} (VI)`}{f.tone && ` · ${f.tone}`}</div>
               <div><span className="text-muted-foreground">Bối cảnh: </span>{f.themes.join(', ') || 'Claude tự chọn'}</div>
             </div>
             <Check checked={f.pitchFirst || remake} onChange={v => set('pitchFirst', v)}>Cho tôi duyệt kịch bản trước khi dựng (tắt đi là tự làm một mạch)</Check>
             <Check checked={f.autoRender} onChange={v => set('autoRender', v)}>Tự render video sau khi Claude viết xong</Check>
-            {!vi && <Check checked={f.draftVoice} onChange={v => set('draftVoice', v)}>Render nháp bằng Kokoro trước (nhanh; khi đăng thì render lại bằng giọng đã chọn)</Check>}
+            {<Check checked={f.draftVoice} onChange={v => set('draftVoice', v)}>Render nháp bằng Kokoro trước (nhanh; khi đăng thì render lại bằng giọng đã chọn)</Check>}
             <p className="rounded-lg border border-info/25 bg-info/[0.06] p-3 text-[12.5px] text-muted-foreground">
               Claude Code chạy ngầm bằng gói Claude của bạn. Đề xuất kịch bản mất vài phút, dựng cảnh khoảng 10–25 phút. Video nào cũng có nhạc nền và nút Subscribe động ở góc trong vài giây cuối.
             </p>

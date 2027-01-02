@@ -514,8 +514,10 @@ def channel_file(b):
 
 
 def is_vi(b):
-    """The user picked a Vietnamese VieNeu voice: the video is in Vietnamese (spec "lang": "vi", references/vietnamese.md)."""
-    return (b or {}).get("provider") == "vieneu"
+    """Always False since 2027-01-02: every script makes TWO videos, English (final_en.mp4, US channel) and Vietnamese (final_vi.mp4,
+    VieNeu voice, Vietnamese channel). The English script is the main one; the Vietnamese one is its "vi" block in spec.json
+    (scripts/bilingual.py). Picking a Vietnamese voice in the dialog now picks the voice of the Vietnamese video."""
+    return False
 
 
 def vi_voice(b):
@@ -523,14 +525,24 @@ def vi_voice(b):
     return name if re.fullmatch(r"[^\W\d_][\w ]{0,39}", name) else "Thiện Minh"
 
 
+def en_provider(b):
+    p = (b or {}).get("provider") or "chatterbox"
+    return "chatterbox" if p == "vieneu" else p   # a Vietnamese voice never voices the English video
+
+
 def voice_line(b):
-    """The voice instruction of every prompt: a Vietnamese preset (video in Vietnamese) or a provider of the English videos."""
-    if is_vi(b):
-        return (f"- Voice: this video is in VIETNAMESE. In spec.json set \"lang\": \"vi\" and \"voice\": {{\"provider\": \"vieneu\", \"vieneu_voice\": \"{vi_voice(b)}\"}} "
-                f"and write the whole script, cards, captions and publish.json in Vietnamese with full diacritics: read {SK}/references/vietnamese.md and follow it "
-                f"(it overrides 'the video is in English'){'; voice wish from the user: ' + b['voice'] if b.get('voice') else ''}\n")
-    return (f"- Voice: set spec voice.provider to \"{b.get('provider') or 'chatterbox'}\" (see references/voice.md)"
-            f"{'; voice wish from the user: ' + b['voice'] if b.get('voice') else ''}\n")
+    """The voice instruction of every prompt: the English voice provider, and the Vietnamese twin ("vi" block) that is rendered with it."""
+    wish = f"; voice wish from the user: {b['voice']}" if (b or {}).get("voice") else ""
+    silent = is_try(b)
+    return (f"- Voice: set spec voice.provider to \"{'none' if silent else en_provider(b)}\" (see references/voice.md){wish}\n"
+            f"- TWO VIDEOS (required, every script): the render makes final_en.mp4 (the English video above, US channel) AND final_vi.mp4 (Vietnamese, for the Vietnamese channel) "
+            f"from the SAME spec.json and the same shots. Write the Vietnamese version as a \"vi\" block inside spec.json, read {SK}/references/vietnamese.md and the header of {SK}/scripts/bilingual.py first: "
+            + ("this series has no narration, so the block only holds the Vietnamese texts (and, for a captioned tale whose script is shown as captions, vi.script = the Vietnamese caption text with the SAME [[markers]] and [[hold N]]): {\"vi\": {\"texts\": {\"<every English text in the spec>\": \"<Vietnamese>\"}, \"cards\": [...only if the spec has cards...], \"captions\": {...}}} "
+               "(every sign, name tag and caption text of the spec needs its Vietnamese entry; keep them short).\n" if silent else
+               f"{{\"vi\": {{\"script\": \"...\", \"voice\": {{\"vieneu_voice\": \"{vi_voice(b)}\"}}, \"cast\": {{...voices of the characters...}}, \"cards\": [...same times as spec cards...], \"texts\": {{...English sign/name-tag text: Vietnamese...}}}}}}. "
+               "vi.script is the English script translated faithfully into spoken Vietnamese with full diacritics, with the SAME [[shot]] markers in the same order (and the same [[hold N]] and {{who|tone: line}} structure); "
+               "it is voiced by VieNeu. Never change the story between the two. Whenever you change the English script, change vi.script too.\n")
+            + "  Also add title_vi, description_vi and hashtags_vi (Vietnamese) to publish.json.\n")
 
 
 VI_LETTERS = re.compile(r"[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]", re.I)
@@ -1085,7 +1097,15 @@ def after_job(j):
         subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", "1.0", "-i", str(vd / f"v{v}.mp4"), "-frames:v", "1", "-vf", "scale=360:-1", str(vd / f"v{v}.jpg")])
         r["versions"].append({"v": v, "file": f"versions/v{v}.mp4", "thumb": f"versions/v{v}.jpg", "created": now(),
                               "draft": bool(o.get("draft")), "probe": probe(vd / f"v{v}.mp4"), "secs": j.get("secs")})
-        r["history"].append({"t": now(), "action": f"Render xong bản v{v}" + (" (giọng nháp)" if o.get("draft") else ""), "note": ""})
+        entry = r["versions"][-1]
+        if (p / "final_en.mp4").exists(): entry["en"] = {"file": entry["file"], "thumb": entry["thumb"]}
+        vi_out = p / "final_vi.mp4"
+        if vi_out.exists():   # the Vietnamese twin of this render (build.py removes the old one first)
+            shutil.copy2(vi_out, vd / f"v{v}_vi.mp4")
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", "1.0", "-i", str(vd / f"v{v}_vi.mp4"), "-frames:v", "1", "-vf", "scale=360:-1", str(vd / f"v{v}_vi.jpg")])
+            entry["vi"] = {"file": f"versions/v{v}_vi.mp4", "thumb": f"versions/v{v}_vi.jpg", "probe": probe(vd / f"v{v}_vi.mp4")}
+        elif (p / "final_vi.skipped.txt").exists(): entry["vi_skipped"] = (p / "final_vi.skipped.txt").read_text(encoding="utf-8")[:300]
+        r["history"].append({"t": now(), "action": f"Render xong bản v{v}" + (" (giọng nháp)" if o.get("draft") else "") + (" + bản tiếng Việt" if entry.get("vi") else ""), "note": entry.get("vi_skipped", "")})
         save_review(j["slug"], r)
     elif j["kind"] == "risk":
         log_event(j["slug"], "Claude đã kiểm tra rủi ro")
@@ -1169,6 +1189,7 @@ def apply_action(parts, b):
             p = proj_dir(slug); p.mkdir(parents=True)
             brief = {k: b.get(k) for k in ("topic", "links", "length", "themes", "tone", "voice", "provider", "vieneuVoice", "notes", "draftVoice", "autoRender", "pitchFirst", "sample", "own", "series", "genre")}
             brief.update(engine="studio", topic=topic)
+            if brief.get("provider") == "vieneu": brief["provider"] = "chatterbox"   # the Vietnamese voice is the voice of the second video, not of the main one
             if ref:
                 brief["sample"] = ref
                 if src:   # a video given by its path on this PC: measure it first (queued before the proposals)
