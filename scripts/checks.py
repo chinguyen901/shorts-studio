@@ -29,6 +29,10 @@ Design, from spec.json:
   no-signature- nobody in the cast has a "signature" detail (the hero should)
   wall-text   - more than 2 different wall boards/banners: put the words on things (tv, phone_screen, newspaper,
                 counter, receipt, document, banknote, hold_up)
+
+Ending, from spec.json's script (every series): the story must close. open-question (the last line is a question or ends in
+"..."), cliffhanger ("part two", "to be continued"), no-ending. The If One Day closing question to the viewer is allowed
+after a closed story.
 """
 import json, re, math, pathlib, sys
 
@@ -249,6 +253,43 @@ def drama_checks(proj, spec):
     return {"passed": not fails, "fails": fails}
 
 
+ASK_RE = re.compile(r"what would you do|you would do|bạn sẽ làm gì|bạn sẽ chọn|các bạn chọn|ban se lam gi", re.I)
+CLIFF_RE = re.compile(r"to be continued|part (two|2)|next time|more (soon|to come)|stay tuned|coming soon|phần (hai|2|tiếp)|tập sau|còn tiếp|hẹn (gặp )?(lại )?(tập|phần)|to find out", re.I)
+
+
+def ending_issues(script, series=None):
+    """A script must close its story (references/story-formula.md 'Endings'). Returns [(what, value)].
+
+    open-question - the last line before the closing question card is a question (or ends in '...'), so nothing is answered
+    cliffhanger   - 'part two', 'to be continued', 'next time' ... (an episode stands alone)
+    no-ending     - the last beat is a bare fragment of under 3 words with no sentence before it in the same beat
+    The If One Day question to the viewer ([[ASK]] beat, 'what would you do') is allowed, but only AFTER a closed story."""
+    text = script or ""
+    beats = [b.strip() for b in re.split(r"\[\[\s*(?!hold)[^\]]+\]\]", re.sub(r"\[\[\s*hold[^\]]*\]\]", " ", text)) if b.strip()]
+    if not beats:
+        return []
+    out = []
+    cliff = CLIFF_RE.search(re.sub(r"\{\{[^:{}]+:|\}\}", " ", " ".join(beats[-3:])))
+    while beats and ASK_RE.search(beats[-1]):
+        beats.pop()   # the closing question to the viewer belongs to the card, not to the story
+    if not beats:
+        return [("no-ending", "only the closing question")]
+    last = re.sub(r"\{\{[^:{}]+:|\}\}", " ", beats[-1]).strip()
+    tail_txt = re.sub(r"\s+", " ", last)
+    if re.search(r"(\?|\.{3}|…)[\"'”’)\s]*$", tail_txt):
+        out.append(("open-question", tail_txt[-60:]))
+    if cliff:
+        out.append(("cliffhanger", cliff.group(0)))
+    if len(tail_txt.split()) < 3 and len(beats) < 2:
+        out.append(("no-ending", tail_txt))
+    return out
+
+
+def ending_checks(spec):
+    fails = [{"shot": "-", "what": w, "value": v} for w, v in ending_issues(spec.get("script"), spec.get("series"))]
+    return {"passed": not fails, "fails": fails}
+
+
 def run(proj):
     proj = pathlib.Path(proj)
     spec = json.loads((proj / "spec.json").read_text(encoding="utf-8-sig"))
@@ -256,7 +297,8 @@ def run(proj):
     pace, var = pace_variety(proj)
     des = design_checks(spec)
     drama = drama_checks(proj, spec)
-    res = {"passed": all(x is None or x["passed"] for x in (cam, frm, pace, var, des, drama)), "camera": cam, "framing": frm, "pace": pace, "variety": var, "design": des, "drama": drama}
+    ending = ending_checks(spec)
+    res = {"passed": all(x is None or x["passed"] for x in (cam, frm, pace, var, des, drama, ending)), "camera": cam, "framing": frm, "pace": pace, "variety": var, "design": des, "drama": drama, "ending": ending}
     (proj / "build").mkdir(exist_ok=True)
     (proj / "build" / "checks.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
     if cam:
@@ -269,7 +311,7 @@ def run(proj):
         print(f"framing: {'PASS' if frm['passed'] else 'FAIL'}")
         for x in frm["issues"]:
             print(f"  shot {x['shot']} t {x['t']}: {x['who']} {x['what']}")
-    for name, x in (("pace", pace), ("variety", var), ("design", des), ("drama", drama)):
+    for name, x in (("pace", pace), ("variety", var), ("design", des), ("drama", drama), ("ending", ending)):
         if x:
             print(f"{name}: {'PASS' if x['passed'] else 'FAIL'}" + (f"  sizes {x['sizes']}" if name == "variety" else ""))
             for y in x["fails"]:

@@ -1,5 +1,7 @@
 # Story formula (story cartoon Shorts)
 
+**Every script must close its story: see "Endings" below.** 
+
 **Which part applies:** the default series is **If One Day** (fiction, 2-3 minutes): use `channel-what-if.md` and
 **template E**. In City episodes use `channel-in-city.md` and **template D**. D and E replace the length, fact and ending
 rules of the 60-70 s templates. A, B and C are for true-story Shorts.
@@ -157,6 +159,24 @@ longer than 1.2 s (4.5 s with `"style": "story"`).
 | 6. Payoff | 51-60 s | 20-26 | The reveal lands on the mocker. The final line is the biggest reveal. No moral after it. |
 
 For a 30 s video aim for 95-105 words, for 45 s 145-160 words; 200-235 for 60-70 s (scale every beat in proportion).
+
+## Endings (every script, every series, English and Vietnamese)
+A story that stops is not a story that ends. The viewer must leave knowing how it turned out.
+- **Close the story in the last 10-15 %.** The problem from the hook is solved or lost, the planted twist is paid off, and
+  the viewer can say in one sentence "what happened in the end". Write that sentence first (`"ending"` in `story.json`).
+- **The last line is a statement, not a question.** No unanswered question, no "...", no "to be continued", no "part two",
+  no "next time". A cliffhanger is a missing ending, and each episode stands alone.
+- **Last beat = the result seen on screen + one line that lands** (a callback to line 1, the catchphrase with a new
+  meaning, or the cost/reward in a number). One calm final image; no new clue, no new character, no new problem.
+- **Mystery and horror** may leave the city's hidden pattern (13:07) unexplained, never the episode's own problem: what
+  happened to the narrator and to the person he was helping is shown.
+- **If One Day:** the hero's choice and its consequence are shown *before* the closing question "So... what would you
+  do?". The question is an invitation, not a replacement for the ending.
+- **True stories:** end on the outcome (what it led to, what it cost, what is still there today), then the callback.
+  Not on a question, an aside, or a caveat about sources. No moral after the payoff.
+- Every thread that opened is closed (a friend who was hurt, a lost object, a promise).
+`check`: `scripts/checks.py` reports `ending: open-question | cliffhanger | no-ending` and the dashboard shows it in the
+review. Fix the script, do not silence the check.
 
 ## Writing rules
 

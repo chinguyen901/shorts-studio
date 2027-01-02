@@ -30,6 +30,8 @@ and hear. Then stop and wait.
 - **Lines sound like people** at home, with a person's habits; subtext beats statements ("Crusts off. Like she likes it."
   rather than "I love my daughter").
 - **The second or third try does real harm**: the gift costs somebody something we care about.
+- **The story always has an ending.** The last 10-15 % shows the result and closes the hero's problem; the last line is a statement
+  (never a question, "...", "part two" or "to be continued"). Write the one-sentence ending first. Rules: `story-formula.md` "Endings".
 - **Every thread that opens is closed** (a friend who was hurt is answered before the end).
 - **The turn is planted:** at least two things the viewer can see in the first quarter that mean something else later.
 - **One image to remember** and one sentence people will quote in the comments.
@@ -55,5 +57,5 @@ and hear. Then stop and wait.
 
 ## Before you call it done
 Would a stranger watch past 3 s? Is there a moment they would replay? Can the story be followed with the sound off, and
-felt with the eyes closed? Does the last line make them want to answer in the comments? Say honestly which of these you
+felt with the eyes closed? Does the story end (could they tell a friend how it turned out)? Does the last line make them want to answer in the comments? Say honestly which of these you
 could not verify (you cannot hear the audio).

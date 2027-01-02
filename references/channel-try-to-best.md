@@ -61,6 +61,10 @@ sentence per shot, 8-12 shots.
 4. **A result that rewards wit or teamwork**, not only strength.
 5. **Drawable with stick figures:** running, jumping, pushing, carrying, playing an instrument, sweeping, pointing.
 
+## Ending
+The Out beat closes the run: the team gets through, or fails, and we see which. The last line is a statement that
+lands (the bluff was the weapon, the door was open). No "next level" teaser. `story-formula.md` "Endings".
+
 ## Safety and originality
 Follow `monetization-policy.md`. No gore (a trap ends with the victim tumbling away, not hurt on screen), no real people
 or brands, no retelling a specific film, game or web story. A well-known historical trick may inspire a tale, but write

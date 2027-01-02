@@ -351,6 +351,16 @@ def story_risks(p, spec, add):
     first = 4.5 if spec.get("style") == "story" else 1.2
     if len(sh) > 1 and sh[1] - sh[0] > first:
         add("warn", "Nhịp mở đầu", f"Cảnh 1 dài {sh[1] - sh[0]:.1f} s (nên dưới {first} s)", "Đặt mốc [[X]] thứ hai sớm hơn")
+    try:
+        sys.path.insert(0, str(SKILL / "scripts")); import checks as _checks
+        ends = _checks.ending_issues(spec.get("script"), spec.get("series"))
+    except Exception: ends = []
+    if ends:
+        add("high", "Đoạn kết", "Kịch bản thiếu đoạn kết rõ ràng: " + ", ".join(f"{w} ({v})" for w, v in ends),
+            "Viết lại 10–15% cuối: cho thấy kết quả, khép vấn đề, câu cuối là câu khẳng định (không kết bằng câu hỏi, '...', 'phần hai')")
+    elif not st.get("ending"):
+        add("warn", "Đoạn kết", "story.json chưa có trường \"ending\" (một câu: câu chuyện kết thúc thế nào)", "Nhờ Claude ghi trường ending")
+    else: add("ok", "Đoạn kết", st.get("ending")[:120])
     if "{{" not in (spec.get("script") or ""):
         add("warn", "Thoại nhân vật", "Không có câu thoại nào của nhân vật", "Thêm câu thoại {{vai: ...}} ngắn (story-formula.md mục 4; truyện hư cấu: references/director.md)")
 
@@ -455,7 +465,14 @@ def words_for(length):
     return {30: "95-105", 45: "145-160", 60: "200-235", 120: "330-380", 150: "410-470", 170: "470-510"}.get(n, f"{round(n * 3.0)}-{round(n * 3.3)}")
 
 
-WRITING = ("First score the story with the table in references/story-formula.md section 1 (five points, 1-5 each); under 17/25 find a "
+ENDING = ("ENDING (required, every script in every language): close the story. The last 10-15 % shows the result and solves or pays off the "
+          "problem and the planted twist; the last line is a statement (a callback or the cost/reward), never a question, \"...\", "
+          "\"part two\" or \"to be continued\"; only an If One Day script may end on its closing \"what would you do?\" question, after the "
+          "choice and its result have been shown. Write the one-sentence ending first and put it in story.json as \"ending\" "
+          "(references/story-formula.md 'Endings'). ")
+
+
+WRITING = (ENDING + "First score the story with the table in references/story-formula.md section 1 (five points, 1-5 each); under 17/25 find a "
            "better angle and score again. Follow the hook rules (line 1 a paradox or question, the answer hidden until 70-80 % of the video, "
            "something already happening in shot 1), use the story-in-actions template (section 3 C: every sentence is something we can see, one "
            "place, things that keep their state, three escalations, a catchphrase, a twist that calls back the opening), and give short lines to "
@@ -559,7 +576,7 @@ def director_rules():
 
 
 def series_rules(b):
-    return director_rules() + (city_rules(b) if is_city(b) else whatif_rules(b)) if is_fiction(b) else ""
+    return ENDING + director_rules() + (city_rules(b) if is_city(b) else whatif_rules(b)) if is_fiction(b) else ""
 
 
 def city_rules(b):
@@ -624,7 +641,7 @@ STANDARD = (f"The house standard is the example {SK}/examples/junes-cake/ (spec.
 PITCH_SPEC = ('{"pitches": [{"title": English, under 40 characters, "hook": the first line, "script": the full English narration as plain '
               'text WITHOUT [[A]] shot marks (character lines as {{g1: line}} or {{g1|sad: line}}, silences as [[hold 1.5]]), "script_vi": Vietnamese translation, "visuals": [Vietnamese, '
               'one short line per story beat: what we see], "score": {"relatable","paradox","picture","debate","concept": 1-5}, "total", '
-              '"concept", "hook_type": "paradox"|"question"|"other", "reveal_at": 0-1, "sources": [{"title","url","fact": what it confirms}], '
+              '"concept", "hook_type": "paradox"|"question"|"other", "reveal_at": 0-1, "ending": one sentence: how the story ends (required; the last line of the script is a statement, not a question), "sources": [{"title","url","fact": what it confirms}], '
               '"risk": "ok"|"warn"|"high", "risk_vi": Vietnamese sentence, "fiction": true only for a made-up story}]}')
 
 

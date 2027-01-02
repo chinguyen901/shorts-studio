@@ -55,6 +55,11 @@ shown from outside and from the cabin, detailed food and furniture.
 | Choice | 85-95 % | The hero decides. A reasonable viewer could decide the other way. |
 | Your turn | last 2-3 s | The hero looks at the viewer: "So... what would you do?" Question card. |
 
+## Ending
+The Choice beat is shown with its result (what happened to the hero, the person they used or helped, the thing they kept), as a
+statement. Only then does the hero look at the viewer with the closing question. Nothing is left hanging before it.
+`story-formula.md` "Endings".
+
 ## Cards (every episode)
 ```json
 "tail": 2.0,

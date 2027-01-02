@@ -18,6 +18,11 @@ told by the man it happens to. The viewer should think "that could be my buildin
 - Say it is fiction: `sources.md` starts with the line `Original fiction`, and `publish.json`'s description says
   "A fictional story."
 
+## Ending (never a cliffhanger)
+The episode's own problem is solved or its price is paid, and we see it: he gets out, returns the thing, pays the debt, loses
+the job. The last line is a statement ("I never took that lift again."), not a question, and never "part two". Only the
+city's pattern (13:07) stays unexplained: show it once in the last shot. `story-formula.md` "Endings".
+
 ## Places (ready sets first)
 | place | world |
 |---|---|
