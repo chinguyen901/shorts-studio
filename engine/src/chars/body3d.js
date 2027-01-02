@@ -90,29 +90,31 @@ export class Body3D {
     this.a = actor; const look = this.look = { ...actor.look, art: A2 };
     const u = this.u = height / 1024;
     this.root = new THREE.Group(); this.root.userData.cutout = true;
-    this.mats = []; this.inks = []; this.small = actor.res < 0.8;
+    const stick = this.stick = !!look.stick;    // "characters": "stick": plain white 3D stick figures, no face (references/channel-try-to-best.md)
+    this.mats = []; this.inks = []; this.small = actor.res < 0.8 || stick;
     this.ink = inkMaterial(u * 5.5); this.inks.push(this.ink);
     const skin = this.skin = col(look.skin, '#f6d2b8');
     const shirt = this.shirt = col(look.color, { dress: '#d1495b', suit: '#2f3644' }[look.outfit] || '#6fa8dc');
     const sleeve = this.sleeve = col(look.sleeve, ['toga', 'chiton', 'dress'].includes(look.outfit) ? skin : shirt);
     this.skinM = this.mat(skin); this.shirtM = this.mat(shirt); this.sleeveM = this.mat(sleeve);
     this.legM = this.mat(col(look.legColor, '#2b2b33'));
+    if (stick) { const w = col(look.color, '#f4f4f8'); this.skinM = this.shirtM = this.sleeveM = this.legM = this.mat(w, { roughness: 0.85 }); this.shirt = w; }
 
-    this.legs = [-1, 1].map(() => new Hose(this.legM, 27 * u, 22 * u));
+    this.legs = [-1, 1].map(() => new Hose(this.legM, (stick ? 9 : 27) * u, (stick ? 7 : 22) * u));
     this.shoes = [-1, 1].map(() => this.shoe(col(look.shoe, '#3f3d48')));
     this.legs.forEach((h) => this.add(this.root, h.mesh, true));
     this.shoes.forEach((s) => this.root.add(s));
 
     this.upper = new THREE.Group(); this.root.add(this.upper);
-    this.torso(look);
-    this.arms = [-1, 1].map(() => new Hose(this.sleeveM, 30 * u, 20 * u));
+    if (stick) this.stickTorso(look); else this.torso(look);
+    this.arms = [-1, 1].map(() => new Hose(this.sleeveM, (stick ? 8.5 : 30) * u, (stick ? 6.5 : 20) * u));
     this.hands = [-1, 1].map((s) => this.hand(s));
     this.arms.forEach((h) => this.add(this.upper, h.mesh, true));
     this.hands.forEach((h) => this.upper.add(h));
 
     this.neck = new THREE.Group(); this.neck.position.set(0, NECK * u, 0); this.upper.add(this.neck);
     this.head = new THREE.Group(); this.head.position.y = HEADUP * u; this.neck.add(this.head);
-    this.headParts(look);
+    if (stick) this.stickHead(look); else this.headParts(look);
     this.sheets = {};
   }
   // ---------- building blocks ----------
@@ -152,6 +154,7 @@ export class Body3D {
     g.scale(1, 1, flat); g.computeVertexNormals(); return this.add(parent, new THREE.Mesh(g, m), ink);
   }
   shoe(color) {
+    if (this.stick) { const g = new THREE.Group(); this.ball(g, this.legM, 0, 2, 10, 10, 8, 15, false); return g; }
     const g = new THREE.Group(), m = this.mat(color, { roughness: 0.45 }), white = this.mat('#ffffff');
     this.ball(g, m, 0, 4, 14, 36, 28, 52);
     this.ball(g, white, 0, -15, 16, 38, 11, 55, false);
@@ -160,6 +163,7 @@ export class Body3D {
   }
   hand(side) {
     const g = new THREE.Group();
+    if (this.stick) { this.ball(g, this.skinM, 0, 0, 0, 11, 11, 11, false); return g; }
     this.ball(g, this.skinM, 0, 0, 0, 33, 35, 29);
     this.ball(g, this.skinM, -side * 22, 9, 10, 10, 15, 10);
     return g;
@@ -223,6 +227,36 @@ export class Body3D {
     } else if (k === 'hourglass') {
       const m = this.mat(c || '#2fe0ff', { glow: 0.8 }), gold = this.mat('#e8b93a', { metalness: 0.5 }), z = front(150) + 14;
       for (const s of [-1, 1]) { const line = this.box(up, gold, s * 24, 232, front(232) + 4, 6, 110, 4); line.rotation.z = -s * 0.42; this.cone(up, m, 0, 150 + s * 34, z, 22, 34, V(0, -s, 0)); this.cyl(up, gold, 0, 150 + s * 38, z, 28, 28, 9, false); }
+    }
+  }
+  /** a thin stick body: one slim trunk, a shoulder bar the arms hang from, a scarf if the cast asks for one */
+  stickTorso(look) {
+    const up = this.upper, m = this.shirtM;
+    this.tail = null; this.skirt = null;
+    this.turned(up, m, [[0, -26], [13, -24], [17, 0], [14, 120], [16, 230], [12, 285], [0, 300]], 0.85, false);
+    const bar = this.cyl(up, m, 0, 262, 0, 10, 10, 2 * 98, false); bar.rotation.z = Math.PI / 2;
+    for (const s of [-1, 1]) this.ball(up, m, s * 98, 262, 0, 10, 10, 10, false);
+    this.cyl(up, m, 0, NECK + 6, 0, 8, 9, 40, false);
+    const k = look.signature, c = col(look.signatureColor, null), u = this.u;
+    if (k === 'scarf' || k === 'longscarf') {
+      const sm = this.mat(c || '#e8322f', { roughness: 0.8 });
+      const ring = this.torus(up, sm, 0, NECK - 8, 0, 24, 12); ring.rotation.x = Math.PI / 2;
+      const t = this.tail = new THREE.Group(); t.position.set(22 * u, (NECK - 16) * u, -20 * u); up.add(t);
+      this.box(t, sm, 6, k === 'longscarf' ? -95 : -58, 0, 26, k === 'longscarf' ? 190 : 116, 9);
+    }
+    if (look.band) {   // a band round the upper arm (the LEADER's yellow band)
+      const bm = this.mat(col(look.band, '#ffd23f'), { roughness: 0.7 });
+      this.bandM = bm;
+    }
+  }
+  stickHead(look) {
+    const h = this.head, u = this.u, r = 104;
+    h.position.y = 118 * u;
+    this.ball(h, this.skinM, 0, 0, 0, r, r * 0.99, r * 0.98, false);
+    if (look.hat === 'conical') {   // a conical straw hat
+      const hm = this.mat(col(look.hatColor, '#e6cf8f'), { roughness: 0.9, side: THREE.DoubleSide });
+      const g = new THREE.ConeGeometry(r * 1.55 * u, r * 0.85 * u, 40, 1, true); g.translate(0, r * 0.42 * u, 0);
+      const cone = new THREE.Mesh(g, hm); cone.position.set(0, r * 0.62 * u, 0); this.add(h, cone, false);
     }
   }
   // ---------- head ----------
@@ -475,8 +509,8 @@ export class Body3D {
     // head
     this.neck.position.y = (NECK - (hd.dy || 0)) * u;
     this.neck.rotation.set(0, side ? 0 : clamp(hd.turn || 0, -1.2, 1.2) * 0.55, -(hd.tilt || 0));
-    this.drawFace(st, look, τ);
-    if (st.face?.emote && !['sweat', 'anger'].includes(st.face.emote)) {
+    if (!this.stick) this.drawFace(st, look, τ);
+    if (!this.stick && st.face?.emote && !['sweat', 'anger'].includes(st.face.emote)) {
       const s = this.sheet('emote', 512, 512, this.root);
       s.g.translate(256 - (CX + R * 1.1), 256 - (CY - R * 0.95)); emote(s.g, st.face.emote, τ);
       s.mesh.position.set(((b.x || 0) + HR * 1.05) * u, (1024 - CH.HEAD_CENTRE + HR * 0.95) * u, 60 * u);

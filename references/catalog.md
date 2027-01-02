@@ -27,6 +27,7 @@ Props added with it (all with shot-local times; `rot: -90` turns a prop to face 
 |---|---|---|
 | `boulder` | `r`, `dx`, `t0`, `dur`, `drop`, `height`, `hideAfter` | a stone that rolls `dx` m along +x from t0 (or falls from `height` with `drop`) |
 | `plank` | `len`, `width`, `t0`, `dur`, `mode` bridge\|drop, `up`, `height` | a board swinging down flat from a ledge (bridge) or dropped from above (drop) |
+| `stone_block` | `w`, `h`, `d`, `t0`, `fall`, `push:[t,dx,dur]` | a stone block that drops in with a bounce and slides `dx` m when pushed |
 | `portcullis` | `w`, `h`, `t0`, `dur`, `raise` | iron grille in a stone arch that lowers with a slam (or raises) |
 | `fire_pit` | `r`, `size`, `t0`, `dur` | stone ring with flames and warm light; with `t0` the flames burst up then |
 | `glow_door` | `w`, `h`, `t0`, `color` | stone doorway full of white-gold light; at `t0` it flares |

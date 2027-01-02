@@ -221,7 +221,7 @@ def main(proj):
         tmp = build / "music.wav"
         subprocess.run(["ffmpeg", "-y", "-v", "error", "-stream_loop", "-1", "-i", str(proj / m["file"]), "-t", str(dur), "-ac", "1", "-ar", str(SR), str(tmp)], check=True)
         mus, _ = sf.read(tmp); mus = np.pad(mus, (0, max(0, N - len(mus))))[:N]
-        mus *= np.clip((dur - np.arange(N) / SR) / 1.2, 0, 1)
+        mus *= np.clip((dur - np.arange(N) / SR) / (2.5 if (spec.get('voice') or {}).get('provider') == 'none' else 1.2), 0, 1)
     else:
         if m.get("mood") == "none": mus = np.zeros(N)
         else:
@@ -233,14 +233,20 @@ def main(proj):
     try: holds = json.loads((build / "timing.json").read_text()).get("holds") or []
     except (OSError, ValueError): holds = []
     rms = lambda x: np.sqrt(np.mean(x[np.abs(x) > 1e-4] ** 2)) if np.any(np.abs(x) > 1e-4) else 1.0
-    voice /= rms(voice) * 8
-    if np.any(mus): mus *= rms(voice) / rms(mus) * 10 ** (-(m.get("duck_db", 17)) / 20)
+    silent = (spec.get("voice") or {}).get("provider") == "none"   # no narration (Try to Best): the music is the soundtrack
+    if silent:
+        voice[:] = 0
+        if np.any(mus): mus *= 0.5 / (np.abs(mus).max() + 1e-9)   # the final loudnorm (build.py) brings it to -14 LUFS, like the reference videos
+        holds = []
+    else:
+        voice /= rms(voice) * 8
+        if np.any(mus): mus *= rms(voice) / rms(mus) * 10 ** (-(m.get("duck_db", 17)) / 20)
     if holds:   # [[hold N]]: the music steps back so the quiet (and the ambient sounds) can be heard
         x = np.arange(N) / SR; dip = np.ones(N)
         for a, b in holds: dip = np.minimum(dip, np.interp(x, [a - 0.3, a, b, b + 0.4], [1, 0.3, 0.3, 1]))
         mus = mus * dip
-    if np.any(fx): fx *= rms(voice) / rms(fx) * 10 ** (-6 / 20)
-    if np.any(amb): amb *= rms(voice) * 3.0   # a gain of 1 peaks about three times the voice's level
+    if np.any(fx): fx *= (rms(voice) if not silent else 0.05) / rms(fx) * 10 ** (-6 / 20)
+    if np.any(amb): amb *= (rms(voice) if not silent else 0.05) * 3.0   # a gain of 1 peaks about three times the voice's level
     mix = voice + mus + fx + amb
     mix /= max(1.0, np.abs(mix).max() / 0.95)
     sf.write(build / "mix.wav", np.stack([mix, mix], 1), SR, subtype="PCM_16")

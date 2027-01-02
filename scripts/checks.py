@@ -182,7 +182,7 @@ def pace_variety(proj):
     body = L[:-1] if len(L) > 2 else L   # the last shot holds for the badge: not part of the rhythm
     if len(body) >= 6:
         m = sum(body) / len(body); sd = (sum((x - m) ** 2 for x in body) / len(body)) ** 0.5
-        if sd / m < 0.35: pace.append({"shot": "-", "what": "even", "value": round(sd / m, 2)})
+        if m > 0 and sd / m < 0.35: pace.append({"shot": "-", "what": "even", "value": round(sd / m, 2)})
     travel = camera_travel(proj)
     for s, l in zip(sh[:-1], L[:-1]):
         # a long shot is fine while the camera flies (riskclip holds a 7 s aerial): over 6 m of travel, up to 8 s

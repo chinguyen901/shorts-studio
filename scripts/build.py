@@ -69,6 +69,39 @@ def card_events(cards, W, H):
             out.append(f"Dialogue: 2,{span},Card,,0,0,0,,{{\\pos({W // 2},{int(H * 0.15)})\\fs{int(120 * u)}\\c&H0035C8F5&\\fad(0,200){pop}}}{txt}")
     return out
 
+def sentence_captions(proj, spec, cards, words, c):
+    W, H = spec.get("size", [1080, 1920])
+    sents, cur = [], []
+    for w in words:
+        cur.append(w)
+        if w["w"][-1] in ".?!…" or w["w"].endswith(('."', '?"', '!"')): sents.append(cur); cur = []
+    if cur: sents.append(cur)
+    size = int(c.get("size", 84) * W / 1080); y = int(H * c.get("y", 0.13)); font = c.get("font", "Cormorant Garamond Medium")
+    hdr = f"""[Script Info]
+ScriptType: v4.00+
+PlayResX: {W}
+PlayResY: {H}
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Cap,{font},{size},&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,{-1 if c.get('bold') else 0},0,0,0,100,100,1,0,1,{c.get('outline', 2)},{c.get('shadow', 3)},5,60,60,0,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+"""
+    lines = []
+    for j, sn in enumerate(sents):
+        t0 = sn[0]["s"]; t1 = sents[j + 1][0]["s"] if j + 1 < len(sents) else sn[-1]["e"] + 1.2
+        t1 = min(t1, sn[-1]["e"] + float(c.get("linger", 1.6)))
+        txt = " ".join(w["w"] for w in sn).replace("{", "(").replace("}", ")")
+        if len(txt) > 20 and " " in txt:   # two balanced lines
+            mid = len(txt) / 2; cut = min((i for i, ch in enumerate(txt) if ch == " "), key=lambda i: abs(i - mid)); txt = txt[:cut] + "\\N" + txt[cut + 1:]
+        lines.append(f"Dialogue: 0,{ts(t0)},{ts(t1)},Cap,,0,0,0,,{{\\pos({W // 2},{y})\\fad(180,220)}}{txt}")
+    lines += card_events(cards, W, H)
+    p = proj / "build/captions.ass"; p.write_text(hdr + "\n".join(lines) + "\n", encoding="utf-8"); return p
+
+
 def captions(proj, spec):
     c = spec.get("captions", {})
     on, cards = c.get("enabled", True) is not False, card_times(proj, spec)
@@ -85,6 +118,8 @@ def captions(proj, spec):
             if i == 0 or words[i - 1].get("who") != who: txt = "\u201c" + txt
             if i + len(g) >= len(words) or words[i + len(g)].get("who") != who: txt += "\u201d"
         groups.append({"w": txt, "s": g[0]["s"], "e": g[-1]["e"], "who": who}); i += len(g)
+    if c.get("mode") == "sentence":   # Try to Best format B: one thin serif sentence at a time, high in the frame, no word-by-word captions
+        return sentence_captions(proj, spec, cards, words, c)
     vi = spec.get("lang") == "vi"   # Poppins and Archivo Black have no Vietnamese letters: Be Vietnam Pro does
     font, size, y = c.get("font", "Be Vietnam Pro" if vi else "Poppins"), c.get("size", 150), int(H * c.get("y", 0.70))
     card_style = (f"Style: Card,{'Be Vietnam Pro Black' if vi else 'Archivo Black'},{int(150 * W / 1080)},&H00FFFFFF,&H00FFFFFF,&H00101014,&H80000000,0,0,0,0,100,100,0,0,1,"

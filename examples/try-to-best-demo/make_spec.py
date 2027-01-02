@@ -1,25 +1,37 @@
-"""Writes spec.json of the Try to Best demo (a Boss vs Leader run: boulder, burning trench with a plank bridge, iron gate, glowing door).
-Run: python make_spec.py   (shot lengths below are the guesses the voice then fixes; see build/timing.json)"""
+"""Try to Best, format A (Boss vs Leader, ~37 s): white 3D stick figures, no voice, music only, labels BOSS / LEADER.
+Writes spec.json:  python make_spec.py"""
 import json, pathlib
 HERE = pathlib.Path(__file__).parent
-W = {"color": "#f6f6fa"}
-ZS = {"leader": 1.0, "m1": -0.35, "m2": 2.4, "m3": 0.45, "m4": 1.8, "m5": 1.25}
+WHITE, DARK, BOSSC = {"color": "#f4f4f8", "stick": True}, {"color": "#a9a9b8", "stick": True}, {"color": "#7a7a8a", "stick": True}
+ZS = {"leader": 1.0, "m1": -0.4, "m2": 2.3, "m3": 0.5, "m4": 1.8, "m5": 1.3}
+OFF = {"leader": 0.0, "m1": -2.6, "m2": -1.2, "m3": -3.6, "m4": -0.6, "m5": -2.0}   # where each one runs behind the leader
+DELAY = {"leader": 0.0, "m1": 0.25, "m2": 0.1, "m3": 0.4, "m4": 0.05, "m5": 0.3}
 names = list(ZS)
-DUR = {"A": 3.3, "B": 2.7, "C": 3.0, "D": 3.2, "E": 3.2}
+BZ = {"boss": -2.7, "b1": -3.5, "b2": -2.4, "b3": -3.9}
+DUR = {"A": 4.0, "B": 5.0, "C": 5.0, "D": 6.0, "E": 5.5, "F": 5.0, "G": 6.0}
+BY = 4.95
 
-def gap(x): return round(0.3 + 2.6 * round((x - 0.3) / 2.6), 2)          # the nearest gap between merlons: where the boss can stand
+def chain(who, x0, z, y, segs, delay=0.0):
+    t = delay; x = x0; acts = [{"t": 0, "do": "idle"}] if delay else []
+    for do, dx, dur, *ex in segs:
+        a = {"t": round(t, 3), "do": do, "dur": round(dur, 3), **(ex[0] if ex else {})}
+        if dx: x = round(x + dx, 3); a["to"] = [x, y, z]
+        acts.append(a); t += dur
+    return {"who": who, "at": [x0, y, z], "actions": acts}
 
-def runner(who, x0, x1, dur, delay, extra=None, act="run"):
-    z = ZS[who]; d = delay
-    a = [{"t": 0, "do": "idle"}] if d else []
-    a.append({"t": d, "do": act, "to": [x1, 0, z], "dur": max(0.5, dur - d - 0.1)})
-    return {"who": who, "at": [x0, 0, z], "actions": a + (extra or [])}
+def member(who, xa, xb, d, delay=None, ev=None):
+    """run from xa to xb inside d seconds; ev = (fraction of the run, action, metres moved by it, its seconds, extra) splices a jump / fall / push in."""
+    delay = DELAY[who] if delay is None else delay
+    T = d - delay - 0.08; L = xb - xa
+    if not ev: return chain(who, xa, ZS[who], 0, [("run", L, T)], delay)
+    f, do, dxe, de, ex = ev
+    v = (L - dxe) / (T - de); d1 = f * (L - dxe)
+    return chain(who, xa, ZS[who], 0, [("run", d1, d1 / v), (do, dxe, de, ex), ("run", L - dxe - d1, (L - dxe - d1) / v)], delay)
 
-def cam(x0, x1, y=2.4, z=15.5, look=3.2, fov=50, off=1.6):
-    return {"from": [x0 + off, y, z], "to": [x1 + off, y, z - 0.8], "look_from": [x0 + off - 0.3, look, 0], "look_to": [x1 + off - 0.3, look, 0], "fov": fov}
+def stand(who, x, acts, z=None):
+    return {"who": who, "at": [x, 0, ZS[who] if z is None else z], "actions": acts}
 
 def keys_of(actor, y, z):
-    """Tag keys that follow an actor: its position at the start and at the end of every action that moves it."""
     x = actor["at"][0]; ks = [{"t": 0, "at": [x, y, z], "ease": "linear"}]
     for a in actor["actions"]:
         if "to" in a:
@@ -27,108 +39,109 @@ def keys_of(actor, y, z):
             x = a["to"][0]; ks.append({"t": round(a["t"] + a["dur"], 3), "at": [x, y, z], "ease": "linear"})
     return ks
 
-def tag_props(leader, bossa):
-    return [{"type": "nametag", "at": leader["at"], "text": "LEADER", "color": "#ffd23a", "size": 0.75, "height": 2.95, "keys": keys_of(leader, 0, 0.8)},
-            {"type": "nametag", "at": [bossa["at"][0], 4.95, -3.4], "text": "BOSS", "color": "#ff6b6b", "size": 0.75, "height": 2.95, "keys": keys_of(bossa, 4.95, -3.4)}]
+def tags(leader, boss):
+    return [{"type": "nametag", "at": leader["at"], "text": "LEADER", "color": "#ffd23a", "size": 0.62, "height": 2.75, "keys": keys_of(leader, 0, ZS["leader"])},
+            {"type": "nametag", "at": boss["at"], "text": "BOSS", "color": "#ff6b6b", "size": 0.62, "height": 2.95, "keys": keys_of(boss, BY, BZ["boss"])}]
 
-def tags(d, xl0, xl1, bx, bx1=None):
-    return [{"type": "nametag", "at": [xl0, 0, 0.8], "text": "LEADER", "color": "#ffd23a", "size": 0.75, "height": 2.95,
-             "keys": [{"t": 0, "at": [xl0, 0, 0.8], "ease": "linear"}, {"t": d, "at": [xl1, 0, 0.8], "ease": "linear"}]},
-            {"type": "nametag", "at": [bx, 4.95, -3.4], "text": "BOSS", "color": "#ff6b6b", "size": 0.75, "height": 2.95,
-             "keys": [{"t": 0, "at": [bx, 4.95, -3.4], "ease": "linear"}, {"t": d, "at": [bx1 if bx1 is not None else bx, 4.95, -3.4], "ease": "linear"}]}]
+def rampart(x0, x1, d, acts=None, run_at=0.3):
+    """the boss and his three men run along the wall above, a little ahead of the team; acts = {who: [actions before the run]}"""
+    out = []
+    for i, (w, z) in enumerate(BZ.items()):
+        pre = (acts or {}).get(w, []); ax = x0 + (0 if w == "boss" else [-1.5, -3.0, -4.5][i - 1]); bx = x1 + (0 if w == "boss" else [-1.5, -3.0, -4.5][i - 1])
+        a = list(pre) + [{"t": run_at + 0.15 * i, "do": "run", "to": [bx, BY, z], "dur": d - run_at - 0.15 * i - 0.1}]
+        out.append({"who": w, "at": [ax, BY, z], "actions": a})
+    return out
 
-def boss(bx, d, acts, to=None, t_run=0.2):
-    a = acts[:]
-    if to is not None: a.append({"t": t_run, "do": "run", "to": [to, 4.95, -3.4], "dur": d - t_run - 0.2})
-    return {"who": "boss", "at": [bx, 4.95, -3.4], "actions": sorted(a, key=lambda x: x["t"])}
-
-def chain(who, x0, segs, delay=0.0):
-    """One actor's timeline from segments [(do, dx, dur, extra)]; each segment moves it dx metres along the lane (dx 0 = in place)."""
-    z = ZS[who]; t = delay; x = x0; acts = [{"t": 0, "do": "idle"}] if delay else []
-    for do, dx, dur, *ex in segs:
-        a = {"t": round(t, 3), "do": do, "dur": dur, **(ex[0] if ex else {})}
-        if dx: x = round(x + dx, 3); a["to"] = [x, 0, z]
-        acts.append(a); t += dur
-    return {"who": who, "at": [x0, 0, z], "actions": acts}
+def cam(x0, x1, y=2.9, z=12.6, look=4.1, fov=50, off=1.2):
+    return {"from": [x0 + off, y, z], "to": [x1 + off, y, z - 0.8], "look_from": [x0 + off - 0.3, look, 0], "look_to": [x1 + off - 0.3, look, 0], "fov": fov}
 
 shots = []
-# ---- A: the boss throws, a boulder falls into the lane and the team runs
-d = DUR["A"]; xs = {"leader": -0.5, "m1": -3.0, "m2": -2.2, "m3": -4.0, "m4": -1.2, "m5": -3.3}
-A_acts = [chain("leader", xs["leader"], [("run", 6.4, d - 0.15)], 0.0),
-          chain("m1", xs["m1"], [("run", 2.0, 1.0), ("jump", 1.6, 0.85, {"height": 1.3, "air": 0.6}), ("run", 2.4, d - 1.85 - 0.15)], 0.25),
-          chain("m2", xs["m2"], [("run", 5.6, d - 0.4)], 0.15),
-          chain("m3", xs["m3"], [("run", 4.6, d - 0.6)], 0.45),
-          chain("m4", xs["m4"], [("run", 2.2, 1.0), ("jump", 1.8, 0.85, {"height": 1.6, "air": 0.6}), ("run", 3.0, d - 1.85 - 0.3)], 0.0),
-          chain("m5", xs["m5"], [("run", 5.3, d - 0.5)], 0.35)]
-BA = boss(gap(-2.3), d, [{"t": 0, "do": "idle"}, {"t": 0.15, "do": "throw"}], to=gap(4.2), t_run=1.2)
-shots.append({"id": "A", "world": "night", "camera": cam(-1.5, 3.8),
-  "props": tag_props(A_acts[0], BA) + [{"type": "boulder", "at": [-4.6, 0, 0.75], "r": 1.05, "fall": 5.5, "t0": 0.5, "dx": 10.5, "dur": 2.6}],
-  "actors": [BA] + A_acts, "shake": [{"t": 1.0, "amp": 0.3, "dur": 0.5}], "sfx": [{"type": "thud", "t": 1.05, "gain": 0.7}]})
-# ---- B: close chase, the leader looks back at the boulder
-d = DUR["B"]; xs = {"leader": 5.2, "m1": 3.0, "m2": 3.9, "m3": 2.3, "m4": 4.6, "m5": 2.7}
-B_acts = [chain("leader", xs["leader"], [("run", 6.4, d - 0.1, {"turn": 0.6})], 0.0),
-          chain("m1", xs["m1"], [("run", 5.6, d - 0.3)], 0.2),
-          chain("m2", xs["m2"], [("run", 1.5, 0.9), ("fall", 0.6, 0.9, {"dir": 1}), ("run", 2.8, d - 1.8 - 0.4)], 0.1),
-          chain("m3", xs["m3"], [("run", 4.6, d - 0.5)], 0.4),
-          chain("m4", xs["m4"], [("run", 3.0, 1.2), ("jump", 1.8, 0.8, {"height": 1.2, "air": 0.55}), ("run", 1.2, d - 2.0 - 0.3)], 0.0),
-          chain("m5", xs["m5"], [("run", 5.2, d - 0.4)], 0.3)]
-BB = boss(gap(6), d, [{"t": 0, "do": "idle"}, {"t": 0.0, "do": "shout"}], to=gap(11), t_run=0.6)
-shots.append({"id": "B", "world": "night", "camera": cam(5.0, 10.2, z=13.5, look=2.5, fov=48),
-  "props": tag_props(B_acts[0], BB) + [{"type": "boulder", "at": [2.6, 0, 0.75], "r": 1.05, "dx": 10.0, "dur": 2.7, "t0": 0}],
-  "actors": [BB] + B_acts})
-# ---- C: a trench of fire; the boss tips a plank (a bridge); some cross it, some leap
-d = DUR["C"]; X0, X1 = 13.8, 18.6                                              # trench edges
-xs = {"leader": 10.8, "m1": 8.6, "m2": 9.6, "m3": 7.6, "m4": 10.2, "m5": 8.0}
-def cross(w, x0, delay, how):
+def add(sid, cam_, props, actors, **kw): shots.append({"id": sid, "world": "night", "camera": cam_, "props": props, "actors": actors, **kw})
+def team(x_lead0, x_lead1, d, evs=None, delay0=0.0):
+    evs = evs or {}
+    return [member(w, x_lead0 + OFF[w], x_lead1 + OFF[w], d, (DELAY[w] + delay0), evs.get(w)) for w in names]
+
+# ---- A: the wall, the boss above, the team below; they set off
+d = DUR["A"]
+A_team = [stand(w, -1.0 + OFF[w], [{"t": 0, "do": "idle"}, {"t": 2.3 + DELAY[w], "do": "run", "to": [3.0 + OFF[w], 0, ZS[w]], "dur": d - 2.3 - DELAY[w] - 0.1}]) for w in names]
+A_ramp = rampart(-1.5, 3.5, d, {"boss": [{"t": 0, "do": "idle"}, {"t": 0.3, "do": "point"}], "b1": [{"t": 0, "do": "laugh"}], "b2": [{"t": 0, "do": "idle"}, {"t": 0.6, "do": "cheer"}], "b3": [{"t": 0, "do": "idle"}, {"t": 0.9, "do": "laugh"}]}, run_at=2.4)
+add("A", cam(-4.6, -1.0, fov=52), tags(A_team[0], A_ramp[0]), A_ramp + A_team)
+# ---- B: a big plank drops from the wall; the team hops over it
+d = DUR["B"]; PX = 11.0
+B_team = team(3.0, 20.0, d, {w: (0.5 - 0.06 * names.index(w), "jump", 2.0, 0.75, {"height": 1.1, "air": 0.55}) for w in names})
+B_ramp = rampart(1.5, 21.5, d, {"boss": [{"t": 0, "do": "idle"}, {"t": 0.3, "do": "point"}], "b1": [{"t": 0, "do": "push"}], "b2": [{"t": 0, "do": "push"}]}, run_at=1.2)
+add("B", cam(1.0, 17.6), tags(B_team[0], B_ramp[0]) + [{"type": "plank", "at": [PX, 0, 0.9], "mode": "drop", "len": 4.4, "width": 1.5, "t0": 0.8, "height": 5.2}], B_ramp + B_team,
+    shake=[{"t": 1.3, "amp": 0.3, "dur": 0.4}], sfx=[{"type": "thud", "t": 1.3, "gain": 0.7}])
+# ---- C: a boulder drops among them and rolls after them; one stumbles and gets up
+d = DUR["C"]
+C_team = team(20.0, 38.0, d, {"m2": (0.55, "fall", 1.3, 0.85, {"dir": 1}), "m4": (0.3, "jump", 1.8, 0.75, {"height": 1.3, "air": 0.55})})
+C_ramp = rampart(18.5, 39.0, d, {"boss": [{"t": 0, "do": "idle"}, {"t": 0.1, "do": "throw"}], "b1": [{"t": 0, "do": "push"}], "b3": [{"t": 0, "do": "shout"}]}, run_at=1.2)
+add("C", cam(17.8, 35.0), tags(C_team[0], C_ramp[0]) + [{"type": "boulder", "at": [19.6, 0, 0.8], "r": 1.15, "fall": 5.6, "t0": 0.3, "dx": 17.0, "dur": 4.4}], C_ramp + C_team,
+    shake=[{"t": 0.9, "amp": 0.35, "dur": 0.5}], sfx=[{"type": "thud", "t": 0.85, "gain": 0.7}])
+# ---- D: a trench of fire; a plank tips over it; some cross, some leap
+d = DUR["D"]; X0, X1 = 47.0, 51.8
+def cross(w, xa, delay, how):
     z = ZS[w]; a = [{"t": 0, "do": "idle"}] if delay else []
     if how == "bridge":
-        a += [{"t": delay, "do": "run", "to": [X0 - 0.3, 0, z], "dur": 1.0 + (X0 - 0.3 - x0) / 3.2 - 0.6}, ]
-        t1 = a[-1]["t"] + a[-1]["dur"]
-        a += [{"t": t1, "do": "run", "to": [X1 + 2.4, 0, z], "dur": (X1 + 2.7 - X0) / 3.6}]
+        a += [{"t": delay, "do": "run", "to": [X0 - 0.4, 0, z], "dur": (X0 - 0.4 - xa) / 3.6}]; t1 = a[-1]["t"] + a[-1]["dur"]
+        a += [{"t": t1, "do": "run", "to": [X1 + 4.0, 0, z], "dur": (X1 + 4.4 - X0) / 3.6}]
     else:
-        a += [{"t": delay, "do": "run", "to": [X0 - 1.0, 0, z], "dur": 0.8 + (X0 - 1.0 - x0) / 3.2 - 0.6}]
-        t1 = a[-1]["t"] + a[-1]["dur"]
-        a += [{"t": t1, "do": "jump", "to": [X1 + 0.8, 0, z], "dur": 1.15, "height": 1.9, "air": 0.85}, {"t": t1 + 1.15, "do": "run", "to": [X1 + 3.2, 0, z], "dur": 0.9}]
-    return {"who": w, "at": [x0, 0, z], "actions": a}
-C_acts = [cross("leader", xs["leader"], 0, "bridge"), cross("m1", xs["m1"], 0.1, "bridge"), cross("m2", xs["m2"], 0.05, "leap"),
-          cross("m3", xs["m3"], 0.3, "bridge"), cross("m4", xs["m4"], 0.1, "leap"), cross("m5", xs["m5"], 0.5, "bridge")]
-BC = boss(gap(12), d, [{"t": 0, "do": "idle"}, {"t": 0.2, "do": "push"}], to=gap(20), t_run=1.2)
-shots.append({"id": "C", "world": "night", "camera": {"from": [13.6, 2.4, 15.0], "to": [17.2, 2.4, 14.2], "look_from": [14.6, 3.1, 0], "look_to": [18.0, 3.1, 0], "fov": 50},
-  "props": tag_props(C_acts[0], BC) + [{"type": "fire_pit", "at": [(X0 + X1) / 2, 0, 0.8], "len": X1 - X0, "r": 1.55, "size": 1.0},
-    {"type": "plank", "at": [X0 - 0.4, 0.4, 0.8], "len": X1 - X0 + 1.1, "width": 1.7, "t0": 0.35, "up": 1.3}],
-  "actors": [BC] + C_acts})
-# ---- D: the gate drops; everybody squeezes under
-d = DUR["D"]; xs = {"leader": 20.3, "m1": 18.4, "m2": 19.2, "m3": 17.6, "m4": 19.9, "m5": 18.0}
-GX = 25.0
-D_acts = []
+        a += [{"t": delay, "do": "run", "to": [X0 - 1.1, 0, z], "dur": (X0 - 1.1 - xa) / 3.6}]; t1 = a[-1]["t"] + a[-1]["dur"]
+        a += [{"t": t1, "do": "jump", "to": [X1 + 0.9, 0, z], "dur": 1.2, "height": 2.0, "air": 0.9}, {"t": t1 + 1.2, "do": "run", "to": [X1 + 4.0, 0, z], "dur": 0.9}]
+    return {"who": w, "at": [xa, 0, z], "actions": a}
+xs = {w: 39.0 + OFF[w] for w in names}
+hows = {"leader": "bridge", "m1": "bridge", "m2": "leap", "m3": "bridge", "m4": "leap", "m5": "bridge"}
+D_team = [cross(w, xs[w], DELAY[w] * 0.5, hows[w]) for w in names]
+D_ramp = rampart(39.0, 56.0, d, {"boss": [{"t": 0, "do": "idle"}, {"t": 0.3, "do": "point"}], "b2": [{"t": 0, "do": "idle"}, {"t": 0.5, "do": "push"}]}, run_at=1.6)
+add("D", {"from": [43.0, 2.9, 12.8], "to": [51.5, 2.9, 12.2], "look_from": [44.0, 4.0, 0], "look_to": [52.5, 4.0, 0], "fov": 50},
+    tags(D_team[0], D_ramp[0]) + [{"type": "fire_pit", "at": [(X0 + X1) / 2, 0, 0.9], "len": X1 - X0, "r": 1.6, "size": 1.0},
+    {"type": "plank", "at": [X0 - 0.4, 0.4, 0.9], "len": X1 - X0 + 1.2, "width": 1.7, "t0": 1.0, "up": 1.3}], D_ramp + D_team)
+# ---- E: a stone block drops in the lane; the team braces and pushes it out of the way
+d = DUR["E"]; SX = 64.0
+E_team = []
+for w in names:
+    xa = 55.5 + OFF[w] * 0.8; z = ZS[w]
+    if w in ("leader", "m2", "m4", "m5"):   # pushers line up behind the block
+        px = SX - 1.6 - (0.0 if w == "leader" else 0.5 * names.index(w))
+        E_team.append(chain(w, xa, z, 0, [("run", px - xa, (px - xa) / 3.6), ("push", 3.4, 1.5), ("run", 5.0, 1.5)], DELAY[w] * 0.5))
+    else:   # the others climb over it
+        E_team.append(chain(w, xa, z, 0, [("run", SX - 1.7 - xa, (SX - 1.7 - xa) / 3.6), ("jump", 3.6, 0.95, {"height": 2.6, "air": 0.8}), ("run", 4.0, 1.2)], DELAY[w] * 0.5))
+E_ramp = rampart(54.0, 70.0, d, {"boss": [{"t": 0, "do": "idle"}, {"t": 0.3, "do": "pull"}], "b1": [{"t": 0, "do": "laugh"}]}, run_at=2.0)
+tpush = max(a["t"] for a in E_team[0]["actions"] if a["do"] == "push")
+add("E", cam(58.0, 71.0), tags(E_team[0], E_ramp[0]) + [{"type": "stone_block", "at": [SX, 0, 1.2], "w": 1.8, "h": 2.2, "d": 2.6, "fall": 5.4, "t0": 0.4, "push": [round(tpush, 2), 3.4, 1.5]}], E_ramp + E_team,
+    shake=[{"t": 0.95, "amp": 0.4, "dur": 0.5}], sfx=[{"type": "thud", "t": 0.9, "gain": 0.8}])
+# ---- F: the gate drops; everybody squeezes under
+d = DUR["F"]; GX = 82.0
+F_team = []
+for w in names:
+    xa = 72.0 + OFF[w]; z = ZS[w]
+    if w == "m5": F_team.append(chain(w, xa, z, 0, [("run", GX - 0.6 - xa, (GX - 0.6 - xa) / 3.7), ("fall", 1.3, 0.8, {"dir": 1}), ("run", 3.0, 0.9)], DELAY[w] * 0.5))
+    else:
+        k = names.index(w); xs0 = xa - 0.7 * k; xe = GX + 3.0 + 1.3 * k
+        F_team.append(chain(w, xs0, z, 0, [("run", xe - xs0, (xe - xs0) / (3.1 + 0.22 * k))], DELAY[w]))
+F_ramp = rampart(71.0, 88.0, d, {"boss": [{"t": 0, "do": "idle"}, {"t": 0.3, "do": "pull"}]}, run_at=1.7)
+add("F", cam(70.0, 84.0), tags(F_team[0], F_ramp[0]) + [{"type": "portcullis", "at": [GX, 0, -1.55], "rot": -90, "w": 4.2, "h": 4.4, "t0": 0.9, "dur": 1.5}], F_ramp + F_team,
+    shake=[{"t": 2.4, "amp": 0.35, "dur": 0.5}], sfx=[{"type": "thud", "t": 2.4, "gain": 0.7}])
+# ---- G: the glowing door; the team arrives and cheers; the boss gives up
+d = DUR["G"]; DX = 99.0
+stop = {w: 96.0 + OFF[w] * 0.6 for w in names}
+G_team = []
 for i, w in enumerate(names):
-    x0 = xs[w]; z = ZS[w]; sp = 3.7
-    a = [{"t": 0.0, "do": "run", "to": [GX + 3.6, 0, z], "dur": (GX + 3.6 - x0) / sp}]
-    D_acts.append({"who": w, "at": [x0, 0, z], "actions": a})
-D_acts[-1] = chain("m5", xs["m5"], [("run", GX - 0.2 - xs["m5"], 1.55), ("fall", 1.3, 0.8, {"dir": 1}), ("run", 2.6, 0.9)], 0.0)
-D_acts[2] = chain("m2", xs["m2"], [("run", 3.6, 1.0), ("jump", 1.6, 0.7, {"height": 0.8, "air": 0.45}), ("run", 4.3, 1.4)], 0.0)
-BD = boss(gap(21), d, [{"t": 0, "do": "idle"}, {"t": 0.3, "do": "pull"}], to=gap(28), t_run=1.6)
-shots.append({"id": "D", "world": "night", "camera": {"from": [22.2, 2.3, 14.5], "to": [26.6, 2.3, 13.8], "look_from": [22.6, 3.0, 0], "look_to": [26.8, 3.0, 0], "fov": 50},
-  "props": tag_props(D_acts[0], BD) + [{"type": "portcullis", "at": [GX, 0, -1.55], "rot": -90, "w": 4.2, "h": 4.4, "t0": 0.7, "dur": 1.5}],
-  "actors": [BD] + D_acts, "shake": [{"t": 2.2, "amp": 0.35, "dur": 0.5}], "sfx": [{"type": "thud", "t": 2.2, "gain": 0.7}]})
-# ---- E: the glowing door, the team arrives and cheers
-d = DUR["E"]; DX = 36.0
-xs = {"leader": 31.0, "m1": 29.0, "m2": 29.8, "m3": 28.2, "m4": 30.4, "m5": 28.6}
-stop = {"leader": 35.2, "m1": 33.6, "m2": 34.6, "m3": 32.6, "m4": 34.0, "m5": 33.0}
-E_acts = []
-for i, w in enumerate(names):
-    z = ZS[w]; run_d = (stop[w] - xs[w]) / 3.4
-    E_acts.append({"who": w, "at": [xs[w], 0, z], "actions": [{"t": 0, "do": "run", "to": [stop[w], 0, z], "dur": run_d},
-        {"t": run_d + 0.05 + 0.08 * i, "do": "cheer"}, {"t": run_d + 0.9 + 0.1 * i, "do": "jump", "height": 0.9, "air": 0.5}]})
-shots.append({"id": "E", "world": "night", "camera": {"from": [32.0, 2.3, 14.0], "to": [34.4, 2.2, 12.6], "look_from": [33.0, 3.0, 0], "look_to": [35.0, 3.0, 0], "fov": 50},
-  "props": [{"type": "glow_door", "at": [DX, 0, -1.55], "rot": -90, "w": 3.2, "h": 4.3, "t0": 0.6}, {"type": "war_drum", "at": [31.5, 0, 2.6], "rot": -20, "scale": 0.8, "t0": 0.2, "every": 0.45, "n": 9}] + [tag_props(E_acts[0], boss(gap(33), d, []))[0]],
-  "actors": E_acts})
+    xa = 89.0 + OFF[w]; z = ZS[w]; rd = (stop[w] - xa) / 3.6
+    G_team.append(chain(w, xa, z, 0, [("run", stop[w] - xa, rd), ("cheer", 0, 1.0 + 0.1 * i), ("jump", 0, 0.7, {"height": 0.9, "air": 0.5}), ("cheer", 0, 2.0)], DELAY[w] * 0.5))
+G_ramp = []
+for i, (w, z) in enumerate(BZ.items()):
+    bx = 93.5 - (0 if w == "boss" else [1.5, 3.0, 4.5][i - 1])
+    G_ramp.append({"who": w, "at": [bx - 2.0, BY, z], "actions": [{"t": 0, "do": "run", "to": [bx, BY, z], "dur": 1.0}, {"t": 1.2, "do": "facepalm" if w == "boss" else "sad"}]})
+add("G", {"from": [92.0, 2.8, 13.0], "to": [95.6, 2.7, 11.8], "look_from": [93.0, 3.9, 0], "look_to": [96.6, 3.9, 0], "fov": 52},
+    tags(G_team[0], G_ramp[0]) + [{"type": "glow_door", "at": [DX, 0, -1.55], "rot": -90, "w": 3.2, "h": 4.3, "t0": 0.6}, {"type": "war_drum", "at": [92.2, 0, 0.1], "rot": -20, "scale": 0.8, "t0": 0.3, "every": 0.5, "n": 10}], G_ramp + G_team)
 
-script = "[[A]] One boss. One wall. [[hold 1.6]] [[B]] The boulder comes first. [[hold 1.3]] [[C]] Then the fire. [[hold 2.0]] [[D]] Then the gate. [[hold 2.2]] [[E]] And the door was open. [[hold 1.5]]"
-spec = {"title": "Try to Best demo", "size": [1080, 1920], "fps": 30, "tail": 0.6, "style": "story", "series": "try-to-best", "output": "final",
-  "voice": {"provider": "kokoro", "kokoro_voice": "am_puck", "speed": 1.0}, "music": {"file": "music/video2_story.mp3"},
-  "quality": {"post": True, "bloom": 0.35}, "captions": {"size": 90, "y": 0.8, "max_words": 3}, "script": script,
-  "cast": {"boss": {**W, "signature": "scarf", "signatureColor": "#8a2be2"}, "leader": {**W, "signature": "scarf", "signatureColor": "#ffd23a"}, **{m: dict(W) for m in names[1:]}},
+script = " ".join(f"[[{k}]] [[hold {v}]]" for k, v in DUR.items())
+spec = {"title": "Try to Best demo (format A)", "size": [1080, 1920], "fps": 30, "tail": 0.5, "style": "story", "series": "try-to-best", "format": "A", "output": "final",
+  "characters": "stick3d", "voice": {"provider": "none"}, "music": {"file": "music/video2_story.mp3"}, "endcard": False, "transition": "cut",
+  "quality": {"post": True, "bloom": 0.3}, "captions": {"enabled": False}, "script": script,
+  "cast": {"boss": {**BOSSC, "build": "tall", "signature": "scarf", "signatureColor": "#8a2be2"}, "leader": {**WHITE, "signature": "scarf", "signatureColor": "#ffd23a"},
+           **{m: dict(WHITE) for m in names[1:]}, **{b: dict(DARK) for b in ("b1", "b2", "b3")}},
   "worlds": {"night": {"theme": "lib_castle_night", "sky": "night_lit", "seed": 9}}, "shots": shots}
 (HERE / "spec.json").write_text(json.dumps(spec, indent=1), encoding="utf-8")
-print("wrote spec.json")
+print("wrote spec.json", sum(DUR.values()), "s")

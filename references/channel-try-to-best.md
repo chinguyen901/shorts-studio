@@ -11,35 +11,48 @@ One series, two formats. The user says which one, or you choose by the story:
 | **B. Captioned tale** | one or two white stick figures in a lit night setting; one large caption sentence per shot | 45-60 s | one short sentence per shot, low-centre, big | a clever plan, an underdog, a turn the viewer did not see |
 
 ## Shared look (both formats)
-- **Characters:** use the skill's own characters (the default stick-figure body, or `"characters": "chibi"/"3d"` like the
-  other series): a plain colour per team (`"color": "#f6f6fa"` is the white team of the demo) and one coloured item each that
-  tells them apart (a scarf signature: yellow = the LEADER, purple = the BOSS). No lettering on a body; the words BOSS and
-  LEADER are `nametag` props that follow the character.
+- **Characters: plain WHITE 3D stick figures, no face, no eyes.** `"characters": "stick3d"` and cast entries
+  `{"color": "#f4f4f8", "stick": true}`: a round plain head, a thin stick body and thin limbs, a soft shadow. Only a coloured
+  item tells them apart: `"signature": "scarf"` + `"signatureColor"` (turquoise, yellow = LEADER, purple = BOSS) or
+  `"hat": "conical"`. A team in grey is a different `color`. No lettering on a body; BOSS and LEADER are `nametag` props.
+  Do **not** use the chibi or painted-face characters for this series.
+- **No voice-over, ever.** `"voice": {"provider": "none"}`: no TTS (no Kokoro, Chatterbox or VieNeu) and no narration. Music
+  plus on-screen text carry the video. The script is only the timeline: `[[X]]` shot marks and `[[hold N]]` seconds.
+- **No title card, no hook or question card, no Subscribe badge:** `"endcard": false`, `"cards"` empty.
 - **Motion is the point:** nobody stands and slides. Every shot has the team `run`ning (`to` + `dur`, a few tenths of a
-  second of delay between members so they do not move as one block), `jump`ping (`jump` with `to`, `height`, `air`), pushing
-  (`push`), pulling (`pull`), `fall`ing, `cheer`ing. The leader may look back while running (`"turn": 0.6`). A crowd is a set
-  of named actors, not `crowds` (crowd members stand in place). Each obstacle has a wind-up, a visible impact and a result.
-- **World:** night, the set `lib_castle_night` (blue-purple stone wall in two tiers, merlons, round towers, torches, red lanterns,
-  a big moon). The props are `boulder`, `plank`, `portcullis`, `fire_pit`, `glow_door`, `war_drum` and `nametag`
-  (BOSS / LEADER labels); all are listed in `catalog.md` ("Night castle"). Other sets to start from: `lib_village`,
-  `lib_temple`, `lib_bridge`, `lib_mountains`. The working example is `examples/try-to-best-demo/`.
-- **Camera:** continuous. Format A: a side view that follows the team along the wall (two tiers: boss above, leader
-  below), with one close insert per trap. Format B: close and low shots, push-ins on the hands and the props, one wide
-  shot of the whole place near the end.
-- **Motion:** physical, not floaty. Crowd members each get a small offset so they do not move as one block. A trap has a
-  wind-up, an impact and a clear result (the plank falls, the boulder rolls, the team jumps).
+  second of delay between members so they do not move as one block), `jump`ping (`height`, `air`), `push`ing, `pull`ing,
+  `fall`ing, `cheer`ing. A crowd is a set of named actors, not `crowds` (crowd members stand in place) - except for a
+  still, watching crowd. Each obstacle has a wind-up, a visible impact and a result.
+- **Camera:** continuous 3D, wide and following for A; in B close, low and tracking shots, fast cuts (one per sentence),
+  and one wide shot near the end.
+
+## Format A: Boss vs Leader (35-40 s)
+Night castle `lib_castle_night`: blue-purple stone wall in two tiers. The BOSS (dark grey, tall, purple scarf) and 3-5 men
+stand on the upper tier (the rampart); the LEADER (yellow scarf) and 5-6 men run along the lower tier. The only text is the
+two small name tags. A wide side camera follows the team. Obstacles, each faster than the last: a big plank dropping, a
+boulder (`boulder`), a fire pit with a plank bridge (`fire_pit` + `plank`), an iron gate (`portcullis`), a stone block
+(`stone_block`) and a glowing door (`glow_door`) at the end. Working example: `examples/try-to-best-demo/`
+(`make_spec.py` regenerates `spec.json`).
+
+## Format B: captioned tale (45-55 s)
+White stick figures in a lit night setting (one with a turquoise scarf, one with a conical hat), a city gate, a big drum,
+lanterns, haze. Captions: `"captions": {"mode": "sentence", "font": "Cormorant Garamond Medium", "size": 100, "y": 0.13}`:
+thin white serif English text, centred, about 13 % from the top, one short sentence (at most 7 words) per shot, with a soft
+fade. Write an **original** story; never copy the plot of the reference video. Working example:
+`examples/try-to-best-tale/`. Fonts live in `engine/assets/fonts` (not in git; the setup scripts fetch them).
 
 ## Music (fixed for this series)
-Use one track for every Try to Best video: `music/video2_story.mp3` (taken from the second reference video).
+One track for every Try to Best video: `music/video2_story.mp3`.
 ```json
 "music": {"file": "music/video2_story.mp3"}
 ```
-Copy the file into the project's `music/` folder first. Keep `duck_db` at the default under narration. It is **not** used
-by any other series. The owner says the track is free to use.
+Copy the file into the project's `music/` folder first. With `voice.provider: "none"` the music is **not ducked**: it is
+normalised and the final loudness is -14 LUFS (measured -13.9 on both demos, same as the track). It loops or fades out to
+fit the video length. It is not used by any other series.
 
 ## Language
-The captions and narration follow the language in the spec: `"lang": "en"` (default) or `"lang": "vi"` once Vietnamese
-is enabled (see `voice.md`). Format B captions are the story, so write them in the video's language.
+Format B captions are the story: English in `final_en.mp4`; the Vietnamese twin holds the same captions in Vietnamese
+(`vi.script` with the same markers). Format A has only labels (`vi.texts`).
 
 ## Shape of an episode
 | beat | share | what happens |
@@ -49,7 +62,7 @@ is enabled (see `voice.md`). Format B captions are the story, so write them in t
 | Try 2 | 35-60 % | Bigger: a trap that needs two people, or a plan that needs nerve. |
 | Try 3 | 60-85 % | The biggest, and the cost is visible. The hero uses the thing planted in Try 1. |
 | Turn | 85-95 % | What the viewer did not expect: the bluff was the weapon, the boss was also a trap. |
-| Out | last 2-3 s | One calm image and one line. A question card only if the story ends on a choice. |
+| Out | last 2-3 s | One calm image and one line (a caption in B). No question card. |
 
 Format A runs three to five obstacles, each faster than the last, and ends at a glowing door. Format B runs one
 sentence per shot, 8-12 shots.
@@ -71,5 +84,5 @@ or brands, no retelling a specific film, game or web story. A well-known histori
 the setting, the characters and the lines yourself, and log it as `Original fiction`.
 
 ## Spec header
-`"series": "try-to-best", "style": "story", "format": "A" | "B", "transition": "cut"`; `sources.md` is
-`Original fiction`. Cards: a title card at the start (`TRY TO BEST`) and, for format B, the last caption as the ending.
+`"series": "try-to-best", "style": "story", "format": "A" | "B", "characters": "stick3d", "voice": {"provider": "none"},
+"music": {"file": "music/video2_story.mp3"}, "endcard": false, "transition": "cut"`; `sources.md` is `Original fiction`.

@@ -557,7 +557,7 @@ def has_vi_text(s):
 def enforce_vi(slug, b):
     """A video for which the user picked a Vietnamese voice must be Vietnamese whatever Claude wrote: force lang + voice in spec.json and
     report (return a message) when the script is not Vietnamese, so an English video is never rendered with a Vietnamese voice."""
-    if not is_vi(b): return ""
+    if not is_vi(b) or is_try(b): return ""   # Try to Best has no voice at all
     p = proj_dir(slug); spec = rjson(p / "spec.json", None)
     if not isinstance(spec, dict): return ""
     v = spec.get("voice") if isinstance(spec.get("voice"), dict) else {}
@@ -601,11 +601,15 @@ def try_rules(b):
     fmt = "A (Boss vs Leader, about 40 s, almost no words)" if int(b.get("length") or 40) <= 45 else "B (captioned tale, about 55 s, 8-12 caption sentences of at most 7 words)"
     return (f"TRY TO BEST VIDEO, format {fmt}: read {SK}/references/channel-try-to-best.md and follow it, with template F of {SK}/references/story-formula.md; "
             "they override the 60-70 s, fact-checking, bright-and-warm and 2-3 minute story rules. Original fiction, vertical 9:16, 35-60 seconds, never over 62 s. "
-            "Use the skill's stick-figure characters (default body, plain colour per team, one scarf colour each to tell them apart) and the night castle set "
-            "lib_castle_night with its props (catalog.md 'Night castle'); the working example is examples/try-to-best-demo/ - copy its shot style: running, jumping, pushing, falling, a visible impact per trap. "
+            "LOOK: plain WHITE 3D stick figures with no face and no eyes - set spec \"characters\": \"stick3d\", cast entries like {\"color\": \"#f4f4f8\", \"stick\": true} (one team grey, a scarf colour per hero via \"signature\": \"scarf\", \"signatureColor\", optional \"hat\": \"conical\"). "
+            "NO VOICE-OVER: set \"voice\": {\"provider\": \"none\"} - never run TTS (no Kokoro, no Chatterbox, no VieNeu) and never write a narration. Music and on-screen text carry the video. "
+            "Format A: only small BOSS / LEADER name tags (nametag props), two tiers on lib_castle_night (boss team on the rampart, leader team below), a wide side camera that follows, obstacles plank drop, boulder, fire pit with bridge, portcullis, stone_block, glow_door at the end; working example examples/try-to-best-demo/. "
+            "Format B: thin white serif English captions, one short sentence per shot, high in the frame: \"captions\": {\"mode\": \"sentence\", \"font\": \"Cormorant Garamond Medium\", \"size\": 100, \"y\": 0.13}; "
+            "the script is the caption text with [[X]] shot marks and [[hold N]] silences; varied close, low and tracking 3D cameras, fast cuts; working example examples/try-to-best-tale/ (write an ORIGINAL story). "
+            "NO title card, NO hook or question card, NO Subscribe badge: set \"endcard\": false and leave \"cards\" empty. "
             "sources.md is the line \"Original fiction\"; publish.json's description says it is a fictional story. In spec.json set \"series\": \"try-to-best\", "
-            "\"style\": \"story\", \"format\": \"A\" or \"B\" (as above), \"transition\": \"cut\", a title card TRY TO BEST, and "
-            f"\"music\": {{\"file\": \"music/video2_story.mp3\"}} - copy {SK}/music/video2_story.mp3 into the project's music/ folder first; this track is used by this series only and no other track. ")
+            "\"style\": \"story\", \"format\": \"A\" or \"B\" (as above), \"transition\": \"cut\", and "
+            f"\"music\": {{\"file\": \"music/video2_story.mp3\"}} - copy {SK}/music/video2_story.mp3 into the project's music/ folder first; it plays at full level (about -14 LUFS, no ducking) and is used by this series only. ")
 
 
 def story_rules(b):

@@ -30,14 +30,14 @@ export default function ({ THEMES, registerProp }) {
     const scene = new THREE.Group(); root.add(scene);
     const stoneFloor = P.mat(P.stone(21, 252, 20, 22), 80, 2.6), stoneWall = P.mat(P.stone(22, 256, 24, 27), 80, 2.3, { roughness: 0.9 });
     const stoneTop = P.mat(P.stone(23, 254, 20, 32), 1, 1), dark = flat('#1b1834'), roofMat = flat('#3a2450');
-    const L = 160, lights = [];
+    const L = 300, lights = [];
     // lane: a long paved walk at the foot of the wall; the ground beyond it is dark
     box(scene, L, 0.3, 14, stoneFloor, 0, -0.15, 5);
     box(scene, L, 0.3, 60, flat('#17162c'), 0, -0.3, 42);
     // a low parapet in the foreground closes the lane (the camera looks over it), with merlon stubs and a torch now and then
     box(scene, L, 0.9, 0.7, P.mat(P.stone(27, 254, 22, 26), 80, 0.45), 0, 0.45, 11.6);
     for (let x = -L / 2 + 1; x < L / 2; x += 2.6) box(scene, 1.3, 0.5, 0.75, stoneTop, x, 1.15, 11.6);
-    for (let x = -60; x <= 60; x += 2.3) for (let k = 0; k < 3; k++) { const a = box(scene, 0.35 + (k * 0.13), 0.14, 0.3 + k * 0.1, flat('#2c2a56'), x + k * 0.6 + ((x * 7) % 1), 0.07, 4 + k * 1.9 + ((x * 3) % 2)); a.rotation.y = x; }   // rubble
+    for (let x = -60; x <= 120; x += 2.3) for (let k = 0; k < 3; k++) { const a = box(scene, 0.35 + (k * 0.13), 0.14, 0.3 + k * 0.1, flat('#2c2a56'), x + k * 0.6 + ((x * 7) % 1), 0.07, 4 + k * 1.9 + ((x * 3) % 2)); a.rotation.y = x; }   // rubble
     // the wall: front face at z = -2, top (the rampart) at y 4.6
     box(scene, L, 4.6, 6.6, stoneWall, 0, 2.3, -5.3);
     box(scene, L, 0.35, 6.9, P.mat(P.stone(24, 254, 20, 30), 80, 3.4), 0, 4.78, -5.3);
@@ -48,7 +48,7 @@ export default function ({ THEMES, registerProp }) {
     }
     box(scene, L, 1.3, 0.7, P.mat(P.stone(25, 254, 20, 28), 80, 0.6), 0, 5.65, -8.3);                              // back parapet (solid, so the sky shows above it)
     // round towers that stand up out of the rampart, with conical roofs
-    for (let x = -56; x <= 56; x += 16) {
+    for (let x = -56; x <= 120; x += 16) {
       cyl(scene, 2.7, 2.9, 11, P.mat(P.stone(26, 256, 24, 27), 8, 3), x, 5.5, -7.4, 20);
       cyl(scene, 3.2, 3.0, 0.7, stoneTop, x, 10.9, -7.4, 20);
       mesh(scene, new THREE.ConeGeometry(3.4, 4.2, 20), roofMat, x, 13.3, -7.4);
@@ -67,19 +67,19 @@ export default function ({ THEMES, registerProp }) {
     for (let i = 0; i < 70; i++) { const s = new THREE.Mesh(new THREE.CircleGeometry(0.16 + rnd() * 0.2, 6), new THREE.MeshBasicMaterial({ color: '#ffffff', fog: false })); s.position.set((rnd() - 0.5) * 300, 24 + rnd() * 70, -125); scene.add(s); }
     // torches on the wall face and lanterns hanging from the parapet; a few of them carry real light
     const flames = [];
-    for (let x = -56; x <= 56; x += 7.5) {
+    for (let x = -56; x <= 120; x += 7.5) {
       const t = new THREE.Group(); t.position.set(x, 2.6, -1.95); scene.add(t);
       box(t, 0.12, 0.7, 0.12, flat('#4a3626'), 0, 0, 0.05); box(t, 0.34, 0.14, 0.34, flat('#3a2c24'), 0, 0.38, 0.12);
       flames.push(flame(t, { y: 0.42, r: 0.2, h: 0.62, seed: x * 0.37 }));
-      if (Math.abs(x) <= 30) lights.push([x, 3.0, -0.6]);
+      if (Math.round((x + 56) / 7.5) % 2 === 0 && x <= 110) lights.push([x, 3.0, -0.6]);   // a warm light at every second torch
     }
-    for (let x = -57.5; x <= 57.5; x += 7.5) {
+    for (let x = -57.5; x <= 117.5; x += 7.5) {
       const l = new THREE.Group(); l.position.set(x, 4.2, -1.5); scene.add(l);
       cyl(l, 0.01, 0.01, 0.5, flat('#222'), 0, 0.4, 0, 4);
       const body = sphere(l, 0.27, glow(o.lantern || '#ff5a3a', 1.1), 0, 0, 0); body.scale.y = 1.2;
       cyl(l, 0.14, 0.14, 0.05, flat('#3a2418'), 0, 0.33, 0, 10); cyl(l, 0.14, 0.14, 0.05, flat('#3a2418'), 0, -0.33, 0, 10);
     }
-    for (const [x, y, z] of lights) { const pl = new THREE.PointLight('#ff9a4a', 13, 15, 1.8); pl.position.set(x, y, z); scene.add(pl); }
+    for (const [x, y, z] of lights) { const pl = new THREE.PointLight('#ff9a4a', 13, 13, 1.8); pl.position.set(x, y, z); scene.add(pl); }
     // a cool moon fill on the lane so white figures read against the stone
     const fill = new THREE.DirectionalLight('#8d9cff', 1.6); fill.position.set(-14, 22, 20); scene.add(fill);
     const update = (t) => flames.forEach((f) => f(t));
@@ -104,6 +104,24 @@ export default function ({ THEMES, registerProp }) {
       holder.position.x = d; holder.position.y = r + (1 - f * f) * fallH + bounce + (u > 0 && u < 1 ? Math.abs(Math.sin(d * 1.3)) * 0.06 : 0);
       rock.rotation.z = -d / r; rock.rotation.x = (1 - f) * 1.4;
       holder.visible = !(o.hideAfter != null && t > o.hideAfter) && !(fallH && t < t0);
+    });
+    return g;
+  });
+
+  // stone_block {w, h, d, t0, fall, push: [t, dx, dur]}: a heavy cut stone that drops into the lane (fall = drop height) and lands with a thud;
+  // the team then pushes it: between push[0] and push[0]+push[2] it slides dx along x (pair it with actors that `push` at the same time)
+  registerProp('stone_block', (o = {}) => {
+    const g = new THREE.Group(), w = o.w ?? 1.8, h = o.h ?? 2.0, d = o.d ?? 1.9, t0 = o.t0 ?? 0.3, fallH = o.fall ?? 5, fallT = 0.5, push = o.push || [99, 0, 1];
+    const holder = new THREE.Group(); g.add(holder);
+    const stone = P.mat(P.stone(33, 250, 16, 46), 1.2, 1.2);
+    box(holder, w, h, d, stone, 0, h / 2, 0);
+    for (const y of [0.06, h - 0.06]) box(holder, w + 0.08, 0.12, d + 0.08, flat('#3d3a72'), 0, y, 0);
+    onUpdate(g, (t) => {
+      const f = Math.min(1, Math.max(0, (t - t0) / fallT));
+      const bounce = t > t0 + fallT ? Math.exp(-(t - t0 - fallT) * 7) * Math.abs(Math.sin((t - t0 - fallT) * 11)) * 0.35 : 0;
+      const u = phase(t, push[0], push[2]);
+      holder.position.set(u * push[1], (1 - f * f) * fallH + bounce, 0); holder.rotation.z = (1 - f) * 0.5 - (u > 0 && u < 1 ? Math.sin(t * 30) * 0.012 : 0);
+      holder.visible = t >= t0;
     });
     return g;
   });
@@ -170,7 +188,7 @@ export default function ({ THEMES, registerProp }) {
       else { const a = i * 2.4, rr = i ? r * 0.45 : 0; grp.position.x = Math.cos(a) * rr; grp.position.z = Math.sin(a) * rr; }
     }
     const lights = [];
-    for (let i = 0; i < (len ? 2 : 1); i++) { const light = new THREE.PointLight('#ff8a32', 9 * sz, 9, 1.8); light.position.set(len ? (i ? len / 4 : -len / 4) : 0, 1.3, 0); g.add(light); lights.push(light); }
+    for (let i = 0; i < (o.light === false ? 0 : len ? 2 : 1); i++) { const light = new THREE.PointLight('#ff8a32', 9 * sz, 9, 1.8); light.position.set(len ? (i ? len / 4 : -len / 4) : 0, 1.3, 0); g.add(light); lights.push(light); }
     const sparks = [];
     for (let i = 0; i < (len ? 16 : 8); i++) sparks.push(mesh(g, new THREE.SphereGeometry(0.045, 6, 5), new THREE.MeshBasicMaterial({ color: '#ffd27a', fog: false }), 0, 1, 0));
     onUpdate(g, (t) => {

@@ -462,12 +462,12 @@ const MOVERS = ['walk', 'run', 'march', 'sneak', 'carry', 'mimic', 'push_cart'];
 export class Actor {
   constructor(look, a, height = 2.6, res = 1) {
     const B = BUILDS[look.build] || BUILDS.normal; height *= B.sy; this.bx = B.sx;   // body build: card width and height
-    const chibi = STYLE === 'chibi' || STYLE === '3d';          // 3d keeps the chibi proportions and acting
-    this.look = chibi ? { blush: true, thickBrows: true, ...look, chibi: true } : look; this.a = a; this.seed = a.seed ?? 7; this.res = res;
+    const chibi = STYLE === 'chibi' || STYLE === '3d' || STYLE === 'stick3d';          // 3d keeps the chibi proportions and acting
+    this.look = STYLE === 'stick3d' ? { ...look, chibi: true, stick: true } : chibi ? { blush: true, thickBrows: true, ...look, chibi: true } : look; this.a = a; this.seed = a.seed ?? 7; this.res = res;
     // head centre and radius as a share of the actor's height (used for framing and the board's checks)
     this.headY = 1 - (chibi ? CH.HEAD_CENTRE : 250) / 1024; this.headR = (chibi ? CH.HEAD_RADIUS : 150) / 1024;
     this.h = height; this.ghost = a.ghost === true ? [{ t: 0, v: 1 }] : a.ghost || null;
-    if (STYLE === '3d') { this.body3d = new Body3D(this, height); this.mesh = this.body3d.root; return; }
+    if (STYLE === '3d' || STYLE === 'stick3d') { this.body3d = new Body3D(this, height); this.mesh = this.body3d.root; return; }
     this.c = document.createElement('canvas'); this.c.width = W * res; this.c.height = 1024 * res;
     this.g = this.c.getContext('2d');
     this.tex = new THREE.CanvasTexture(this.c); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 4;

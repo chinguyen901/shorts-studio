@@ -103,6 +103,7 @@ export function CreateDialog({ open, preset, onClose }: { open: boolean; preset?
                 </button>))}
             </div>
             <Field label="Giọng điệu"><Select value={f.tone} onChange={e => set('tone', e.target.value)}>{TONES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
+            {tb ? <p className="rounded-lg border p-3 text-[13px] text-muted-foreground">Try to Best không có giọng đọc: chỉ nhạc (video2) và chữ trên màn hình. Video tiếng Anh + bản chữ tiếng Việt.</p> : <>
             <div className="grid gap-1.5">
               <span className="text-[13px] font-medium">Giọng đọc</span>
               <div className="grid gap-2 sm:grid-cols-3">
@@ -124,6 +125,7 @@ export function CreateDialog({ open, preset, onClose }: { open: boolean; preset?
               </div>
             </div>
             <Field label="Ghi chú giọng" hint="để trống = mặc định"><Input value={f.voice} onChange={e => set('voice', e.target.value)} placeholder="vd: trầm, kể chuyện" /></Field>
+            </>}
           </div>}
           {step === 2 && <div className="grid gap-3">
             <p className="text-[13px] text-muted-foreground">Chọn bối cảnh mong muốn, hoặc để trống cho Claude tự chọn theo câu chuyện.</p>

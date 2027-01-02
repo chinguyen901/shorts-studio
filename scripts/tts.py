@@ -232,7 +232,20 @@ def vieneu(text, v, out_wav):
     return json.loads(wj.read_text(encoding="utf-8"))
 
 
-PROVIDERS = {"chatterbox": chatterbox, "elevenlabs": eleven, "kokoro": kokoro, "vieneu": vieneu}
+def silent(text, v, out_wav):
+    """No voice ("voice": {"provider": "none"}, Try to Best): a silent track; every word still gets a reading time so the shots,
+    the [[hold N]] silences and the sentence captions (captions.mode "sentence") run on the same time line."""
+    import numpy as np, soundfile as sf
+    pace, words, t = float(v.get("read_pace", 0.34)), [], 0.2
+    for w in text.split():
+        d = pace * (0.8 + 0.05 * len(w.strip(",.;:!?")))
+        words.append({"w": w, "s": round(t, 3), "e": round(t + d, 3)})
+        t += d + (0.18 if w[-1] in ",;:" else 0.4 if w[-1] in ".?!" else 0.0)
+    sr = 24000; sf.write(str(out_wav), np.zeros(int((t + 0.3) * sr)), sr)
+    return words
+
+
+PROVIDERS = {"chatterbox": chatterbox, "elevenlabs": eleven, "kokoro": kokoro, "vieneu": vieneu, "none": silent}
 
 
 def word_tones(script, v):
@@ -420,8 +433,10 @@ def main(proj, provider=None):
         env = level_curve(a, sr)
     dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(wav)], capture_output=True, text=True).stdout)
     shots = {}
+    first = next(iter(markers), None)
     for sid, wi in markers.items():
-        shots[sid] = 0.0 if wi == 0 else mark_at[sid] if sid in mark_at else round(max(0.0, words[min(wi, len(words) - 1)]["s"] - 0.08), 3)
+        if wi == 0 and sid in mark_at and sid != first: shots[sid] = mark_at[sid]   # a shot that starts with a silence (no words before it)
+        else: shots[sid] = 0.0 if wi == 0 else mark_at[sid] if sid in mark_at else round(max(0.0, words[min(wi, len(words) - 1)]["s"] - 0.08), 3)
     (build / "words.json").write_text(json.dumps({"duration": dur, "words": words}, indent=0))
     timing = {"duration": dur, "shots": shots, "env": [round(float(x), 2) for x in env]}
     if lines: timing.update(lines=lines, envs=envs)

@@ -15,14 +15,14 @@ seconds from the start of that shot.
     {"kind": "question", "text": "WHAT WOULD YOU DO?", "from": "ASK"}         // picture dims, words under the face,
   ],                                 // no word captions meanwhile. "from"/"to": shot mark or seconds; no "to" = to the end
   "lang": "vi",                      // optional: Vietnamese video (voice vieneu, font Be Vietnam Pro); omit = English; see vietnamese.md
-  "characters": "3d",                // solid 3D figures (chibi proportions, same actions and faces); "chibi" = painted cards; omit = stick figures
+  "characters": "3d",                // solid 3D figures (chibi proportions, same actions and faces); "chibi" = painted cards; "stick3d" = plain white faceless 3D stick figures (Try to Best; cast entries {"color","stick":true}); omit = stick figures
   "art": "v2",                       // chibi only: detailed eyes, hair, clothes, hands (use it for new videos)
   "motion": "natural",              // overshoot between poses, varied talking gestures, gripped items (use it for new videos)
   "volume": false,                   // optional: flat characters as before (default: rounded shading, curved stick limbs)
   "style": "story",                  // story pacing: 24-32 cuts/min, shots up to 8 s, checks 185-220 words a minute
   "output": "ghost_army",            // -> <project>/ghost_army.mp4
   "voice": {
-    "provider": "chatterbox",        // default (MIT, offline, OK to monetise) | "elevenlabs" | "kokoro" (draft)
+    "provider": "chatterbox",        // default (MIT, offline, OK to monetise) | "elevenlabs" | "kokoro" (draft) | "none" (silent: music + text only, no TTS, music not ducked; Try to Best)
     "exaggeration": 0.55, "cfg_weight": 0.5, "temperature": 0.8,   // chatterbox: emotion, pacing, variety
     "ref_audio": null,               // chatterbox: ~10 s wav to clone (path relative to the project); null = built-in voice
     "chatterbox_speed": 1.0,         // chatterbox: tempo change after generation (default 1.0, max 1.15)
@@ -35,7 +35,7 @@ seconds from the start of that shot.
   "music": {"cues": [{"at": "A", "mood": "heist"}, {"at": "M", "mood": "playful", "drop": true}]},
                                      // or {"mood": "curious"}; moods and how to pick them: catalog.md "Music"
   "quality": {"post": true, "ao": true, "bloom": 0.32},   // film look: contact shadows, glow, colour grade (set post:false for fast drafts)
-  "captions": {"font": "Poppins", "size": 150, "y": 0.70, "max_words": 2,
+  "captions": {"mode": "sentence" /* Try to Best B: one thin serif sentence per shot, high in frame; font "Cormorant Garamond Medium", size 100, y 0.13 */, "font": "Poppins", "size": 150, "y": 0.70, "max_words": 2,
                "highlight": {"words": ["zero", "1944"], "color": "&H0035C8F5"}},  // ASS colour &HBBGGRR
   "script": "[[A]] Four American soldiers just picked up a forty-ton tank. [[B]] And two French farmers ... [[F]] {{farmer: It's made of rubber!}}",
                                      // {{castid: line}} = that character says the line in its own Kokoro voice; its mouth
